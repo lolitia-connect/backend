@@ -44,7 +44,7 @@ func TestCommaSeparatedContainsConditionUsesDriverSafePredicates(t *testing.T) {
 			name:   "PostgreSQL uses delimiter matching",
 			driver: DriverPostgres,
 			values: []string{"alpha", "beta"},
-			want:   "(((',' || COALESCE(tags, '') || ',') LIKE ?) OR ((',' || COALESCE(tags, '') || ',') LIKE ?))",
+			want:   "((',' || COALESCE(tags, '') || ',') LIKE ? OR (',' || COALESCE(tags, '') || ',') LIKE ?)",
 			args:   []any{"%,alpha,%", "%,beta,%"},
 		},
 		{

@@ -194,7 +194,7 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 	})
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			l.Logger.Warnw("FilterNodeList timed out while refreshing server user list", zap.Error(err))
+			l.Logger.Errorw("FilterNodeList timed out while refreshing server user list", zap.Error(err))
 		} else {
 			l.Logger.Errorw("FilterNodeList error", zap.Error(err))
 		}

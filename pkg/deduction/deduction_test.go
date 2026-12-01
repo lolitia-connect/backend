@@ -517,6 +517,98 @@ func TestCalculateNoLimitAmount(t *testing.T) {
 	}
 }
 
+func TestCalculateRemainingUnitTimeAmount(t *testing.T) {
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	now := start.AddDate(0, 0, 5)
+	for _, test := range []struct {
+		name string
+		sub  Subscribe
+		at   time.Time
+		want int64
+	}{
+		{
+			name: "takes the smaller time or traffic amount",
+			sub:  Subscribe{StartTime: start, ExpireTime: start.AddDate(0, 0, 10), UnitPrice: 1000, UnitTime: UnitTimeDay, Traffic: 1000, Download: 300},
+			want: 500,
+		},
+		{
+			name: "deduction ratio weights both resources",
+			sub:  Subscribe{StartTime: start, ExpireTime: start.AddDate(0, 0, 10), UnitPrice: 1000, UnitTime: UnitTimeDay, Traffic: 1000, Download: 300, DeductionRatio: 50},
+			want: 600,
+		},
+		{
+			name: "unlimited traffic uses remaining time",
+			sub:  Subscribe{StartTime: start, ExpireTime: start.AddDate(0, 0, 10), UnitPrice: 1000, UnitTime: UnitTimeDay, TrafficUnlimited: true},
+			want: 500,
+		},
+		{
+			name: "exhausted traffic returns zero",
+			sub:  Subscribe{StartTime: start, ExpireTime: start.AddDate(0, 0, 10), UnitPrice: 1000, UnitTime: UnitTimeDay, Traffic: 1000, Download: 1000},
+			want: 0,
+		},
+		{
+			name: "expired subscription has no remaining time",
+			sub:  Subscribe{StartTime: start, ExpireTime: start.AddDate(0, 0, 10), UnitPrice: 1000, UnitTime: UnitTimeDay, TrafficUnlimited: true},
+			at:   start.AddDate(0, 0, 11),
+			want: 0,
+		},
+		{
+			name: "negative remaining traffic is clamped",
+			sub:  Subscribe{StartTime: start, ExpireTime: start.AddDate(0, 0, 10), UnitPrice: 1000, UnitTime: UnitTimeDay, Traffic: 100, Download: 80, Upload: 40},
+			want: 0,
+		},
+		{
+			name: "zero total days returns zero",
+			sub:  Subscribe{StartTime: start, ExpireTime: start, UnitPrice: 1000, UnitTime: UnitTimeDay, Traffic: 100},
+			want: 0,
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			at := test.at
+			if at.IsZero() {
+				at = now
+			}
+			got, err := calculateRemainingUnitTimeAmount(test.sub, at)
+			if err != nil || got != test.want {
+				t.Fatalf("remaining unit-time amount = %d, %v; want %d", got, err, test.want)
+			}
+		})
+	}
+}
+
+func TestCalculateWeightedAmountHandlesRatiosAndEmptyDimensions(t *testing.T) {
+	for _, tc := range []struct {
+		name                                      string
+		unitPrice, remainingTraffic, totalTraffic int64
+		remainingDays, totalDays                  int64
+		trafficWeight, timeWeight                 float64
+		want                                      int64
+	}{
+		{name: "equal weights", unitPrice: 1000, remainingTraffic: 700, totalTraffic: 1000, remainingDays: 5, totalDays: 10, trafficWeight: .5, timeWeight: .5, want: 600},
+		{name: "zero total traffic", unitPrice: 1000, remainingTraffic: 0, totalTraffic: 0, remainingDays: 5, totalDays: 10, trafficWeight: .5, timeWeight: .5, want: 0},
+		{name: "zero total time", unitPrice: 1000, remainingTraffic: 700, totalTraffic: 1000, remainingDays: 0, totalDays: 0, trafficWeight: .5, timeWeight: .5, want: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := calculateWeightedAmount(tc.unitPrice, tc.remainingTraffic, tc.totalTraffic, tc.remainingDays, tc.totalDays, tc.trafficWeight, tc.timeWeight)
+			if err != nil || got != tc.want {
+				t.Fatalf("weighted amount = %d, %v; want %d", got, err, tc.want)
+			}
+		})
+	}
+}
+
+func TestGetRemainingAndTotalDaysClampsPastExpiry(t *testing.T) {
+	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	remaining, total := getRemainingAndTotalDays(Subscribe{StartTime: start, ExpireTime: start.AddDate(0, 0, 10)}, start.AddDate(0, 0, 11))
+	if remaining != 0 || total != 10 {
+		t.Fatalf("remaining and total days = %d, %d; want 0, 10", remaining, total)
+	}
+	remaining, total = getRemainingAndTotalDays(Subscribe{StartTime: start.AddDate(0, 0, 10), ExpireTime: start}, start)
+	if remaining != 0 || total != 0 {
+		t.Fatalf("invalid period days = %d, %d; want 0, 0", remaining, total)
+	}
+}
+
 func TestCalculateRemainingAmount(t *testing.T) {
 	now := time.Now()
 

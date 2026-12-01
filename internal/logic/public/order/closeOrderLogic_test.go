@@ -20,6 +20,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/redis/go-redis/v9"
+	stripego "github.com/stripe/stripe-go/v81"
 )
 
 // Closing an order restores plan stock. Renewals and traffic resets reference a
@@ -206,6 +207,69 @@ func TestCloseReturnsGiftAndInventoryOnceAfterRetry(t *testing.T) {
 	}
 	if store.orders.current.Status != order.StatusClosed || store.wallets.current.GiftAmount != 60 || store.wallets.current.Balance != 20 || store.plans.restored != 1 || store.logs.writes != 1 || store.coupons.released != 1 {
 		t.Fatal("repeated close released funds, coupon or inventory more than once")
+	}
+}
+
+func TestConfirmationPaymentRejectsMissingOrInvalidProviderConfiguration(t *testing.T) {
+	lookupErr := errors.New("payment lookup unavailable")
+	for _, tc := range []struct {
+		name     string
+		method   string
+		findErr  error
+		nilMatch bool
+		config   string
+	}{
+		{name: "lookup failure", method: StripeAlipay, findErr: lookupErr},
+		{name: "missing configuration", method: StripeAlipay, nilMatch: true},
+		{name: "unsupported method", method: "unknown", config: `{}`},
+		{name: "invalid Alipay configuration", method: AlipayF2f, config: `{`},
+		{name: "invalid Alipay Plus configuration", method: AlipayPlus, config: `{`},
+		{name: "invalid Stripe configuration", method: StripeWeChatPay, config: `{`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &closeStore{payments: closePayments{
+				method:   payment.Payment{Config: tc.config},
+				findErr:  tc.findErr,
+				nilMatch: tc.nilMatch,
+			}}
+			logic := NewCloseOrderLogic(context.Background(), &svc.ServiceContext{Store: store})
+			if got := logic.confirmationPayment(&order.Order{Method: tc.method, PaymentId: 1, TradeNo: "trade"}); got {
+				t.Fatal("confirmationPayment accepted an unverifiable payment")
+			}
+		})
+	}
+}
+
+func TestConfirmationPaymentQueriesStripeProvider(t *testing.T) {
+	for _, paid := range []bool{false, true} {
+		status := "unpaid"
+		if paid {
+			status = "paid"
+		}
+		t.Run(status, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+				if request.URL.Path != "/v1/checkout/sessions/cs_confirmation" {
+					t.Errorf("Stripe request path = %s", request.URL.Path)
+				}
+				writer.Header().Set("Content-Type", "application/json")
+				_, _ = writer.Write([]byte(`{"id":"cs_confirmation","client_reference_id":"close-order","payment_status":"` + status + `"}`))
+			}))
+			defer server.Close()
+			previous := stripego.GetBackend(stripego.APIBackend)
+			stripego.SetBackend(stripego.APIBackend, stripego.GetBackendWithConfig(stripego.APIBackend, &stripego.BackendConfig{
+				URL:               stripego.String(server.URL),
+				HTTPClient:        server.Client(),
+				MaxNetworkRetries: stripego.Int64(0),
+			}))
+			t.Cleanup(func() { stripego.SetBackend(stripego.APIBackend, previous) })
+
+			store := &closeStore{payments: closePayments{method: payment.Payment{Config: `{"secret_key":"fixture"}`}}}
+			logic := NewCloseOrderLogic(context.Background(), &svc.ServiceContext{Store: store})
+			got := logic.confirmationPayment(&order.Order{Method: StripeAlipay, PaymentId: 1, TradeNo: "cs_confirmation"})
+			if got != paid {
+				t.Fatalf("confirmationPayment() = %v, want %v", got, paid)
+			}
+		})
 	}
 }
 

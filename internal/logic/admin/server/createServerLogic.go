@@ -66,7 +66,7 @@ func (l *CreateServerLogic) CreateServer(req *types.CreateServerRequest) error {
 		// query server ip location
 		result, err := ip.GetRegionByIp(req.Address)
 		if err != nil {
-			l.Logger.Errorf("[CreateServer] GetRegionByIp Error: %v", err.Error())
+			l.Logger.Warnw("[CreateServer] GetRegionByIp failed, preserving submitted location", zap.Error(err))
 		} else {
 			data.City = result.City
 			data.Country = result.Country

@@ -204,6 +204,10 @@ func (l *CloseOrderLogic) confirmationPayment(order *order.Order) bool {
 		l.Logger.Errorw("[CloseOrder] Find payment config failed", zap.Any("error", err.Error()), zap.Any("paymentMark", order.Method))
 		return false
 	}
+	if paymentConfig == nil {
+		l.Logger.Errorw("[CloseOrder] Payment config not found", zap.Any("paymentMark", order.Method))
+		return false
+	}
 	switch order.Method {
 	case AlipayF2f:
 		if l.queryAlipay(paymentConfig, order.TradeNo) {

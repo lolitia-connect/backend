@@ -80,6 +80,60 @@ func TestCurrencyAmountRoundTrip(t *testing.T) {
 	}
 }
 
+func TestSearchStripeCustomerByEmailOrUserID(t *testing.T) {
+	var queries []string
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		queries = append(queries, request.URL.Query().Get("query"))
+		writer.Header().Set("Content-Type", "application/json")
+		if request.URL.Query().Get("query") == "email:'missing@example.com'" {
+			_, _ = writer.Write([]byte(`{"object":"search_result","data":[],"has_more":false}`))
+			return
+		}
+		_, _ = writer.Write([]byte(`{"object":"search_result","data":[{"id":"cus_fixture","email":"customer@example.com"}],"has_more":false}`))
+	}))
+	defer server.Close()
+
+	client := NewClient(Config{SecretKey: "fixture-key"})
+	client.backend = stripe.GetBackendWithConfig(stripe.APIBackend, &stripe.BackendConfig{
+		URL:               stripe.String(server.URL),
+		HTTPClient:        server.Client(),
+		MaxNetworkRetries: stripe.Int64(0),
+	})
+	byEmail, err := client.SearchStripeCustomer(&User{UserId: 7, Email: "customer@example.com"})
+	if err != nil || byEmail == nil || byEmail.ID != "cus_fixture" {
+		t.Fatalf("customer by email = %#v, %v", byEmail, err)
+	}
+	byUserID, err := client.SearchStripeCustomer(&User{UserId: 7})
+	if err != nil || byUserID == nil || byUserID.ID != "cus_fixture" {
+		t.Fatalf("customer by user id = %#v, %v", byUserID, err)
+	}
+	missing, err := client.SearchStripeCustomer(&User{Email: "missing@example.com"})
+	if err != nil || missing != nil {
+		t.Fatalf("missing customer = %#v, %v", missing, err)
+	}
+	if len(queries) != 3 || queries[0] != "email:'customer@example.com'" || queries[1] != "metadata['user_id']:'7'" {
+		t.Fatalf("customer search queries = %#v", queries)
+	}
+}
+
+func TestSearchStripeCustomerReturnsProviderError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.Header().Set("Content-Type", "application/json")
+		writer.WriteHeader(http.StatusBadRequest)
+		_, _ = writer.Write([]byte(`{"error":{"message":"invalid query"}}`))
+	}))
+	defer server.Close()
+	client := NewClient(Config{SecretKey: "fixture-key"})
+	client.backend = stripe.GetBackendWithConfig(stripe.APIBackend, &stripe.BackendConfig{
+		URL:               stripe.String(server.URL),
+		HTTPClient:        server.Client(),
+		MaxNetworkRetries: stripe.Int64(0),
+	})
+	if _, err := client.SearchStripeCustomer(&User{Email: "broken@example.com"}); err == nil {
+		t.Fatal("provider error was ignored")
+	}
+}
+
 func TestCheckoutClientUsesInstanceKeyAndIdempotency(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		if request.Header.Get("Authorization") != "Bearer account-key" {

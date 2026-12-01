@@ -67,16 +67,19 @@ func (HertzLogger) Warnf(format string, v ...interface{}) {
 func (HertzLogger) Errorf(format string, v ...interface{}) {
 	// Hertz passes err.Error() here, after discarding the parser's error type.
 	if (format == "HERTZ: "+hlog.EngineErrorFormat || format == hlog.EngineErrorFormat) && len(v) == 2 {
-		if reason, ok := v[0].(string); ok && isRejectedRequest(reason) {
-			zap.S().Debug("HERTZ: rejected invalid HTTP request")
+		if reason, ok := v[0].(string); ok && isExpectedRequestError(reason) {
+			zap.S().Debug("HERTZ: ignored expected request error")
 			return
 		}
 	}
 	zap.S().Errorf(format, v...)
 }
 
-func isRejectedRequest(reason string) bool {
+func isExpectedRequestError(reason string) bool {
 	if reason == hertzerrors.ErrHeaderTooLarge.Error() || reason == hertzerrors.ErrBodyTooLarge.Error() {
+		return true
+	}
+	if strings.HasPrefix(reason, "connection read timeout ") || strings.HasPrefix(reason, "connection write timeout ") {
 		return true
 	}
 	header, ok := strings.CutPrefix(reason, "error when reading request headers: ")

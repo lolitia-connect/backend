@@ -42,6 +42,10 @@ func swapTelegramPoller(start func(ctx context.Context)) {
 	}
 }
 
+func logTelegramTransportError(err error) {
+	zap.S().Warnw("[Telegram Bot] update transport error", "error", err)
+}
+
 // Telegram (re)initialises the bot from the stored configuration. On failure
 // it returns without touching the running state, so a transient error during
 // re-initialisation leaves the previous bot working instead of none at all.
@@ -88,9 +92,7 @@ func Telegram(svc *svc.ServiceContext) error {
 		// keeps unknown update payloads (which the library refuses to
 		// decode) from ever reaching the polling loop.
 		tgbot.WithAllowedUpdates(tgbot.AllowedUpdates{models.AllowedUpdateMessage}),
-		tgbot.WithErrorsHandler(func(err error) {
-			zap.S().Error("[Telegram Bot] update transport error", zap.Any("error", err.Error()))
-		}),
+		tgbot.WithErrorsHandler(logTelegramTransportError),
 		tgbot.WithDefaultHandler(func(ctx context.Context, _ *tgbot.Bot, update *models.Update) {
 			if update.Message != nil {
 				// Detach from the poller's lifetime: cancelling the poller on

@@ -56,7 +56,7 @@ func (l *UpdateServerLogic) UpdateServer(req *types.UpdateServerRequest) error {
 	if addressChanged || req.Country == "" {
 		result, err := ip.GetRegionByIp(req.Address)
 		if err != nil {
-			l.Logger.Errorf("[UpdateServer] GetRegionByIp Error: %v", err.Error())
+			l.Logger.Warnw("[UpdateServer] GetRegionByIp failed, preserving submitted location", zap.Error(err))
 		} else {
 			data.City = result.City
 			data.Country = result.Country

@@ -87,7 +87,13 @@ func (cache *UserIndexCache) LoadUserList(ctx context.Context, key string, load 
 	case <-ctx.Done():
 		return nil, errors.Join(ErrServerBusy, ctx.Err())
 	case result := <-result:
-		return result.Val, result.Err
+		if result.Err != nil {
+			if errors.Is(result.Err, context.Canceled) || errors.Is(result.Err, context.DeadlineExceeded) {
+				return nil, errors.Join(ErrServerBusy, result.Err)
+			}
+			return result.Val, result.Err
+		}
+		return result.Val, nil
 	}
 }
 

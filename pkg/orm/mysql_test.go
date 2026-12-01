@@ -25,6 +25,51 @@ func TestMigrationDSNPreservesMySQLCredentials(t *testing.T) {
 	}
 }
 
+func TestCommaSeparatedContainsConditionUsesDriverSafePredicates(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		driver string
+		values []string
+		want   string
+		args   []any
+	}{
+		{
+			name:   "MySQL uses FIND_IN_SET",
+			driver: DriverMySQL,
+			values: []string{"alpha", "", "beta"},
+			want:   "(FIND_IN_SET(?, tags) OR FIND_IN_SET(?, tags))",
+			args:   []any{"alpha", "beta"},
+		},
+		{
+			name:   "PostgreSQL uses delimiter matching",
+			driver: DriverPostgres,
+			values: []string{"alpha", "beta"},
+			want:   "(((',' || COALESCE(tags, '') || ',') LIKE ?) OR ((',' || COALESCE(tags, '') || ',') LIKE ?))",
+			args:   []any{"%,alpha,%", "%,beta,%"},
+		},
+		{
+			name:   "empty values produce no predicate",
+			driver: DriverMySQL,
+			values: []string{"", ""},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, args := CommaSeparatedContainsCondition(tc.driver, "tags", tc.values)
+			if got != tc.want {
+				t.Fatalf("condition = %q, want %q", got, tc.want)
+			}
+			if len(args) != len(tc.args) {
+				t.Fatalf("args = %#v, want %#v", args, tc.args)
+			}
+			for i := range args {
+				if args[i] != tc.args[i] {
+					t.Fatalf("args = %#v, want %#v", args, tc.args)
+				}
+			}
+		})
+	}
+}
+
 func TestPostgresDSNAlwaysPinsSessionZone(t *testing.T) {
 	for _, query := range []string{
 		"sslmode=disable",

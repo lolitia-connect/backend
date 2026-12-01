@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	"go.uber.org/zap"
 
@@ -60,6 +61,9 @@ func GetRegionByIp(ip string) (*GeoLocationResponse, error) {
 	if net.ParseIP(ip) == nil {
 		ips, err := GetIP(ip)
 		if err != nil || len(ips) == 0 {
+			if err == nil {
+				err = errors.New("no addresses returned")
+			}
 			return nil, errors.Wrap(err, "无法解析域名为IP")
 		}
 		ip = ips[0] // 取第一个解析到的IP
@@ -69,7 +73,7 @@ func GetRegionByIp(ip string) (*GeoLocationResponse, error) {
 		if enabled {
 			response, err := fetchGeolocation(service, ip)
 			if err != nil {
-				zap.S().Errorf("Failed to fetch geolocation from %s: %v", service, err)
+				zap.S().Warnw("Failed to fetch geolocation from provider", "provider", service, "error", err)
 				continue
 			}
 			if response.Country == "" {
@@ -114,12 +118,15 @@ func fetchGeolocation(service, ip string) (*GeoLocationResponse, error) {
 	setHeaders(req, service)
 
 	// Create the HTTP client and send the request.
-	client := &http.Client{}
+	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to send request: %v", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return nil, fmt.Errorf("geolocation provider returned HTTP %s", resp.Status)
+	}
 
 	// Decompress the response body based on Content-Encoding.
 	body, err := decompressResponse(resp)
@@ -199,4 +206,61 @@ type GeoLocationResponse struct {
 	LatitudeCenter  string `json:"latitude_center"`
 	LongitudeCenter string `json:"longitude_center"`
 	Loc             string `json:"loc"`
+}
+
+func (response *GeoLocationResponse) UnmarshalJSON(data []byte) error {
+	var payload struct {
+		Country         string          `json:"country"`
+		CountryName     string          `json:"country_name"`
+		Region          string          `json:"region"`
+		City            string          `json:"city"`
+		Latitude        json.RawMessage `json:"latitude"`
+		Longitude       json.RawMessage `json:"longitude"`
+		LatitudeCenter  json.RawMessage `json:"latitude_center"`
+		LongitudeCenter json.RawMessage `json:"longitude_center"`
+		Loc             string          `json:"loc"`
+	}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		return err
+	}
+	latitude, err := decodeGeoCoordinate(payload.Latitude)
+	if err != nil {
+		return fmt.Errorf("invalid latitude: %w", err)
+	}
+	longitude, err := decodeGeoCoordinate(payload.Longitude)
+	if err != nil {
+		return fmt.Errorf("invalid longitude: %w", err)
+	}
+	latitudeCenter, err := decodeGeoCoordinate(payload.LatitudeCenter)
+	if err != nil {
+		return fmt.Errorf("invalid latitude_center: %w", err)
+	}
+	longitudeCenter, err := decodeGeoCoordinate(payload.LongitudeCenter)
+	if err != nil {
+		return fmt.Errorf("invalid longitude_center: %w", err)
+	}
+	*response = GeoLocationResponse{
+		Country: payload.Country, CountryName: payload.CountryName, Region: payload.Region, City: payload.City,
+		Latitude: latitude, Longitude: longitude, LatitudeCenter: latitudeCenter, LongitudeCenter: longitudeCenter,
+		Loc: payload.Loc,
+	}
+	return nil
+}
+
+func decodeGeoCoordinate(raw json.RawMessage) (string, error) {
+	value := strings.TrimSpace(string(raw))
+	if value == "" || value == "null" {
+		return "", nil
+	}
+	if strings.HasPrefix(value, `"`) {
+		var text string
+		if err := json.Unmarshal(raw, &text); err != nil {
+			return "", err
+		}
+		return text, nil
+	}
+	if _, err := json.Number(value).Float64(); err != nil {
+		return "", err
+	}
+	return value, nil
 }

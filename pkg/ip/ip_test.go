@@ -135,3 +135,50 @@ func TestRegionLookupFallsBackAcrossGeolocationProviders(t *testing.T) {
 		})
 	}
 }
+
+func TestRegionLookupAcceptsNumericCoordinatesFromProvider(t *testing.T) {
+	previous := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previous })
+	seen := make(map[string]bool)
+	http.DefaultTransport = geoTransport(func(req *http.Request) (*http.Response, error) {
+		host := req.URL.Hostname()
+		if seen[host] {
+			t.Fatalf("provider requested twice: %s", host)
+		}
+		seen[host] = true
+		if host == ipbase {
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{},
+				Body:       io.NopCloser(bytes.NewBufferString(`{"country":"Japan","city":"Tokyo","latitude":35.6762,"longitude":139.6503}`)),
+			}, nil
+		}
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{},
+			Body:       io.NopCloser(bytes.NewBufferString(`{"country":""}`)),
+		}, nil
+	})
+
+	got, err := GetRegionByIp("192.0.2.34")
+	require.NoError(t, err)
+	require.Equal(t, "35.6762", got.Latitude)
+	require.Equal(t, "139.6503", got.Longitude)
+}
+
+func TestRegionLookupRejectsNonSuccessProviderResponses(t *testing.T) {
+	previous := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = previous })
+	http.DefaultTransport = geoTransport(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusBadGateway,
+			Status:     "502 Bad Gateway",
+			Header:     http.Header{},
+			Body:       io.NopCloser(bytes.NewBufferString("upstream unavailable")),
+		}, nil
+	})
+
+	got, err := GetRegionByIp("192.0.2.34")
+	require.Error(t, err)
+	require.Nil(t, got)
+}

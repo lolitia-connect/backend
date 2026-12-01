@@ -35,6 +35,16 @@ func TestUserListBuildQueueCapacityAndCancellation(t *testing.T) {
 	}
 }
 
+func TestUserListBuildTimeoutIsServerBusy(t *testing.T) {
+	cache := NewUserIndexCache()
+	_, err := cache.LoadUserList(context.Background(), "scope", func(context.Context) (any, error) {
+		return nil, context.DeadlineExceeded
+	})
+	if !errors.Is(err, ErrServerBusy) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("timeout = %v, want server busy and deadline exceeded", err)
+	}
+}
+
 func TestSharedUserIndexSurvivesCallerCancellation(t *testing.T) {
 	cache := NewUserIndexCache()
 	started, release := make(chan struct{}), make(chan struct{})

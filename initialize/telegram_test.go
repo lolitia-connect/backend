@@ -15,6 +15,9 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/telegramsecret"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+	"go.uber.org/zap/zaptest/observer"
 )
 
 type telegramAuthModel struct {
@@ -146,6 +149,19 @@ func TestWebhookReplacementPublishesOnlyAfterProviderConfirmation(t *testing.T) 
 	require.NoError(t, Telegram(service))
 	require.Error(t, telegram.SetWebhook(t.Context(), service))
 	require.Nil(t, service.TelegramBot)
+}
+
+func TestTelegramTransportErrorsAreWarnings(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	restore := zap.ReplaceGlobals(zap.New(core))
+	defer restore()
+
+	logTelegramTransportError(errors.New("network unavailable"))
+
+	require.Equal(t, 1, logs.Len())
+	require.Equal(t, zapcore.WarnLevel, logs.All()[0].Level)
+	require.Equal(t, "[Telegram Bot] update transport error", logs.All()[0].Message)
+	require.Equal(t, "network unavailable", logs.All()[0].ContextMap()["error"])
 }
 
 func boolPtr(value bool) *bool { return &value }

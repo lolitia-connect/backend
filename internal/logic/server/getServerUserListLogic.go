@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -192,7 +193,11 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 		ProtocolId: req.ProtocolId,
 	})
 	if err != nil {
-		l.Logger.Errorw("FilterNodeList error", zap.Any("error", err.Error()))
+		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+			l.Logger.Warnw("FilterNodeList timed out while refreshing server user list", zap.Error(err))
+		} else {
+			l.Logger.Errorw("FilterNodeList error", zap.Error(err))
+		}
 		return nil, err
 	}
 

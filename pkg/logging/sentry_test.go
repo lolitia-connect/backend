@@ -194,3 +194,18 @@ func TestSentryReportsOnlySanitizedFailures(t *testing.T) {
 		t.Fatal("unexpected local severity for malformed traffic or genuine failures")
 	}
 }
+
+func TestHertzLoggerClassifiesConnectionTimeoutAsDebug(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	restore := zap.ReplaceGlobals(zap.New(core))
+	defer restore()
+
+	NewHertzLogger().Errorf(hlog.EngineErrorFormat, "connection read timeout 192.0.2.1:1234", "192.0.2.1:1234")
+
+	if logs.FilterMessage("HERTZ: ignored expected request error").FilterLevelExact(zapcore.DebugLevel).Len() != 1 {
+		t.Fatalf("connection timeout was not downgraded to debug: %+v", logs.All())
+	}
+	if logs.FilterLevelExact(zapcore.ErrorLevel).Len() != 0 {
+		t.Fatalf("connection timeout still emitted an error: %+v", logs.All())
+	}
+}

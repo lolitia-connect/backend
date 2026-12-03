@@ -10,8 +10,8 @@ require (
 	github.com/alibabacloud-go/darabonba-openapi v0.2.1
 	github.com/alibabacloud-go/dysmsapi-20170525/v2 v2.0.18
 	github.com/alibabacloud-go/tea v1.5.4
-	github.com/alicebob/miniredis/v2 v2.40.0
-	github.com/alipay/global-open-sdk-go v1.5.3
+	github.com/alicebob/miniredis/v2 v2.41.0
+	github.com/alipay/global-open-sdk-go v1.5.4
 	github.com/andybalholm/brotli v1.3.0
 	github.com/cloudwego/hertz v0.10.6
 	github.com/fatih/color v1.19.0
@@ -22,7 +22,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-resty/resty/v2 v2.17.2
 	github.com/go-sql-driver/mysql v1.10.2
-	github.com/go-telegram/bot v1.30.0
+	github.com/go-telegram/bot v1.31.0
 	github.com/goccy/go-json v0.12.0
 	github.com/gofrs/uuid/v5 v5.5.1
 	github.com/golang-jwt/jwt/v5 v5.3.1
@@ -37,7 +37,7 @@ require (
 	github.com/nyaruka/phonenumbers v1.8.1
 	github.com/oschwald/geoip2-golang v1.13.0
 	github.com/pkg/errors v0.9.1
-	github.com/redis/go-redis/v9 v9.23.0
+	github.com/redis/go-redis/v9 v9.24.0
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/smartwalle/alipay/v3 v3.2.31
 	github.com/spaolacci/murmur3 v1.1.0
@@ -64,8 +64,8 @@ require (
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/gomail.v2 v2.0.0-20160411212932-81ebce5c23df
 	gopkg.in/yaml.v3 v3.0.1
-	k8s.io/apimachinery v0.37.2
-	modernc.org/sqlite v1.62.0
+	k8s.io/apimachinery v0.37.3
+	modernc.org/sqlite v1.63.0
 )
 
 require (

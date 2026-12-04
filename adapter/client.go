@@ -9,6 +9,8 @@ import (
 
 	"github.com/Masterminds/sprig/v3"
 	"github.com/perfect-panel/server/internal/model/node"
+	"github.com/perfect-panel/server/pkg/grouptree"
+	"github.com/perfect-panel/server/pkg/proxygroup"
 )
 
 type Proxy struct {
@@ -113,6 +115,48 @@ type User struct {
 	SubscribeURL     string
 }
 
+type RuleSet struct {
+	Id       int64
+	Name     string
+	Type     string
+	URL      string
+	Rules    []string
+	Config   map[string]interface{}
+	Behavior string
+	Format   string
+	Interval int
+	Enabled  bool
+}
+
+type ProxyGroup struct {
+	Id          int64
+	Name        string
+	Description string
+	Type        string
+	Config      map[string]interface{}
+	RuleSetIds  []int64
+	ParentId    *int64
+	Sort        int
+	Preference  string
+	BuiltinKey  string
+	Enabled     bool
+}
+
+type Route struct {
+	Id          int64
+	Name        string
+	Description string
+	Type        string
+	Config      map[string]interface{}
+	Enabled     bool
+}
+
+type Resources struct {
+	RuleSets    []RuleSet
+	ProxyGroups []ProxyGroup
+	Routes      []Route
+}
+
 type Client struct {
 	SiteName       string            // Name of the site
 	SubscribeName  string            // Name of the subscription
@@ -121,6 +165,7 @@ type Client struct {
 	Proxies        []Proxy           // List of proxy configurations
 	UserInfo       User              // User information
 	Params         map[string]string // Additional parameters
+	Resources      Resources         // Shared rule sets and proxy groups selected for the template
 }
 
 func (c *Client) Build() ([]byte, error) {
@@ -128,6 +173,180 @@ func (c *Client) Build() ([]byte, error) {
 	functions := sprig.TxtFuncMap()
 	for _, name := range []string{"env", "expandenv", "getHostByName"} {
 		delete(functions, name)
+	}
+	ruleSetByID := func(id int64) *RuleSet {
+		for i := range c.Resources.RuleSets {
+			if c.Resources.RuleSets[i].Id == id {
+				return &c.Resources.RuleSets[i]
+			}
+		}
+		return nil
+	}
+	proxyGroupByID := func(id int64) *ProxyGroup {
+		for i := range c.Resources.ProxyGroups {
+			if c.Resources.ProxyGroups[i].Id == id {
+				return &c.Resources.ProxyGroups[i]
+			}
+		}
+		return nil
+	}
+	functions["ruleSetByID"] = ruleSetByID
+	functions["proxyGroupByID"] = proxyGroupByID
+	builtin := func(key string) *ProxyGroup {
+		for i := range c.Resources.ProxyGroups {
+			if c.Resources.ProxyGroups[i].BuiltinKey == key {
+				return &c.Resources.ProxyGroups[i]
+			}
+		}
+		return nil
+	}
+	functions["proxyGroupByBuiltin"] = builtin
+	functions["proxyGroupFinal"] = func() string {
+		for _, key := range []string{"final", "proxy", "direct"} {
+			if g := builtin(key); g != nil && g.Enabled {
+				return g.Name
+			}
+		}
+		return "DIRECT"
+	}
+	proxyGroupOutlet := func(group ProxyGroup) string {
+		current := group
+		for current.ParentId != nil {
+			parent := proxyGroupByID(*current.ParentId)
+			if parent == nil {
+				return ""
+			}
+			if parent.Enabled {
+				return parent.Name
+			}
+			current = *parent
+		}
+		return ""
+	}
+	functions["proxyGroupParent"] = func(group ProxyGroup) *ProxyGroup {
+		if group.ParentId == nil {
+			return nil
+		}
+		return proxyGroupByID(*group.ParentId)
+	}
+	functions["proxyGroupOutlet"] = proxyGroupOutlet
+	functions["ruleSetsForGroup"] = func(group ProxyGroup) []RuleSet {
+		if group.BuiltinKey == "final" {
+			return nil
+		}
+		result := make([]RuleSet, 0, len(group.RuleSetIds))
+		for _, id := range group.RuleSetIds {
+			if ruleSet := ruleSetByID(id); ruleSet != nil {
+				result = append(result, *ruleSet)
+			}
+		}
+		return result
+	}
+	functions["proxyGroupsInDisplayOrder"] = func() []ProxyGroup {
+		return grouptree.Order(c.Resources.ProxyGroups, func(g ProxyGroup) (int64, *int64, int) {
+			return g.Id, g.ParentId, grouptree.Position(g.BuiltinKey, g.Sort)
+		}, false)
+	}
+	functions["proxyGroupsForParent"] = func(parentID int64) []ProxyGroup {
+		result := make([]ProxyGroup, 0)
+		for _, group := range c.Resources.ProxyGroups {
+			if parentID == 0 {
+				if group.ParentId == nil {
+					result = append(result, group)
+				}
+				continue
+			}
+			if group.ParentId != nil && *group.ParentId == parentID {
+				result = append(result, group)
+			}
+		}
+		return result
+	}
+	functions["proxyNames"] = func(value interface{}) []string {
+		names := make([]string, 0)
+		appendName := func(proxy interface{}) {
+			if fields, ok := proxy.(map[string]interface{}); ok {
+				if name, ok := fields["Name"].(string); ok && name != "" {
+					names = append(names, name)
+				}
+			}
+		}
+		switch proxies := value.(type) {
+		case []map[string]interface{}:
+			for _, proxy := range proxies {
+				appendName(proxy)
+			}
+		case []interface{}:
+			for _, proxy := range proxies {
+				appendName(proxy)
+			}
+		}
+		return names
+	}
+	targetsFor := func(group ProxyGroup, proxyNames []string) []string {
+		if group.BuiltinKey == "direct" {
+			if group.Enabled {
+				return []string{"DIRECT"}
+			}
+			return []string{}
+		}
+		if group.BuiltinKey == "auto" {
+			return append([]string{}, proxyNames...)
+		}
+		targets := make([]string, 0, len(proxyNames)+3)
+		appendTarget := func(name string) {
+			if name == "" {
+				return
+			}
+			for _, target := range targets {
+				if target == name {
+					return
+				}
+			}
+			targets = append(targets, name)
+		}
+		appendTarget(proxyGroupOutlet(group))
+		proxyName, directName := "", ""
+		for i := range c.Resources.ProxyGroups {
+			if !c.Resources.ProxyGroups[i].Enabled {
+				continue
+			}
+			switch c.Resources.ProxyGroups[i].BuiltinKey {
+			case "proxy":
+				proxyName = c.Resources.ProxyGroups[i].Name
+			case "direct":
+				directName = c.Resources.ProxyGroups[i].Name
+			}
+		}
+		if group.BuiltinKey == "proxy" {
+			if auto := builtin("auto"); auto != nil && auto.Enabled {
+				appendTarget(auto.Name)
+				appendTarget(directName)
+			}
+		} else if group.Preference == "direct-first" {
+			appendTarget(directName)
+			appendTarget(proxyName)
+		} else {
+			appendTarget(proxyName)
+			appendTarget(directName)
+		}
+		for _, name := range proxyNames {
+			appendTarget(name)
+		}
+		return targets
+	}
+	functions["proxyGroupTargets"] = targetsFor
+	functions["clashProxyGroup"] = func(g ProxyGroup, nodes []string) map[string]any {
+		return proxygroup.Clash(g.Name, g.Type, g.BuiltinKey, g.Config, targetsFor(g, nodes))
+	}
+	functions["singBoxProxyGroup"] = func(g ProxyGroup, nodes []string) map[string]any {
+		targets := targetsFor(g, nodes)
+		if len(targets) == 0 && g.BuiltinKey == "auto" {
+			if direct := builtin("direct"); direct != nil {
+				targets = []string{direct.Name}
+			}
+		}
+		return proxygroup.SingBox(g.Name, g.Type, g.BuiltinKey, g.Config, targets)
 	}
 	tmpl, err := template.New("client").Funcs(functions).Parse(c.ClientTemplate)
 	if err != nil {
@@ -154,6 +373,10 @@ func (c *Client) Build() ([]byte, error) {
 		"Proxies":       proxies,
 		"UserInfo":      c.UserInfo,
 		"Params":        c.Params,
+		"RuleSets":      c.Resources.RuleSets,
+		"ProxyGroups":   c.Resources.ProxyGroups,
+		"Routes":        c.Resources.Routes,
+		"Resources":     c.Resources,
 	})
 	if err != nil {
 		return nil, err

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/perfect-panel/server/adapter"
+	"github.com/perfect-panel/server/internal/logic/subscribe"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
@@ -53,14 +54,20 @@ func (l *PreviewSubscribeTemplateLogic) PreviewSubscribeTemplate(req *types.Prev
 	if err != nil {
 		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] Ignoring malformed default params %q: %v", data.DefaultParams, err)
 	}
+	resources, err := subscribe.ResourcesForApplication(l.ctx, l.svcCtx.Store, data)
+	if err != nil {
+		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] Resolve subscription resources error: %v", err.Error())
+		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Resolve subscription resources error: %v", err.Error())
+	}
 
 	sub := adapter.NewAdapter(data.SubscribeTemplate, adapter.WithServers(servers),
 		adapter.WithParams(defaultParams),
 		adapter.WithSiteName("PerfectPanel"),
 		adapter.WithSubscribeName("Test Subscribe"),
 		adapter.WithOutputFormat(data.OutputFormat),
+		adapter.WithResources(resources),
 		adapter.WithUserInfo(adapter.User{
-			Password:     "test-password",
+			Password:     "00000000-0000-4000-8000-000000000001",
 			ExpiredAt:    time.Now().AddDate(1, 0, 0),
 			Download:     0,
 			Upload:       0,

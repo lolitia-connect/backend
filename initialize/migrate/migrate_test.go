@@ -15,6 +15,98 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestMySQLSubscriptionResourceMigrations(t *testing.T) {
+	dsn := os.Getenv("PPANEL_TEST_MYSQL_DSN")
+	if dsn == "" {
+		t.Skip("set PPANEL_TEST_MYSQL_DSN to run MySQL/MariaDB subscription migration test")
+	}
+	adminDSN := os.Getenv("PPANEL_TEST_MYSQL_ADMIN_DSN")
+	if adminDSN == "" {
+		t.Skip("set PPANEL_TEST_MYSQL_ADMIN_DSN to create an isolated MySQL/MariaDB migration test database")
+	}
+	adminConfig, err := mysqldriver.ParseDSN(adminDSN)
+	require.NoError(t, err)
+	admin, err := sql.Open("mysql", adminConfig.FormatDSN())
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, admin.Close()) })
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
+	defer cancel()
+	databaseName := fmt.Sprintf("ppanel_subscription_resources_%d", time.Now().UnixNano())
+	_, err = admin.ExecContext(ctx, "CREATE DATABASE `"+databaseName+"`")
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		cleanup, stop := context.WithTimeout(context.Background(), 10*time.Second)
+		defer stop()
+		_, err := admin.ExecContext(cleanup, "DROP DATABASE `"+databaseName+"`")
+		require.NoError(t, err)
+	})
+
+	testConfig := adminConfig
+	testConfig.DBName = databaseName
+	migration := Migrate(orm.DriverMySQL, testConfig.FormatDSN())
+	defer migration.Close()
+	require.NoError(t, migration.Migrate(2180))
+
+	database, err := sql.Open("mysql", testConfig.FormatDSN())
+	require.NoError(t, err)
+	defer database.Close()
+	var initialNames [4]string
+	require.NoError(t, database.QueryRowContext(ctx, `SELECT
+		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'auto'),
+		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'direct'),
+		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'proxy'),
+		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'final')`).Scan(
+		&initialNames[0], &initialNames[1], &initialNames[2], &initialNames[3]))
+	require.Equal(t, [4]string{"🌏 Auto", "🎯 Direct", "🚀 Proxy", "🐠 Final"}, initialNames)
+	_, err = database.ExecContext(ctx, `UPDATE subscribe_proxy_group SET name = CASE builtin_key
+		WHEN 'auto' THEN 'Auto' WHEN 'direct' THEN 'Direct' WHEN 'proxy' THEN 'Customized Proxy' WHEN 'final' THEN 'Final' END,
+		config = CASE WHEN builtin_key = 'auto' THEN JSON_SET(config, '$.hidden', FALSE) ELSE config END
+		WHERE builtin_key IN ('auto','direct','proxy','final')`)
+	require.NoError(t, err)
+	require.NoError(t, migration.Up())
+	version, dirty, err := migration.Version()
+	require.NoError(t, err)
+	require.False(t, dirty)
+	require.EqualValues(t, 2181, version)
+	require.ErrorIs(t, migration.Up(), NoChange)
+
+	rows, err := database.QueryContext(ctx, `SELECT builtin_key, name, type, config, enabled, parent_id, sort
+		FROM subscribe_proxy_group WHERE builtin_key <> '' ORDER BY sort`)
+	require.NoError(t, err)
+	defer rows.Close()
+	type outlet struct {
+		key, name, kind, config string
+		enabled                 bool
+		parent                  sql.NullInt64
+		sort                    int
+	}
+	var outlets []outlet
+	for rows.Next() {
+		var item outlet
+		require.NoError(t, rows.Scan(&item.key, &item.name, &item.kind, &item.config, &item.enabled, &item.parent, &item.sort))
+		outlets = append(outlets, item)
+	}
+	require.NoError(t, rows.Err())
+	require.Len(t, outlets, 4)
+	require.Equal(t, []string{"auto", "direct", "proxy", "final"}, []string{outlets[0].key, outlets[1].key, outlets[2].key, outlets[3].key})
+	require.Equal(t, []string{"🌏 Auto", "🎯 Direct", "Customized Proxy", "🐠 Final"}, []string{outlets[0].name, outlets[1].name, outlets[2].name, outlets[3].name})
+	for _, item := range outlets {
+		require.True(t, item.enabled)
+		require.False(t, item.parent.Valid)
+	}
+	require.Equal(t, "url-test", outlets[0].kind)
+	var autoConfig struct {
+		Hidden bool `json:"hidden"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(outlets[0].config), &autoConfig))
+	require.True(t, autoConfig.Hidden)
+
+	var configNullable string
+	require.NoError(t, database.QueryRowContext(ctx, `SELECT IS_NULLABLE FROM information_schema.columns
+		WHERE table_schema = DATABASE() AND table_name = 'subscribe_rule_set' AND column_name = 'config'`).Scan(&configNullable))
+	require.Equal(t, "NO", configNullable)
+}
+
 func TestMigrateMySQL(t *testing.T) {
 	dsn := os.Getenv("PPANEL_TEST_MYSQL_DSN")
 	if dsn == "" {

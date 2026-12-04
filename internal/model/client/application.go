@@ -17,6 +17,9 @@ type SubscribeApplication struct {
 	SubscribeTemplate string
 	OutputFormat      string
 	DefaultParams     string
+	RuleSetIds        []int64
+	ProxyGroupIds     []int64
+	RouteIds          []int64
 	DownloadLink      string
 	CreatedAt         time.Time
 	UpdatedAt         time.Time

@@ -488,6 +488,25 @@ func RegisterHandlers(router *hertzx.Engine, serverCtx *svc.ServiceContext) {
 
 		// Subscribe sort
 		adminSubscribeGroupRouter.POST("/sort", adminSubscribe.SubscribeSortHandler(serverCtx))
+
+		// Subscription rule-set resources
+		adminSubscribeGroupRouter.POST("/rule-set", adminSubscribe.CreateSubscribeRuleSetHandler(serverCtx))
+		adminSubscribeGroupRouter.PUT("/rule-set", adminSubscribe.UpdateSubscribeRuleSetHandler(serverCtx))
+		adminSubscribeGroupRouter.DELETE("/rule-set", adminSubscribe.DeleteSubscribeRuleSetHandler(serverCtx))
+		adminSubscribeGroupRouter.GET("/rule-set/list", adminSubscribe.GetSubscribeRuleSetListHandler(serverCtx))
+
+		// Subscription proxy-group resources
+		adminSubscribeGroupRouter.POST("/proxy-group", adminSubscribe.CreateSubscribeProxyGroupHandler(serverCtx))
+		adminSubscribeGroupRouter.PUT("/proxy-group", adminSubscribe.UpdateSubscribeProxyGroupHandler(serverCtx))
+		adminSubscribeGroupRouter.DELETE("/proxy-group", adminSubscribe.DeleteSubscribeProxyGroupHandler(serverCtx))
+		adminSubscribeGroupRouter.GET("/proxy-group/list", adminSubscribe.GetSubscribeProxyGroupListHandler(serverCtx))
+		adminSubscribeGroupRouter.POST("/proxy-group/sort", adminSubscribe.SortSubscribeProxyGroupsHandler(serverCtx))
+
+		// Subscription route resources
+		adminSubscribeGroupRouter.POST("/route", adminSubscribe.CreateSubscribeRouteHandler(serverCtx))
+		adminSubscribeGroupRouter.PUT("/route", adminSubscribe.UpdateSubscribeRouteHandler(serverCtx))
+		adminSubscribeGroupRouter.DELETE("/route", adminSubscribe.DeleteSubscribeRouteHandler(serverCtx))
+		adminSubscribeGroupRouter.GET("/route/list", adminSubscribe.GetSubscribeRouteListHandler(serverCtx))
 	}
 
 	adminSystemGroupRouter := router.Group("/v1/admin/system")

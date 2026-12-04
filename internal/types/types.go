@@ -422,6 +422,9 @@ type CreateSubscribeApplicationRequest struct {
 	SubscribeTemplate string       `json:"template"`
 	OutputFormat      string       `json:"output_format"`
 	DefaultParams     string       `json:"default_params,omitempty"`
+	RuleSetIds        []int64      `json:"rule_set_ids,omitempty"`
+	ProxyGroupIds     []int64      `json:"proxy_group_ids,omitempty"`
+	RouteIds          []int64      `json:"route_ids,omitempty"`
 	DownloadLink      DownloadLink `json:"download_link"`
 }
 
@@ -2572,6 +2575,9 @@ type SubscribeApplication struct {
 	SubscribeTemplate string       `json:"template"`
 	OutputFormat      string       `json:"output_format"`
 	DefaultParams     string       `json:"default_params,omitempty"`
+	RuleSetIds        []int64      `json:"rule_set_ids,omitempty"`
+	ProxyGroupIds     []int64      `json:"proxy_group_ids,omitempty"`
+	RouteIds          []int64      `json:"route_ids,omitempty"`
 	DownloadLink      DownloadLink `json:"download_link,omitempty"`
 	CreatedAt         int64        `json:"created_at"`
 	UpdatedAt         int64        `json:"updated_at"`
@@ -2983,6 +2989,9 @@ type UpdateSubscribeApplicationRequest struct {
 	SubscribeTemplate string       `json:"template"`
 	OutputFormat      string       `json:"output_format"`
 	DefaultParams     string       `json:"default_params,omitempty"`
+	RuleSetIds        []int64      `json:"rule_set_ids,omitempty"`
+	ProxyGroupIds     []int64      `json:"proxy_group_ids,omitempty"`
+	RouteIds          []int64      `json:"route_ids,omitempty"`
 	DownloadLink      DownloadLink `json:"download_link,omitempty"`
 }
 

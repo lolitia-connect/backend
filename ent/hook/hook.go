@@ -249,6 +249,42 @@ func (f SubscribeGroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SubscribeGroupMutation", m)
 }
 
+// The SubscribeProxyGroupFunc type is an adapter to allow the use of ordinary
+// function as SubscribeProxyGroup mutator.
+type SubscribeProxyGroupFunc func(context.Context, *ent.SubscribeProxyGroupMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SubscribeProxyGroupFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SubscribeProxyGroupMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SubscribeProxyGroupMutation", m)
+}
+
+// The SubscribeRouteFunc type is an adapter to allow the use of ordinary
+// function as SubscribeRoute mutator.
+type SubscribeRouteFunc func(context.Context, *ent.SubscribeRouteMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SubscribeRouteFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SubscribeRouteMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SubscribeRouteMutation", m)
+}
+
+// The SubscribeRuleSetFunc type is an adapter to allow the use of ordinary
+// function as SubscribeRuleSet mutator.
+type SubscribeRuleSetFunc func(context.Context, *ent.SubscribeRuleSetMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f SubscribeRuleSetFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.SubscribeRuleSetMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.SubscribeRuleSetMutation", m)
+}
+
 // The SubscriptionEntitlementFunc type is an adapter to allow the use of ordinary
 // function as SubscriptionEntitlement mutator.
 type SubscriptionEntitlementFunc func(context.Context, *ent.SubscriptionEntitlementMutation) (ent.Value, error)

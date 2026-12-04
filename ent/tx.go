@@ -52,6 +52,12 @@ type Tx struct {
 	SubscribeApplication *SubscribeApplicationClient
 	// SubscribeGroup is the client for interacting with the SubscribeGroup builders.
 	SubscribeGroup *SubscribeGroupClient
+	// SubscribeProxyGroup is the client for interacting with the SubscribeProxyGroup builders.
+	SubscribeProxyGroup *SubscribeProxyGroupClient
+	// SubscribeRoute is the client for interacting with the SubscribeRoute builders.
+	SubscribeRoute *SubscribeRouteClient
+	// SubscribeRuleSet is the client for interacting with the SubscribeRuleSet builders.
+	SubscribeRuleSet *SubscribeRuleSetClient
 	// SubscriptionEntitlement is the client for interacting with the SubscriptionEntitlement builders.
 	SubscriptionEntitlement *SubscriptionEntitlementClient
 	// SubscriptionEntitlementRevision is the client for interacting with the SubscriptionEntitlementRevision builders.
@@ -237,6 +243,9 @@ func (tx *Tx) init() {
 	tx.Subscribe = NewSubscribeClient(tx.config)
 	tx.SubscribeApplication = NewSubscribeApplicationClient(tx.config)
 	tx.SubscribeGroup = NewSubscribeGroupClient(tx.config)
+	tx.SubscribeProxyGroup = NewSubscribeProxyGroupClient(tx.config)
+	tx.SubscribeRoute = NewSubscribeRouteClient(tx.config)
+	tx.SubscribeRuleSet = NewSubscribeRuleSetClient(tx.config)
 	tx.SubscriptionEntitlement = NewSubscriptionEntitlementClient(tx.config)
 	tx.SubscriptionEntitlementRevision = NewSubscriptionEntitlementRevisionClient(tx.config)
 	tx.SubscriptionPeriod = NewSubscriptionPeriodClient(tx.config)

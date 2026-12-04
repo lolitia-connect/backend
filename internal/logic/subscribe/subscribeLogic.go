@@ -143,6 +143,11 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 		defaultParams = nil
 	}
 	params := mergeParams(defaultParams, req.Params)
+	resources, err := ResourcesForApplication(l.ctx, l.svc.Store, targetApp)
+	if err != nil {
+		l.Logger.Errorw("[SubscribeLogic] Resolve subscription resources failed", zap.Any("error", err.Error()))
+		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "resolve subscription resources failed: %v", err.Error())
+	}
 
 	a := adapter.NewAdapter(
 		targetApp.SubscribeTemplate,
@@ -160,6 +165,7 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 			SubscribeURL:     l.getSubscribeV2URL(),
 		}),
 		adapter.WithParams(params),
+		adapter.WithResources(resources),
 	)
 
 	zap.S().Debugf("[SubscribeLogic] Building client config for user %d with URI %s", userSubscribe.UserId, l.getSubscribeV2URL())

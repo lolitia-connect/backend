@@ -16,6 +16,7 @@ type Adapter struct {
 	OutputFormat   string            // 输出格式，默认是 base64
 	SubscribeName  string            // 订阅名称
 	Params         map[string]string // 其他参数
+	Resources      Resources         // Shared rule sets, proxy groups, and routes
 }
 
 type Option func(*Adapter)
@@ -23,6 +24,12 @@ type Option func(*Adapter)
 func WithParams(params map[string]string) Option {
 	return func(opts *Adapter) {
 		opts.Params = params
+	}
+}
+
+func WithResources(resources Resources) Option {
+	return func(opts *Adapter) {
+		opts.Resources = resources
 	}
 }
 
@@ -85,6 +92,7 @@ func (adapter *Adapter) Client() (*Client, error) {
 		Proxies:        []Proxy{},
 		UserInfo:       adapter.UserInfo,
 		Params:         adapter.Params,
+		Resources:      adapter.Resources,
 	}
 
 	proxies, err := adapter.Proxies(adapter.Servers)

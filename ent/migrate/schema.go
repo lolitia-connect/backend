@@ -476,6 +476,9 @@ var (
 		{Name: "subscribe_template", Type: field.TypeString, Nullable: true},
 		{Name: "output_format", Type: field.TypeString, Default: "yaml"},
 		{Name: "default_params", Type: field.TypeString, Default: ""},
+		{Name: "rule_set_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "proxy_group_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "route_ids", Type: field.TypeJSON, Nullable: true},
 		{Name: "download_link", Type: field.TypeString},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
@@ -499,6 +502,79 @@ var (
 		Name:       "subscribe_group",
 		Columns:    SubscribeGroupColumns,
 		PrimaryKey: []*schema.Column{SubscribeGroupColumns[0]},
+	}
+	// SubscribeProxyGroupColumns holds the columns for the "subscribe_proxy_group" table.
+	SubscribeProxyGroupColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "name", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+		{Name: "type", Type: field.TypeString, Default: "select"},
+		{Name: "config", Type: field.TypeString, Default: "{}"},
+		{Name: "rule_set_ids", Type: field.TypeJSON, Nullable: true},
+		{Name: "parent_id", Type: field.TypeInt64, Nullable: true},
+		{Name: "sort", Type: field.TypeInt, Default: 0},
+		{Name: "preference", Type: field.TypeString, Default: "proxy-first"},
+		{Name: "builtin_key", Type: field.TypeString, Default: ""},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SubscribeProxyGroupTable holds the schema information for the "subscribe_proxy_group" table.
+	SubscribeProxyGroupTable = &schema.Table{
+		Name:       "subscribe_proxy_group",
+		Columns:    SubscribeProxyGroupColumns,
+		PrimaryKey: []*schema.Column{SubscribeProxyGroupColumns[0]},
+		Indexes: []*schema.Index{
+			{
+				Name:    "idx_subscribe_proxy_group_parent_id",
+				Unique:  false,
+				Columns: []*schema.Column{SubscribeProxyGroupColumns[6]},
+			},
+			{
+				Name:    "idx_subscribe_proxy_group_builtin_key",
+				Unique:  false,
+				Columns: []*schema.Column{SubscribeProxyGroupColumns[9]},
+			},
+		},
+	}
+	// SubscribeRouteColumns holds the columns for the "subscribe_route" table.
+	SubscribeRouteColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "name", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+		{Name: "type", Type: field.TypeString, Default: "rule"},
+		{Name: "config", Type: field.TypeString, Default: "{}"},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SubscribeRouteTable holds the schema information for the "subscribe_route" table.
+	SubscribeRouteTable = &schema.Table{
+		Name:       "subscribe_route",
+		Columns:    SubscribeRouteColumns,
+		PrimaryKey: []*schema.Column{SubscribeRouteColumns[0]},
+	}
+	// SubscribeRuleSetColumns holds the columns for the "subscribe_rule_set" table.
+	SubscribeRuleSetColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "name", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "description", Type: field.TypeString, Nullable: true},
+		{Name: "type", Type: field.TypeString, Default: "list"},
+		{Name: "url", Type: field.TypeString, Default: ""},
+		{Name: "rules", Type: field.TypeJSON, Nullable: true},
+		{Name: "config", Type: field.TypeJSON},
+		{Name: "behavior", Type: field.TypeString, Default: ""},
+		{Name: "format", Type: field.TypeString, Default: ""},
+		{Name: "interval", Type: field.TypeInt, Default: 86400},
+		{Name: "enabled", Type: field.TypeBool, Default: true},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+	}
+	// SubscribeRuleSetTable holds the schema information for the "subscribe_rule_set" table.
+	SubscribeRuleSetTable = &schema.Table{
+		Name:       "subscribe_rule_set",
+		Columns:    SubscribeRuleSetColumns,
+		PrimaryKey: []*schema.Column{SubscribeRuleSetColumns[0]},
 	}
 	// SubscriptionEntitlementColumns holds the columns for the "subscription_entitlement" table.
 	SubscriptionEntitlementColumns = []*schema.Column{
@@ -882,6 +958,9 @@ var (
 		SubscribeTable,
 		SubscribeApplicationTable,
 		SubscribeGroupTable,
+		SubscribeProxyGroupTable,
+		SubscribeRouteTable,
+		SubscribeRuleSetTable,
 		SubscriptionEntitlementTable,
 		SubscriptionEntitlementRevisionTable,
 		SubscriptionPeriodTable,
@@ -963,6 +1042,15 @@ func init() {
 	}
 	SubscribeGroupTable.Annotation = &entsql.Annotation{
 		Table: "subscribe_group",
+	}
+	SubscribeProxyGroupTable.Annotation = &entsql.Annotation{
+		Table: "subscribe_proxy_group",
+	}
+	SubscribeRouteTable.Annotation = &entsql.Annotation{
+		Table: "subscribe_route",
+	}
+	SubscribeRuleSetTable.Annotation = &entsql.Annotation{
+		Table: "subscribe_rule_set",
 	}
 	SubscriptionEntitlementTable.Annotation = &entsql.Annotation{
 		Table: "subscription_entitlement",

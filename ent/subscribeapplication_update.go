@@ -10,6 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
+	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/perfect-panel/server/ent/predicate"
 	"github.com/perfect-panel/server/ent/subscribeapplication"
@@ -172,6 +173,60 @@ func (_u *SubscribeApplicationUpdate) SetNillableDefaultParams(v *string) *Subsc
 	return _u
 }
 
+// SetRuleSetIds sets the "rule_set_ids" field.
+func (_u *SubscribeApplicationUpdate) SetRuleSetIds(v []int64) *SubscribeApplicationUpdate {
+	_u.mutation.SetRuleSetIds(v)
+	return _u
+}
+
+// AppendRuleSetIds appends value to the "rule_set_ids" field.
+func (_u *SubscribeApplicationUpdate) AppendRuleSetIds(v []int64) *SubscribeApplicationUpdate {
+	_u.mutation.AppendRuleSetIds(v)
+	return _u
+}
+
+// ClearRuleSetIds clears the value of the "rule_set_ids" field.
+func (_u *SubscribeApplicationUpdate) ClearRuleSetIds() *SubscribeApplicationUpdate {
+	_u.mutation.ClearRuleSetIds()
+	return _u
+}
+
+// SetProxyGroupIds sets the "proxy_group_ids" field.
+func (_u *SubscribeApplicationUpdate) SetProxyGroupIds(v []int64) *SubscribeApplicationUpdate {
+	_u.mutation.SetProxyGroupIds(v)
+	return _u
+}
+
+// AppendProxyGroupIds appends value to the "proxy_group_ids" field.
+func (_u *SubscribeApplicationUpdate) AppendProxyGroupIds(v []int64) *SubscribeApplicationUpdate {
+	_u.mutation.AppendProxyGroupIds(v)
+	return _u
+}
+
+// ClearProxyGroupIds clears the value of the "proxy_group_ids" field.
+func (_u *SubscribeApplicationUpdate) ClearProxyGroupIds() *SubscribeApplicationUpdate {
+	_u.mutation.ClearProxyGroupIds()
+	return _u
+}
+
+// SetRouteIds sets the "route_ids" field.
+func (_u *SubscribeApplicationUpdate) SetRouteIds(v []int64) *SubscribeApplicationUpdate {
+	_u.mutation.SetRouteIds(v)
+	return _u
+}
+
+// AppendRouteIds appends value to the "route_ids" field.
+func (_u *SubscribeApplicationUpdate) AppendRouteIds(v []int64) *SubscribeApplicationUpdate {
+	_u.mutation.AppendRouteIds(v)
+	return _u
+}
+
+// ClearRouteIds clears the value of the "route_ids" field.
+func (_u *SubscribeApplicationUpdate) ClearRouteIds() *SubscribeApplicationUpdate {
+	_u.mutation.ClearRouteIds()
+	return _u
+}
+
 // SetDownloadLink sets the "download_link" field.
 func (_u *SubscribeApplicationUpdate) SetDownloadLink(v string) *SubscribeApplicationUpdate {
 	_u.mutation.SetDownloadLink(v)
@@ -277,6 +332,39 @@ func (_u *SubscribeApplicationUpdate) sqlSave(ctx context.Context) (_node int, e
 	}
 	if value, ok := _u.mutation.DefaultParams(); ok {
 		_spec.SetField(subscribeapplication.FieldDefaultParams, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RuleSetIds(); ok {
+		_spec.SetField(subscribeapplication.FieldRuleSetIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRuleSetIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, subscribeapplication.FieldRuleSetIds, value)
+		})
+	}
+	if _u.mutation.RuleSetIdsCleared() {
+		_spec.ClearField(subscribeapplication.FieldRuleSetIds, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ProxyGroupIds(); ok {
+		_spec.SetField(subscribeapplication.FieldProxyGroupIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedProxyGroupIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, subscribeapplication.FieldProxyGroupIds, value)
+		})
+	}
+	if _u.mutation.ProxyGroupIdsCleared() {
+		_spec.ClearField(subscribeapplication.FieldProxyGroupIds, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.RouteIds(); ok {
+		_spec.SetField(subscribeapplication.FieldRouteIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRouteIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, subscribeapplication.FieldRouteIds, value)
+		})
+	}
+	if _u.mutation.RouteIdsCleared() {
+		_spec.ClearField(subscribeapplication.FieldRouteIds, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.DownloadLink(); ok {
 		_spec.SetField(subscribeapplication.FieldDownloadLink, field.TypeString, value)
@@ -448,6 +536,60 @@ func (_u *SubscribeApplicationUpdateOne) SetNillableDefaultParams(v *string) *Su
 	return _u
 }
 
+// SetRuleSetIds sets the "rule_set_ids" field.
+func (_u *SubscribeApplicationUpdateOne) SetRuleSetIds(v []int64) *SubscribeApplicationUpdateOne {
+	_u.mutation.SetRuleSetIds(v)
+	return _u
+}
+
+// AppendRuleSetIds appends value to the "rule_set_ids" field.
+func (_u *SubscribeApplicationUpdateOne) AppendRuleSetIds(v []int64) *SubscribeApplicationUpdateOne {
+	_u.mutation.AppendRuleSetIds(v)
+	return _u
+}
+
+// ClearRuleSetIds clears the value of the "rule_set_ids" field.
+func (_u *SubscribeApplicationUpdateOne) ClearRuleSetIds() *SubscribeApplicationUpdateOne {
+	_u.mutation.ClearRuleSetIds()
+	return _u
+}
+
+// SetProxyGroupIds sets the "proxy_group_ids" field.
+func (_u *SubscribeApplicationUpdateOne) SetProxyGroupIds(v []int64) *SubscribeApplicationUpdateOne {
+	_u.mutation.SetProxyGroupIds(v)
+	return _u
+}
+
+// AppendProxyGroupIds appends value to the "proxy_group_ids" field.
+func (_u *SubscribeApplicationUpdateOne) AppendProxyGroupIds(v []int64) *SubscribeApplicationUpdateOne {
+	_u.mutation.AppendProxyGroupIds(v)
+	return _u
+}
+
+// ClearProxyGroupIds clears the value of the "proxy_group_ids" field.
+func (_u *SubscribeApplicationUpdateOne) ClearProxyGroupIds() *SubscribeApplicationUpdateOne {
+	_u.mutation.ClearProxyGroupIds()
+	return _u
+}
+
+// SetRouteIds sets the "route_ids" field.
+func (_u *SubscribeApplicationUpdateOne) SetRouteIds(v []int64) *SubscribeApplicationUpdateOne {
+	_u.mutation.SetRouteIds(v)
+	return _u
+}
+
+// AppendRouteIds appends value to the "route_ids" field.
+func (_u *SubscribeApplicationUpdateOne) AppendRouteIds(v []int64) *SubscribeApplicationUpdateOne {
+	_u.mutation.AppendRouteIds(v)
+	return _u
+}
+
+// ClearRouteIds clears the value of the "route_ids" field.
+func (_u *SubscribeApplicationUpdateOne) ClearRouteIds() *SubscribeApplicationUpdateOne {
+	_u.mutation.ClearRouteIds()
+	return _u
+}
+
 // SetDownloadLink sets the "download_link" field.
 func (_u *SubscribeApplicationUpdateOne) SetDownloadLink(v string) *SubscribeApplicationUpdateOne {
 	_u.mutation.SetDownloadLink(v)
@@ -583,6 +725,39 @@ func (_u *SubscribeApplicationUpdateOne) sqlSave(ctx context.Context) (_node *Su
 	}
 	if value, ok := _u.mutation.DefaultParams(); ok {
 		_spec.SetField(subscribeapplication.FieldDefaultParams, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.RuleSetIds(); ok {
+		_spec.SetField(subscribeapplication.FieldRuleSetIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRuleSetIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, subscribeapplication.FieldRuleSetIds, value)
+		})
+	}
+	if _u.mutation.RuleSetIdsCleared() {
+		_spec.ClearField(subscribeapplication.FieldRuleSetIds, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ProxyGroupIds(); ok {
+		_spec.SetField(subscribeapplication.FieldProxyGroupIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedProxyGroupIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, subscribeapplication.FieldProxyGroupIds, value)
+		})
+	}
+	if _u.mutation.ProxyGroupIdsCleared() {
+		_spec.ClearField(subscribeapplication.FieldProxyGroupIds, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.RouteIds(); ok {
+		_spec.SetField(subscribeapplication.FieldRouteIds, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedRouteIds(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, subscribeapplication.FieldRouteIds, value)
+		})
+	}
+	if _u.mutation.RouteIdsCleared() {
+		_spec.ClearField(subscribeapplication.FieldRouteIds, field.TypeJSON)
 	}
 	if value, ok := _u.mutation.DownloadLink(); ok {
 		_spec.SetField(subscribeapplication.FieldDownloadLink, field.TypeString, value)

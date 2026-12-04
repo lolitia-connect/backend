@@ -19,6 +19,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/payment"
 	"github.com/perfect-panel/server/internal/model/redemption"
 	"github.com/perfect-panel/server/internal/model/subscribe"
+	subscribeconfig "github.com/perfect-panel/server/internal/model/subscribeconfig"
 	"github.com/perfect-panel/server/internal/model/system"
 	"github.com/perfect-panel/server/internal/model/task"
 	"github.com/perfect-panel/server/internal/model/ticket"
@@ -45,6 +46,7 @@ type Store interface {
 	RedemptionCode() redemption.RedemptionCodeModel
 	RedemptionRecord() redemption.RedemptionRecordModel
 	Subscribe() subscribe.Model
+	SubscribeConfig() subscribeconfig.Model
 	System() system.Model
 	Task() task.Model
 	Ticket() ticket.Model
@@ -76,6 +78,7 @@ type StoreImpl struct {
 	redemptionCode   redemption.RedemptionCodeModel
 	redemptionRecord redemption.RedemptionRecordModel
 	subscribe        subscribe.Model
+	subscribeConfig  subscribeconfig.Model
 	system           system.Model
 	task             task.Model
 	ticket           ticket.Model
@@ -105,6 +108,7 @@ func NewStore(ec *ent.Client, rds *redis.Client) *StoreImpl {
 		redemptionCode:   redemption.NewRedemptionCodeModel(ec),
 		redemptionRecord: redemption.NewRedemptionRecordModel(ec),
 		subscribe:        subscribe.NewModel(ec, rds),
+		subscribeConfig:  subscribeconfig.NewModel(ec),
 		system:           system.NewModel(ec),
 		task:             task.NewModel(ec),
 		ticket:           ticket.NewModel(ec),
@@ -172,6 +176,10 @@ func (s *StoreImpl) RedemptionRecord() redemption.RedemptionRecordModel {
 
 func (s *StoreImpl) Subscribe() subscribe.Model {
 	return s.subscribe
+}
+
+func (s *StoreImpl) SubscribeConfig() subscribeconfig.Model {
+	return s.subscribeConfig
 }
 
 func (s *StoreImpl) System() system.Model {

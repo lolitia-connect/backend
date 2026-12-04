@@ -12,11 +12,12 @@ import (
 	"entgo.io/ent/dialect"
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/perfect-panel/server/ent"
-	"github.com/perfect-panel/server/ent/enttest"
+	"github.com/perfect-panel/server/ent/migrate"
 	"github.com/perfect-panel/server/internal/model/group"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/orm"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/stretchr/testify/require"
 	_ "modernc.org/sqlite"
@@ -38,8 +39,9 @@ func newDeliveryFixture(t *testing.T) deliveryFixture {
 	db, err := sql.Open("sqlite", ":memory:?_pragma=foreign_keys(1)")
 	require.NoError(t, err)
 	db.SetMaxOpenConns(1)
-	client := enttest.NewClient(t, enttest.WithOptions(ent.Driver(entsql.OpenDB(dialect.SQLite, db))))
+	client := orm.NewEntClient(db, dialect.SQLite)
 	t.Cleanup(func() { require.NoError(t, client.Close()) })
+	require.NoError(t, migrate.NewSchema(entsql.OpenDB(dialect.SQLite, db)).Create(t.Context()))
 	service := &svc.ServiceContext{Ent: client, Store: repository.NewStore(client, nil)}
 	service.Config.Site.SiteName = "Delivery Site"
 

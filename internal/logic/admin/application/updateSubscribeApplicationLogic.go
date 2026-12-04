@@ -50,6 +50,9 @@ func (l *UpdateSubscribeApplicationLogic) UpdateSubscribeApplication(req *types.
 	data.SubscribeTemplate = req.SubscribeTemplate
 	data.OutputFormat = req.OutputFormat
 	data.DefaultParams = req.DefaultParams
+	data.RuleSetIds = req.RuleSetIds
+	data.ProxyGroupIds = req.ProxyGroupIds
+	data.RouteIds = req.RouteIds
 	data.DownloadLink = string(linkData)
 	err = l.svcCtx.Store.Client().Update(l.ctx, data)
 	if err != nil {

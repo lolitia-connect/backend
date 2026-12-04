@@ -674,6 +674,36 @@ func DefaultParamsContainsFold(v string) predicate.SubscribeApplication {
 	return predicate.SubscribeApplication(sql.FieldContainsFold(FieldDefaultParams, v))
 }
 
+// RuleSetIdsIsNil applies the IsNil predicate on the "rule_set_ids" field.
+func RuleSetIdsIsNil() predicate.SubscribeApplication {
+	return predicate.SubscribeApplication(sql.FieldIsNull(FieldRuleSetIds))
+}
+
+// RuleSetIdsNotNil applies the NotNil predicate on the "rule_set_ids" field.
+func RuleSetIdsNotNil() predicate.SubscribeApplication {
+	return predicate.SubscribeApplication(sql.FieldNotNull(FieldRuleSetIds))
+}
+
+// ProxyGroupIdsIsNil applies the IsNil predicate on the "proxy_group_ids" field.
+func ProxyGroupIdsIsNil() predicate.SubscribeApplication {
+	return predicate.SubscribeApplication(sql.FieldIsNull(FieldProxyGroupIds))
+}
+
+// ProxyGroupIdsNotNil applies the NotNil predicate on the "proxy_group_ids" field.
+func ProxyGroupIdsNotNil() predicate.SubscribeApplication {
+	return predicate.SubscribeApplication(sql.FieldNotNull(FieldProxyGroupIds))
+}
+
+// RouteIdsIsNil applies the IsNil predicate on the "route_ids" field.
+func RouteIdsIsNil() predicate.SubscribeApplication {
+	return predicate.SubscribeApplication(sql.FieldIsNull(FieldRouteIds))
+}
+
+// RouteIdsNotNil applies the NotNil predicate on the "route_ids" field.
+func RouteIdsNotNil() predicate.SubscribeApplication {
+	return predicate.SubscribeApplication(sql.FieldNotNull(FieldRouteIds))
+}
+
 // DownloadLinkEQ applies the EQ predicate on the "download_link" field.
 func DownloadLinkEQ(v string) predicate.SubscribeApplication {
 	return predicate.SubscribeApplication(sql.FieldEQ(FieldDownloadLink, v))

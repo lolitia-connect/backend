@@ -35,6 +35,9 @@ import (
 	"github.com/perfect-panel/server/ent/subscribe"
 	"github.com/perfect-panel/server/ent/subscribeapplication"
 	"github.com/perfect-panel/server/ent/subscribegroup"
+	"github.com/perfect-panel/server/ent/subscribeproxygroup"
+	"github.com/perfect-panel/server/ent/subscriberoute"
+	"github.com/perfect-panel/server/ent/subscriberuleset"
 	"github.com/perfect-panel/server/ent/subscriptionentitlement"
 	"github.com/perfect-panel/server/ent/subscriptionentitlementrevision"
 	"github.com/perfect-panel/server/ent/subscriptionperiod"
@@ -99,6 +102,12 @@ type Client struct {
 	SubscribeApplication *SubscribeApplicationClient
 	// SubscribeGroup is the client for interacting with the SubscribeGroup builders.
 	SubscribeGroup *SubscribeGroupClient
+	// SubscribeProxyGroup is the client for interacting with the SubscribeProxyGroup builders.
+	SubscribeProxyGroup *SubscribeProxyGroupClient
+	// SubscribeRoute is the client for interacting with the SubscribeRoute builders.
+	SubscribeRoute *SubscribeRouteClient
+	// SubscribeRuleSet is the client for interacting with the SubscribeRuleSet builders.
+	SubscribeRuleSet *SubscribeRuleSetClient
 	// SubscriptionEntitlement is the client for interacting with the SubscriptionEntitlement builders.
 	SubscriptionEntitlement *SubscriptionEntitlementClient
 	// SubscriptionEntitlementRevision is the client for interacting with the SubscriptionEntitlementRevision builders.
@@ -164,6 +173,9 @@ func (c *Client) init() {
 	c.Subscribe = NewSubscribeClient(c.config)
 	c.SubscribeApplication = NewSubscribeApplicationClient(c.config)
 	c.SubscribeGroup = NewSubscribeGroupClient(c.config)
+	c.SubscribeProxyGroup = NewSubscribeProxyGroupClient(c.config)
+	c.SubscribeRoute = NewSubscribeRouteClient(c.config)
+	c.SubscribeRuleSet = NewSubscribeRuleSetClient(c.config)
 	c.SubscriptionEntitlement = NewSubscriptionEntitlementClient(c.config)
 	c.SubscriptionEntitlementRevision = NewSubscriptionEntitlementRevisionClient(c.config)
 	c.SubscriptionPeriod = NewSubscriptionPeriodClient(c.config)
@@ -293,6 +305,9 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Subscribe:                       NewSubscribeClient(cfg),
 		SubscribeApplication:            NewSubscribeApplicationClient(cfg),
 		SubscribeGroup:                  NewSubscribeGroupClient(cfg),
+		SubscribeProxyGroup:             NewSubscribeProxyGroupClient(cfg),
+		SubscribeRoute:                  NewSubscribeRouteClient(cfg),
+		SubscribeRuleSet:                NewSubscribeRuleSetClient(cfg),
 		SubscriptionEntitlement:         NewSubscriptionEntitlementClient(cfg),
 		SubscriptionEntitlementRevision: NewSubscriptionEntitlementRevisionClient(cfg),
 		SubscriptionPeriod:              NewSubscriptionPeriodClient(cfg),
@@ -349,6 +364,9 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Subscribe:                       NewSubscribeClient(cfg),
 		SubscribeApplication:            NewSubscribeApplicationClient(cfg),
 		SubscribeGroup:                  NewSubscribeGroupClient(cfg),
+		SubscribeProxyGroup:             NewSubscribeProxyGroupClient(cfg),
+		SubscribeRoute:                  NewSubscribeRouteClient(cfg),
+		SubscribeRuleSet:                NewSubscribeRuleSetClient(cfg),
 		SubscriptionEntitlement:         NewSubscriptionEntitlementClient(cfg),
 		SubscriptionEntitlementRevision: NewSubscriptionEntitlementRevisionClient(cfg),
 		SubscriptionPeriod:              NewSubscriptionPeriodClient(cfg),
@@ -399,6 +417,7 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GroupHistoryDetail, c.NekoproxyBinding, c.Node, c.NodeGroup, c.Order,
 		c.OrderEvent, c.Payment, c.RedemptionCode, c.RedemptionRecord, c.Server,
 		c.ServerConfigOverride, c.Subscribe, c.SubscribeApplication, c.SubscribeGroup,
+		c.SubscribeProxyGroup, c.SubscribeRoute, c.SubscribeRuleSet,
 		c.SubscriptionEntitlement, c.SubscriptionEntitlementRevision,
 		c.SubscriptionPeriod, c.System, c.SystemLog, c.Task, c.Ticket, c.TicketFollow,
 		c.TrafficBatch, c.TrafficLog, c.User, c.UserAuthMethod, c.UserDevice,
@@ -416,6 +435,7 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GroupHistoryDetail, c.NekoproxyBinding, c.Node, c.NodeGroup, c.Order,
 		c.OrderEvent, c.Payment, c.RedemptionCode, c.RedemptionRecord, c.Server,
 		c.ServerConfigOverride, c.Subscribe, c.SubscribeApplication, c.SubscribeGroup,
+		c.SubscribeProxyGroup, c.SubscribeRoute, c.SubscribeRuleSet,
 		c.SubscriptionEntitlement, c.SubscriptionEntitlementRevision,
 		c.SubscriptionPeriod, c.System, c.SystemLog, c.Task, c.Ticket, c.TicketFollow,
 		c.TrafficBatch, c.TrafficLog, c.User, c.UserAuthMethod, c.UserDevice,
@@ -468,6 +488,12 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.SubscribeApplication.mutate(ctx, m)
 	case *SubscribeGroupMutation:
 		return c.SubscribeGroup.mutate(ctx, m)
+	case *SubscribeProxyGroupMutation:
+		return c.SubscribeProxyGroup.mutate(ctx, m)
+	case *SubscribeRouteMutation:
+		return c.SubscribeRoute.mutate(ctx, m)
+	case *SubscribeRuleSetMutation:
+		return c.SubscribeRuleSet.mutate(ctx, m)
 	case *SubscriptionEntitlementMutation:
 		return c.SubscriptionEntitlement.mutate(ctx, m)
 	case *SubscriptionEntitlementRevisionMutation:
@@ -3199,6 +3225,405 @@ func (c *SubscribeGroupClient) mutate(ctx context.Context, m *SubscribeGroupMuta
 	}
 }
 
+// SubscribeProxyGroupClient is a client for the SubscribeProxyGroup schema.
+type SubscribeProxyGroupClient struct {
+	config
+}
+
+// NewSubscribeProxyGroupClient returns a client for the SubscribeProxyGroup from the given config.
+func NewSubscribeProxyGroupClient(c config) *SubscribeProxyGroupClient {
+	return &SubscribeProxyGroupClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `subscribeproxygroup.Hooks(f(g(h())))`.
+func (c *SubscribeProxyGroupClient) Use(hooks ...Hook) {
+	c.hooks.SubscribeProxyGroup = append(c.hooks.SubscribeProxyGroup, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `subscribeproxygroup.Intercept(f(g(h())))`.
+func (c *SubscribeProxyGroupClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SubscribeProxyGroup = append(c.inters.SubscribeProxyGroup, interceptors...)
+}
+
+// Create returns a builder for creating a SubscribeProxyGroup entity.
+func (c *SubscribeProxyGroupClient) Create() *SubscribeProxyGroupCreate {
+	mutation := newSubscribeProxyGroupMutation(c.config, OpCreate)
+	return &SubscribeProxyGroupCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SubscribeProxyGroup entities.
+func (c *SubscribeProxyGroupClient) CreateBulk(builders ...*SubscribeProxyGroupCreate) *SubscribeProxyGroupCreateBulk {
+	return &SubscribeProxyGroupCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SubscribeProxyGroupClient) MapCreateBulk(slice any, setFunc func(*SubscribeProxyGroupCreate, int)) *SubscribeProxyGroupCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SubscribeProxyGroupCreateBulk{err: fmt.Errorf("calling to SubscribeProxyGroupClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SubscribeProxyGroupCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SubscribeProxyGroupCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SubscribeProxyGroup.
+func (c *SubscribeProxyGroupClient) Update() *SubscribeProxyGroupUpdate {
+	mutation := newSubscribeProxyGroupMutation(c.config, OpUpdate)
+	return &SubscribeProxyGroupUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SubscribeProxyGroupClient) UpdateOne(_m *SubscribeProxyGroup) *SubscribeProxyGroupUpdateOne {
+	mutation := newSubscribeProxyGroupMutation(c.config, OpUpdateOne, withSubscribeProxyGroup(_m))
+	return &SubscribeProxyGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SubscribeProxyGroupClient) UpdateOneID(id int64) *SubscribeProxyGroupUpdateOne {
+	mutation := newSubscribeProxyGroupMutation(c.config, OpUpdateOne, withSubscribeProxyGroupID(id))
+	return &SubscribeProxyGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SubscribeProxyGroup.
+func (c *SubscribeProxyGroupClient) Delete() *SubscribeProxyGroupDelete {
+	mutation := newSubscribeProxyGroupMutation(c.config, OpDelete)
+	return &SubscribeProxyGroupDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SubscribeProxyGroupClient) DeleteOne(_m *SubscribeProxyGroup) *SubscribeProxyGroupDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SubscribeProxyGroupClient) DeleteOneID(id int64) *SubscribeProxyGroupDeleteOne {
+	builder := c.Delete().Where(subscribeproxygroup.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SubscribeProxyGroupDeleteOne{builder}
+}
+
+// Query returns a query builder for SubscribeProxyGroup.
+func (c *SubscribeProxyGroupClient) Query() *SubscribeProxyGroupQuery {
+	return &SubscribeProxyGroupQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSubscribeProxyGroup},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SubscribeProxyGroup entity by its id.
+func (c *SubscribeProxyGroupClient) Get(ctx context.Context, id int64) (*SubscribeProxyGroup, error) {
+	return c.Query().Where(subscribeproxygroup.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SubscribeProxyGroupClient) GetX(ctx context.Context, id int64) *SubscribeProxyGroup {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SubscribeProxyGroupClient) Hooks() []Hook {
+	return c.hooks.SubscribeProxyGroup
+}
+
+// Interceptors returns the client interceptors.
+func (c *SubscribeProxyGroupClient) Interceptors() []Interceptor {
+	return c.inters.SubscribeProxyGroup
+}
+
+func (c *SubscribeProxyGroupClient) mutate(ctx context.Context, m *SubscribeProxyGroupMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SubscribeProxyGroupCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SubscribeProxyGroupUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SubscribeProxyGroupUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SubscribeProxyGroupDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SubscribeProxyGroup mutation op: %q", m.Op())
+	}
+}
+
+// SubscribeRouteClient is a client for the SubscribeRoute schema.
+type SubscribeRouteClient struct {
+	config
+}
+
+// NewSubscribeRouteClient returns a client for the SubscribeRoute from the given config.
+func NewSubscribeRouteClient(c config) *SubscribeRouteClient {
+	return &SubscribeRouteClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `subscriberoute.Hooks(f(g(h())))`.
+func (c *SubscribeRouteClient) Use(hooks ...Hook) {
+	c.hooks.SubscribeRoute = append(c.hooks.SubscribeRoute, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `subscriberoute.Intercept(f(g(h())))`.
+func (c *SubscribeRouteClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SubscribeRoute = append(c.inters.SubscribeRoute, interceptors...)
+}
+
+// Create returns a builder for creating a SubscribeRoute entity.
+func (c *SubscribeRouteClient) Create() *SubscribeRouteCreate {
+	mutation := newSubscribeRouteMutation(c.config, OpCreate)
+	return &SubscribeRouteCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SubscribeRoute entities.
+func (c *SubscribeRouteClient) CreateBulk(builders ...*SubscribeRouteCreate) *SubscribeRouteCreateBulk {
+	return &SubscribeRouteCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SubscribeRouteClient) MapCreateBulk(slice any, setFunc func(*SubscribeRouteCreate, int)) *SubscribeRouteCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SubscribeRouteCreateBulk{err: fmt.Errorf("calling to SubscribeRouteClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SubscribeRouteCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SubscribeRouteCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SubscribeRoute.
+func (c *SubscribeRouteClient) Update() *SubscribeRouteUpdate {
+	mutation := newSubscribeRouteMutation(c.config, OpUpdate)
+	return &SubscribeRouteUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SubscribeRouteClient) UpdateOne(_m *SubscribeRoute) *SubscribeRouteUpdateOne {
+	mutation := newSubscribeRouteMutation(c.config, OpUpdateOne, withSubscribeRoute(_m))
+	return &SubscribeRouteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SubscribeRouteClient) UpdateOneID(id int64) *SubscribeRouteUpdateOne {
+	mutation := newSubscribeRouteMutation(c.config, OpUpdateOne, withSubscribeRouteID(id))
+	return &SubscribeRouteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SubscribeRoute.
+func (c *SubscribeRouteClient) Delete() *SubscribeRouteDelete {
+	mutation := newSubscribeRouteMutation(c.config, OpDelete)
+	return &SubscribeRouteDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SubscribeRouteClient) DeleteOne(_m *SubscribeRoute) *SubscribeRouteDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SubscribeRouteClient) DeleteOneID(id int64) *SubscribeRouteDeleteOne {
+	builder := c.Delete().Where(subscriberoute.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SubscribeRouteDeleteOne{builder}
+}
+
+// Query returns a query builder for SubscribeRoute.
+func (c *SubscribeRouteClient) Query() *SubscribeRouteQuery {
+	return &SubscribeRouteQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSubscribeRoute},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SubscribeRoute entity by its id.
+func (c *SubscribeRouteClient) Get(ctx context.Context, id int64) (*SubscribeRoute, error) {
+	return c.Query().Where(subscriberoute.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SubscribeRouteClient) GetX(ctx context.Context, id int64) *SubscribeRoute {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SubscribeRouteClient) Hooks() []Hook {
+	return c.hooks.SubscribeRoute
+}
+
+// Interceptors returns the client interceptors.
+func (c *SubscribeRouteClient) Interceptors() []Interceptor {
+	return c.inters.SubscribeRoute
+}
+
+func (c *SubscribeRouteClient) mutate(ctx context.Context, m *SubscribeRouteMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SubscribeRouteCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SubscribeRouteUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SubscribeRouteUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SubscribeRouteDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SubscribeRoute mutation op: %q", m.Op())
+	}
+}
+
+// SubscribeRuleSetClient is a client for the SubscribeRuleSet schema.
+type SubscribeRuleSetClient struct {
+	config
+}
+
+// NewSubscribeRuleSetClient returns a client for the SubscribeRuleSet from the given config.
+func NewSubscribeRuleSetClient(c config) *SubscribeRuleSetClient {
+	return &SubscribeRuleSetClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `subscriberuleset.Hooks(f(g(h())))`.
+func (c *SubscribeRuleSetClient) Use(hooks ...Hook) {
+	c.hooks.SubscribeRuleSet = append(c.hooks.SubscribeRuleSet, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `subscriberuleset.Intercept(f(g(h())))`.
+func (c *SubscribeRuleSetClient) Intercept(interceptors ...Interceptor) {
+	c.inters.SubscribeRuleSet = append(c.inters.SubscribeRuleSet, interceptors...)
+}
+
+// Create returns a builder for creating a SubscribeRuleSet entity.
+func (c *SubscribeRuleSetClient) Create() *SubscribeRuleSetCreate {
+	mutation := newSubscribeRuleSetMutation(c.config, OpCreate)
+	return &SubscribeRuleSetCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of SubscribeRuleSet entities.
+func (c *SubscribeRuleSetClient) CreateBulk(builders ...*SubscribeRuleSetCreate) *SubscribeRuleSetCreateBulk {
+	return &SubscribeRuleSetCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *SubscribeRuleSetClient) MapCreateBulk(slice any, setFunc func(*SubscribeRuleSetCreate, int)) *SubscribeRuleSetCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &SubscribeRuleSetCreateBulk{err: fmt.Errorf("calling to SubscribeRuleSetClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*SubscribeRuleSetCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &SubscribeRuleSetCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for SubscribeRuleSet.
+func (c *SubscribeRuleSetClient) Update() *SubscribeRuleSetUpdate {
+	mutation := newSubscribeRuleSetMutation(c.config, OpUpdate)
+	return &SubscribeRuleSetUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *SubscribeRuleSetClient) UpdateOne(_m *SubscribeRuleSet) *SubscribeRuleSetUpdateOne {
+	mutation := newSubscribeRuleSetMutation(c.config, OpUpdateOne, withSubscribeRuleSet(_m))
+	return &SubscribeRuleSetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *SubscribeRuleSetClient) UpdateOneID(id int64) *SubscribeRuleSetUpdateOne {
+	mutation := newSubscribeRuleSetMutation(c.config, OpUpdateOne, withSubscribeRuleSetID(id))
+	return &SubscribeRuleSetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for SubscribeRuleSet.
+func (c *SubscribeRuleSetClient) Delete() *SubscribeRuleSetDelete {
+	mutation := newSubscribeRuleSetMutation(c.config, OpDelete)
+	return &SubscribeRuleSetDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *SubscribeRuleSetClient) DeleteOne(_m *SubscribeRuleSet) *SubscribeRuleSetDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *SubscribeRuleSetClient) DeleteOneID(id int64) *SubscribeRuleSetDeleteOne {
+	builder := c.Delete().Where(subscriberuleset.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &SubscribeRuleSetDeleteOne{builder}
+}
+
+// Query returns a query builder for SubscribeRuleSet.
+func (c *SubscribeRuleSetClient) Query() *SubscribeRuleSetQuery {
+	return &SubscribeRuleSetQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeSubscribeRuleSet},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a SubscribeRuleSet entity by its id.
+func (c *SubscribeRuleSetClient) Get(ctx context.Context, id int64) (*SubscribeRuleSet, error) {
+	return c.Query().Where(subscriberuleset.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *SubscribeRuleSetClient) GetX(ctx context.Context, id int64) *SubscribeRuleSet {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// Hooks returns the client hooks.
+func (c *SubscribeRuleSetClient) Hooks() []Hook {
+	return c.hooks.SubscribeRuleSet
+}
+
+// Interceptors returns the client interceptors.
+func (c *SubscribeRuleSetClient) Interceptors() []Interceptor {
+	return c.inters.SubscribeRuleSet
+}
+
+func (c *SubscribeRuleSetClient) mutate(ctx context.Context, m *SubscribeRuleSetMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&SubscribeRuleSetCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&SubscribeRuleSetUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&SubscribeRuleSetUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&SubscribeRuleSetDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown SubscribeRuleSet mutation op: %q", m.Op())
+	}
+}
+
 // SubscriptionEntitlementClient is a client for the SubscriptionEntitlement schema.
 type SubscriptionEntitlementClient struct {
 	config
@@ -5466,7 +5891,8 @@ type (
 		Ads, Announcement, AuthMethod, Coupon, Document, GroupHistory,
 		GroupHistoryDetail, NekoproxyBinding, Node, NodeGroup, Order, OrderEvent,
 		Payment, RedemptionCode, RedemptionRecord, Server, ServerConfigOverride,
-		Subscribe, SubscribeApplication, SubscribeGroup, SubscriptionEntitlement,
+		Subscribe, SubscribeApplication, SubscribeGroup, SubscribeProxyGroup,
+		SubscribeRoute, SubscribeRuleSet, SubscriptionEntitlement,
 		SubscriptionEntitlementRevision, SubscriptionPeriod, System, SystemLog, Task,
 		Ticket, TicketFollow, TrafficBatch, TrafficLog, User, UserAuthMethod,
 		UserDevice, UserDeviceOnlineRecord, UserSubscribe, UserWallet,
@@ -5476,7 +5902,8 @@ type (
 		Ads, Announcement, AuthMethod, Coupon, Document, GroupHistory,
 		GroupHistoryDetail, NekoproxyBinding, Node, NodeGroup, Order, OrderEvent,
 		Payment, RedemptionCode, RedemptionRecord, Server, ServerConfigOverride,
-		Subscribe, SubscribeApplication, SubscribeGroup, SubscriptionEntitlement,
+		Subscribe, SubscribeApplication, SubscribeGroup, SubscribeProxyGroup,
+		SubscribeRoute, SubscribeRuleSet, SubscriptionEntitlement,
 		SubscriptionEntitlementRevision, SubscriptionPeriod, System, SystemLog, Task,
 		Ticket, TicketFollow, TrafficBatch, TrafficLog, User, UserAuthMethod,
 		UserDevice, UserDeviceOnlineRecord, UserSubscribe, UserWallet,

@@ -45,6 +45,9 @@ func (l *CreateSubscribeApplicationLogic) CreateSubscribeApplication(req *types.
 		SubscribeTemplate: req.SubscribeTemplate,
 		OutputFormat:      req.OutputFormat,
 		DefaultParams:     req.DefaultParams,
+		RuleSetIds:        req.RuleSetIds,
+		ProxyGroupIds:     req.ProxyGroupIds,
+		RouteIds:          req.RouteIds,
 		DownloadLink:      string(linkData),
 	}
 

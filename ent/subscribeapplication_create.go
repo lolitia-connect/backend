@@ -146,6 +146,24 @@ func (_c *SubscribeApplicationCreate) SetNillableDefaultParams(v *string) *Subsc
 	return _c
 }
 
+// SetRuleSetIds sets the "rule_set_ids" field.
+func (_c *SubscribeApplicationCreate) SetRuleSetIds(v []int64) *SubscribeApplicationCreate {
+	_c.mutation.SetRuleSetIds(v)
+	return _c
+}
+
+// SetProxyGroupIds sets the "proxy_group_ids" field.
+func (_c *SubscribeApplicationCreate) SetProxyGroupIds(v []int64) *SubscribeApplicationCreate {
+	_c.mutation.SetProxyGroupIds(v)
+	return _c
+}
+
+// SetRouteIds sets the "route_ids" field.
+func (_c *SubscribeApplicationCreate) SetRouteIds(v []int64) *SubscribeApplicationCreate {
+	_c.mutation.SetRouteIds(v)
+	return _c
+}
+
 // SetDownloadLink sets the "download_link" field.
 func (_c *SubscribeApplicationCreate) SetDownloadLink(v string) *SubscribeApplicationCreate {
 	_c.mutation.SetDownloadLink(v)
@@ -351,6 +369,18 @@ func (_c *SubscribeApplicationCreate) createSpec() (*SubscribeApplication, *sqlg
 	if value, ok := _c.mutation.DefaultParams(); ok {
 		_spec.SetField(subscribeapplication.FieldDefaultParams, field.TypeString, value)
 		_node.DefaultParams = value
+	}
+	if value, ok := _c.mutation.RuleSetIds(); ok {
+		_spec.SetField(subscribeapplication.FieldRuleSetIds, field.TypeJSON, value)
+		_node.RuleSetIds = value
+	}
+	if value, ok := _c.mutation.ProxyGroupIds(); ok {
+		_spec.SetField(subscribeapplication.FieldProxyGroupIds, field.TypeJSON, value)
+		_node.ProxyGroupIds = value
+	}
+	if value, ok := _c.mutation.RouteIds(); ok {
+		_spec.SetField(subscribeapplication.FieldRouteIds, field.TypeJSON, value)
+		_node.RouteIds = value
 	}
 	if value, ok := _c.mutation.DownloadLink(); ok {
 		_spec.SetField(subscribeapplication.FieldDownloadLink, field.TypeString, value)

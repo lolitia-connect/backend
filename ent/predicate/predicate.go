@@ -66,6 +66,15 @@ type SubscribeApplication func(*sql.Selector)
 // SubscribeGroup is the predicate function for subscribegroup builders.
 type SubscribeGroup func(*sql.Selector)
 
+// SubscribeProxyGroup is the predicate function for subscribeproxygroup builders.
+type SubscribeProxyGroup func(*sql.Selector)
+
+// SubscribeRoute is the predicate function for subscriberoute builders.
+type SubscribeRoute func(*sql.Selector)
+
+// SubscribeRuleSet is the predicate function for subscriberuleset builders.
+type SubscribeRuleSet func(*sql.Selector)
+
 // SubscriptionEntitlement is the predicate function for subscriptionentitlement builders.
 type SubscriptionEntitlement func(*sql.Selector)
 

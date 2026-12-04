@@ -32,6 +32,9 @@ import (
 	"github.com/perfect-panel/server/ent/subscribe"
 	"github.com/perfect-panel/server/ent/subscribeapplication"
 	"github.com/perfect-panel/server/ent/subscribegroup"
+	"github.com/perfect-panel/server/ent/subscribeproxygroup"
+	"github.com/perfect-panel/server/ent/subscriberoute"
+	"github.com/perfect-panel/server/ent/subscriberuleset"
 	"github.com/perfect-panel/server/ent/subscriptionentitlement"
 	"github.com/perfect-panel/server/ent/subscriptionentitlementrevision"
 	"github.com/perfect-panel/server/ent/subscriptionperiod"
@@ -129,6 +132,9 @@ func checkColumn(t, c string) error {
 			subscribe.Table:                       subscribe.ValidColumn,
 			subscribeapplication.Table:            subscribeapplication.ValidColumn,
 			subscribegroup.Table:                  subscribegroup.ValidColumn,
+			subscribeproxygroup.Table:             subscribeproxygroup.ValidColumn,
+			subscriberoute.Table:                  subscriberoute.ValidColumn,
+			subscriberuleset.Table:                subscriberuleset.ValidColumn,
 			subscriptionentitlement.Table:         subscriptionentitlement.ValidColumn,
 			subscriptionentitlementrevision.Table: subscriptionentitlementrevision.ValidColumn,
 			subscriptionperiod.Table:              subscriptionperiod.ValidColumn,

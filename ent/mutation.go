@@ -32,6 +32,9 @@ import (
 	"github.com/perfect-panel/server/ent/subscribe"
 	"github.com/perfect-panel/server/ent/subscribeapplication"
 	"github.com/perfect-panel/server/ent/subscribegroup"
+	"github.com/perfect-panel/server/ent/subscribeproxygroup"
+	"github.com/perfect-panel/server/ent/subscriberoute"
+	"github.com/perfect-panel/server/ent/subscriberuleset"
 	"github.com/perfect-panel/server/ent/subscriptionentitlement"
 	"github.com/perfect-panel/server/ent/subscriptionentitlementrevision"
 	"github.com/perfect-panel/server/ent/subscriptionperiod"
@@ -80,6 +83,9 @@ const (
 	TypeSubscribe                       = "Subscribe"
 	TypeSubscribeApplication            = "SubscribeApplication"
 	TypeSubscribeGroup                  = "SubscribeGroup"
+	TypeSubscribeProxyGroup             = "SubscribeProxyGroup"
+	TypeSubscribeRoute                  = "SubscribeRoute"
+	TypeSubscribeRuleSet                = "SubscribeRuleSet"
 	TypeSubscriptionEntitlement         = "SubscriptionEntitlement"
 	TypeSubscriptionEntitlementRevision = "SubscriptionEntitlementRevision"
 	TypeSubscriptionPeriod              = "SubscriptionPeriod"
@@ -20087,25 +20093,31 @@ func (m *SubscribeMutation) ResetEdge(name string) error {
 // SubscribeApplicationMutation represents an operation that mutates the SubscribeApplication nodes in the graph.
 type SubscribeApplicationMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *int64
-	name               *string
-	icon               *string
-	description        *string
-	scheme             *string
-	user_agent         *string
-	is_default         *bool
-	subscribe_template *string
-	output_format      *string
-	default_params     *string
-	download_link      *string
-	created_at         *time.Time
-	updated_at         *time.Time
-	clearedFields      map[string]struct{}
-	done               bool
-	oldValue           func(context.Context) (*SubscribeApplication, error)
-	predicates         []predicate.SubscribeApplication
+	op                    Op
+	typ                   string
+	id                    *int64
+	name                  *string
+	icon                  *string
+	description           *string
+	scheme                *string
+	user_agent            *string
+	is_default            *bool
+	subscribe_template    *string
+	output_format         *string
+	default_params        *string
+	rule_set_ids          *[]int64
+	appendrule_set_ids    []int64
+	proxy_group_ids       *[]int64
+	appendproxy_group_ids []int64
+	route_ids             *[]int64
+	appendroute_ids       []int64
+	download_link         *string
+	created_at            *time.Time
+	updated_at            *time.Time
+	clearedFields         map[string]struct{}
+	done                  bool
+	oldValue              func(context.Context) (*SubscribeApplication, error)
+	predicates            []predicate.SubscribeApplication
 }
 
 var _ ent.Mutation = (*SubscribeApplicationMutation)(nil)
@@ -20575,6 +20587,201 @@ func (m *SubscribeApplicationMutation) ResetDefaultParams() {
 	m.default_params = nil
 }
 
+// SetRuleSetIds sets the "rule_set_ids" field.
+func (m *SubscribeApplicationMutation) SetRuleSetIds(i []int64) {
+	m.rule_set_ids = &i
+	m.appendrule_set_ids = nil
+}
+
+// RuleSetIds returns the value of the "rule_set_ids" field in the mutation.
+func (m *SubscribeApplicationMutation) RuleSetIds() (r []int64, exists bool) {
+	v := m.rule_set_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRuleSetIds returns the old "rule_set_ids" field's value of the SubscribeApplication entity.
+// If the SubscribeApplication object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeApplicationMutation) OldRuleSetIds(ctx context.Context) (v []int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRuleSetIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRuleSetIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRuleSetIds: %w", err)
+	}
+	return oldValue.RuleSetIds, nil
+}
+
+// AppendRuleSetIds adds i to the "rule_set_ids" field.
+func (m *SubscribeApplicationMutation) AppendRuleSetIds(i []int64) {
+	m.appendrule_set_ids = append(m.appendrule_set_ids, i...)
+}
+
+// AppendedRuleSetIds returns the list of values that were appended to the "rule_set_ids" field in this mutation.
+func (m *SubscribeApplicationMutation) AppendedRuleSetIds() ([]int64, bool) {
+	if len(m.appendrule_set_ids) == 0 {
+		return nil, false
+	}
+	return m.appendrule_set_ids, true
+}
+
+// ClearRuleSetIds clears the value of the "rule_set_ids" field.
+func (m *SubscribeApplicationMutation) ClearRuleSetIds() {
+	m.rule_set_ids = nil
+	m.appendrule_set_ids = nil
+	m.clearedFields[subscribeapplication.FieldRuleSetIds] = struct{}{}
+}
+
+// RuleSetIdsCleared returns if the "rule_set_ids" field was cleared in this mutation.
+func (m *SubscribeApplicationMutation) RuleSetIdsCleared() bool {
+	_, ok := m.clearedFields[subscribeapplication.FieldRuleSetIds]
+	return ok
+}
+
+// ResetRuleSetIds resets all changes to the "rule_set_ids" field.
+func (m *SubscribeApplicationMutation) ResetRuleSetIds() {
+	m.rule_set_ids = nil
+	m.appendrule_set_ids = nil
+	delete(m.clearedFields, subscribeapplication.FieldRuleSetIds)
+}
+
+// SetProxyGroupIds sets the "proxy_group_ids" field.
+func (m *SubscribeApplicationMutation) SetProxyGroupIds(i []int64) {
+	m.proxy_group_ids = &i
+	m.appendproxy_group_ids = nil
+}
+
+// ProxyGroupIds returns the value of the "proxy_group_ids" field in the mutation.
+func (m *SubscribeApplicationMutation) ProxyGroupIds() (r []int64, exists bool) {
+	v := m.proxy_group_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldProxyGroupIds returns the old "proxy_group_ids" field's value of the SubscribeApplication entity.
+// If the SubscribeApplication object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeApplicationMutation) OldProxyGroupIds(ctx context.Context) (v []int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldProxyGroupIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldProxyGroupIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldProxyGroupIds: %w", err)
+	}
+	return oldValue.ProxyGroupIds, nil
+}
+
+// AppendProxyGroupIds adds i to the "proxy_group_ids" field.
+func (m *SubscribeApplicationMutation) AppendProxyGroupIds(i []int64) {
+	m.appendproxy_group_ids = append(m.appendproxy_group_ids, i...)
+}
+
+// AppendedProxyGroupIds returns the list of values that were appended to the "proxy_group_ids" field in this mutation.
+func (m *SubscribeApplicationMutation) AppendedProxyGroupIds() ([]int64, bool) {
+	if len(m.appendproxy_group_ids) == 0 {
+		return nil, false
+	}
+	return m.appendproxy_group_ids, true
+}
+
+// ClearProxyGroupIds clears the value of the "proxy_group_ids" field.
+func (m *SubscribeApplicationMutation) ClearProxyGroupIds() {
+	m.proxy_group_ids = nil
+	m.appendproxy_group_ids = nil
+	m.clearedFields[subscribeapplication.FieldProxyGroupIds] = struct{}{}
+}
+
+// ProxyGroupIdsCleared returns if the "proxy_group_ids" field was cleared in this mutation.
+func (m *SubscribeApplicationMutation) ProxyGroupIdsCleared() bool {
+	_, ok := m.clearedFields[subscribeapplication.FieldProxyGroupIds]
+	return ok
+}
+
+// ResetProxyGroupIds resets all changes to the "proxy_group_ids" field.
+func (m *SubscribeApplicationMutation) ResetProxyGroupIds() {
+	m.proxy_group_ids = nil
+	m.appendproxy_group_ids = nil
+	delete(m.clearedFields, subscribeapplication.FieldProxyGroupIds)
+}
+
+// SetRouteIds sets the "route_ids" field.
+func (m *SubscribeApplicationMutation) SetRouteIds(i []int64) {
+	m.route_ids = &i
+	m.appendroute_ids = nil
+}
+
+// RouteIds returns the value of the "route_ids" field in the mutation.
+func (m *SubscribeApplicationMutation) RouteIds() (r []int64, exists bool) {
+	v := m.route_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRouteIds returns the old "route_ids" field's value of the SubscribeApplication entity.
+// If the SubscribeApplication object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeApplicationMutation) OldRouteIds(ctx context.Context) (v []int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRouteIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRouteIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRouteIds: %w", err)
+	}
+	return oldValue.RouteIds, nil
+}
+
+// AppendRouteIds adds i to the "route_ids" field.
+func (m *SubscribeApplicationMutation) AppendRouteIds(i []int64) {
+	m.appendroute_ids = append(m.appendroute_ids, i...)
+}
+
+// AppendedRouteIds returns the list of values that were appended to the "route_ids" field in this mutation.
+func (m *SubscribeApplicationMutation) AppendedRouteIds() ([]int64, bool) {
+	if len(m.appendroute_ids) == 0 {
+		return nil, false
+	}
+	return m.appendroute_ids, true
+}
+
+// ClearRouteIds clears the value of the "route_ids" field.
+func (m *SubscribeApplicationMutation) ClearRouteIds() {
+	m.route_ids = nil
+	m.appendroute_ids = nil
+	m.clearedFields[subscribeapplication.FieldRouteIds] = struct{}{}
+}
+
+// RouteIdsCleared returns if the "route_ids" field was cleared in this mutation.
+func (m *SubscribeApplicationMutation) RouteIdsCleared() bool {
+	_, ok := m.clearedFields[subscribeapplication.FieldRouteIds]
+	return ok
+}
+
+// ResetRouteIds resets all changes to the "route_ids" field.
+func (m *SubscribeApplicationMutation) ResetRouteIds() {
+	m.route_ids = nil
+	m.appendroute_ids = nil
+	delete(m.clearedFields, subscribeapplication.FieldRouteIds)
+}
+
 // SetDownloadLink sets the "download_link" field.
 func (m *SubscribeApplicationMutation) SetDownloadLink(s string) {
 	m.download_link = &s
@@ -20717,7 +20924,7 @@ func (m *SubscribeApplicationMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *SubscribeApplicationMutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 15)
 	if m.name != nil {
 		fields = append(fields, subscribeapplication.FieldName)
 	}
@@ -20744,6 +20951,15 @@ func (m *SubscribeApplicationMutation) Fields() []string {
 	}
 	if m.default_params != nil {
 		fields = append(fields, subscribeapplication.FieldDefaultParams)
+	}
+	if m.rule_set_ids != nil {
+		fields = append(fields, subscribeapplication.FieldRuleSetIds)
+	}
+	if m.proxy_group_ids != nil {
+		fields = append(fields, subscribeapplication.FieldProxyGroupIds)
+	}
+	if m.route_ids != nil {
+		fields = append(fields, subscribeapplication.FieldRouteIds)
 	}
 	if m.download_link != nil {
 		fields = append(fields, subscribeapplication.FieldDownloadLink)
@@ -20780,6 +20996,12 @@ func (m *SubscribeApplicationMutation) Field(name string) (ent.Value, bool) {
 		return m.OutputFormat()
 	case subscribeapplication.FieldDefaultParams:
 		return m.DefaultParams()
+	case subscribeapplication.FieldRuleSetIds:
+		return m.RuleSetIds()
+	case subscribeapplication.FieldProxyGroupIds:
+		return m.ProxyGroupIds()
+	case subscribeapplication.FieldRouteIds:
+		return m.RouteIds()
 	case subscribeapplication.FieldDownloadLink:
 		return m.DownloadLink()
 	case subscribeapplication.FieldCreatedAt:
@@ -20813,6 +21035,12 @@ func (m *SubscribeApplicationMutation) OldField(ctx context.Context, name string
 		return m.OldOutputFormat(ctx)
 	case subscribeapplication.FieldDefaultParams:
 		return m.OldDefaultParams(ctx)
+	case subscribeapplication.FieldRuleSetIds:
+		return m.OldRuleSetIds(ctx)
+	case subscribeapplication.FieldProxyGroupIds:
+		return m.OldProxyGroupIds(ctx)
+	case subscribeapplication.FieldRouteIds:
+		return m.OldRouteIds(ctx)
 	case subscribeapplication.FieldDownloadLink:
 		return m.OldDownloadLink(ctx)
 	case subscribeapplication.FieldCreatedAt:
@@ -20891,6 +21119,27 @@ func (m *SubscribeApplicationMutation) SetField(name string, value ent.Value) er
 		}
 		m.SetDefaultParams(v)
 		return nil
+	case subscribeapplication.FieldRuleSetIds:
+		v, ok := value.([]int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRuleSetIds(v)
+		return nil
+	case subscribeapplication.FieldProxyGroupIds:
+		v, ok := value.([]int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetProxyGroupIds(v)
+		return nil
+	case subscribeapplication.FieldRouteIds:
+		v, ok := value.([]int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRouteIds(v)
+		return nil
 	case subscribeapplication.FieldDownloadLink:
 		v, ok := value.(string)
 		if !ok {
@@ -20951,6 +21200,15 @@ func (m *SubscribeApplicationMutation) ClearedFields() []string {
 	if m.FieldCleared(subscribeapplication.FieldSubscribeTemplate) {
 		fields = append(fields, subscribeapplication.FieldSubscribeTemplate)
 	}
+	if m.FieldCleared(subscribeapplication.FieldRuleSetIds) {
+		fields = append(fields, subscribeapplication.FieldRuleSetIds)
+	}
+	if m.FieldCleared(subscribeapplication.FieldProxyGroupIds) {
+		fields = append(fields, subscribeapplication.FieldProxyGroupIds)
+	}
+	if m.FieldCleared(subscribeapplication.FieldRouteIds) {
+		fields = append(fields, subscribeapplication.FieldRouteIds)
+	}
 	return fields
 }
 
@@ -20973,6 +21231,15 @@ func (m *SubscribeApplicationMutation) ClearField(name string) error {
 		return nil
 	case subscribeapplication.FieldSubscribeTemplate:
 		m.ClearSubscribeTemplate()
+		return nil
+	case subscribeapplication.FieldRuleSetIds:
+		m.ClearRuleSetIds()
+		return nil
+	case subscribeapplication.FieldProxyGroupIds:
+		m.ClearProxyGroupIds()
+		return nil
+	case subscribeapplication.FieldRouteIds:
+		m.ClearRouteIds()
 		return nil
 	}
 	return fmt.Errorf("unknown SubscribeApplication nullable field %s", name)
@@ -21008,6 +21275,15 @@ func (m *SubscribeApplicationMutation) ResetField(name string) error {
 		return nil
 	case subscribeapplication.FieldDefaultParams:
 		m.ResetDefaultParams()
+		return nil
+	case subscribeapplication.FieldRuleSetIds:
+		m.ResetRuleSetIds()
+		return nil
+	case subscribeapplication.FieldProxyGroupIds:
+		m.ResetProxyGroupIds()
+		return nil
+	case subscribeapplication.FieldRouteIds:
+		m.ResetRouteIds()
 		return nil
 	case subscribeapplication.FieldDownloadLink:
 		m.ResetDownloadLink()
@@ -21584,6 +21860,2777 @@ func (m *SubscribeGroupMutation) ClearEdge(name string) error {
 // It returns an error if the edge is not defined in the schema.
 func (m *SubscribeGroupMutation) ResetEdge(name string) error {
 	return fmt.Errorf("unknown SubscribeGroup edge %s", name)
+}
+
+// SubscribeProxyGroupMutation represents an operation that mutates the SubscribeProxyGroup nodes in the graph.
+type SubscribeProxyGroupMutation struct {
+	config
+	op                 Op
+	typ                string
+	id                 *int64
+	name               *string
+	description        *string
+	_type              *string
+	_config            *string
+	rule_set_ids       *[]int64
+	appendrule_set_ids []int64
+	parent_id          *int64
+	addparent_id       *int64
+	sort               *int
+	addsort            *int
+	preference         *string
+	builtin_key        *string
+	enabled            *bool
+	created_at         *time.Time
+	updated_at         *time.Time
+	clearedFields      map[string]struct{}
+	done               bool
+	oldValue           func(context.Context) (*SubscribeProxyGroup, error)
+	predicates         []predicate.SubscribeProxyGroup
+}
+
+var _ ent.Mutation = (*SubscribeProxyGroupMutation)(nil)
+
+// subscribeproxygroupOption allows management of the mutation configuration using functional options.
+type subscribeproxygroupOption func(*SubscribeProxyGroupMutation)
+
+// newSubscribeProxyGroupMutation creates new mutation for the SubscribeProxyGroup entity.
+func newSubscribeProxyGroupMutation(c config, op Op, opts ...subscribeproxygroupOption) *SubscribeProxyGroupMutation {
+	m := &SubscribeProxyGroupMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSubscribeProxyGroup,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSubscribeProxyGroupID sets the ID field of the mutation.
+func withSubscribeProxyGroupID(id int64) subscribeproxygroupOption {
+	return func(m *SubscribeProxyGroupMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SubscribeProxyGroup
+		)
+		m.oldValue = func(ctx context.Context) (*SubscribeProxyGroup, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SubscribeProxyGroup.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSubscribeProxyGroup sets the old SubscribeProxyGroup of the mutation.
+func withSubscribeProxyGroup(node *SubscribeProxyGroup) subscribeproxygroupOption {
+	return func(m *SubscribeProxyGroupMutation) {
+		m.oldValue = func(context.Context) (*SubscribeProxyGroup, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SubscribeProxyGroupMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SubscribeProxyGroupMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SubscribeProxyGroup entities.
+func (m *SubscribeProxyGroupMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SubscribeProxyGroupMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SubscribeProxyGroupMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SubscribeProxyGroup.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetName sets the "name" field.
+func (m *SubscribeProxyGroupMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SubscribeProxyGroupMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SubscribeProxyGroupMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *SubscribeProxyGroupMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *SubscribeProxyGroupMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *SubscribeProxyGroupMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[subscribeproxygroup.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *SubscribeProxyGroupMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[subscribeproxygroup.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *SubscribeProxyGroupMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, subscribeproxygroup.FieldDescription)
+}
+
+// SetType sets the "type" field.
+func (m *SubscribeProxyGroupMutation) SetType(s string) {
+	m._type = &s
+}
+
+// GetType returns the value of the "type" field in the mutation.
+func (m *SubscribeProxyGroupMutation) GetType() (r string, exists bool) {
+	v := m._type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldType returns the old "type" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
+	}
+	return oldValue.Type, nil
+}
+
+// ResetType resets all changes to the "type" field.
+func (m *SubscribeProxyGroupMutation) ResetType() {
+	m._type = nil
+}
+
+// SetConfig sets the "config" field.
+func (m *SubscribeProxyGroupMutation) SetConfig(s string) {
+	m._config = &s
+}
+
+// Config returns the value of the "config" field in the mutation.
+func (m *SubscribeProxyGroupMutation) Config() (r string, exists bool) {
+	v := m._config
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfig returns the old "config" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldConfig(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfig is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfig requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfig: %w", err)
+	}
+	return oldValue.Config, nil
+}
+
+// ResetConfig resets all changes to the "config" field.
+func (m *SubscribeProxyGroupMutation) ResetConfig() {
+	m._config = nil
+}
+
+// SetRuleSetIds sets the "rule_set_ids" field.
+func (m *SubscribeProxyGroupMutation) SetRuleSetIds(i []int64) {
+	m.rule_set_ids = &i
+	m.appendrule_set_ids = nil
+}
+
+// RuleSetIds returns the value of the "rule_set_ids" field in the mutation.
+func (m *SubscribeProxyGroupMutation) RuleSetIds() (r []int64, exists bool) {
+	v := m.rule_set_ids
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRuleSetIds returns the old "rule_set_ids" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldRuleSetIds(ctx context.Context) (v []int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRuleSetIds is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRuleSetIds requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRuleSetIds: %w", err)
+	}
+	return oldValue.RuleSetIds, nil
+}
+
+// AppendRuleSetIds adds i to the "rule_set_ids" field.
+func (m *SubscribeProxyGroupMutation) AppendRuleSetIds(i []int64) {
+	m.appendrule_set_ids = append(m.appendrule_set_ids, i...)
+}
+
+// AppendedRuleSetIds returns the list of values that were appended to the "rule_set_ids" field in this mutation.
+func (m *SubscribeProxyGroupMutation) AppendedRuleSetIds() ([]int64, bool) {
+	if len(m.appendrule_set_ids) == 0 {
+		return nil, false
+	}
+	return m.appendrule_set_ids, true
+}
+
+// ClearRuleSetIds clears the value of the "rule_set_ids" field.
+func (m *SubscribeProxyGroupMutation) ClearRuleSetIds() {
+	m.rule_set_ids = nil
+	m.appendrule_set_ids = nil
+	m.clearedFields[subscribeproxygroup.FieldRuleSetIds] = struct{}{}
+}
+
+// RuleSetIdsCleared returns if the "rule_set_ids" field was cleared in this mutation.
+func (m *SubscribeProxyGroupMutation) RuleSetIdsCleared() bool {
+	_, ok := m.clearedFields[subscribeproxygroup.FieldRuleSetIds]
+	return ok
+}
+
+// ResetRuleSetIds resets all changes to the "rule_set_ids" field.
+func (m *SubscribeProxyGroupMutation) ResetRuleSetIds() {
+	m.rule_set_ids = nil
+	m.appendrule_set_ids = nil
+	delete(m.clearedFields, subscribeproxygroup.FieldRuleSetIds)
+}
+
+// SetParentID sets the "parent_id" field.
+func (m *SubscribeProxyGroupMutation) SetParentID(i int64) {
+	m.parent_id = &i
+	m.addparent_id = nil
+}
+
+// ParentID returns the value of the "parent_id" field in the mutation.
+func (m *SubscribeProxyGroupMutation) ParentID() (r int64, exists bool) {
+	v := m.parent_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldParentID returns the old "parent_id" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldParentID(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldParentID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldParentID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldParentID: %w", err)
+	}
+	return oldValue.ParentID, nil
+}
+
+// AddParentID adds i to the "parent_id" field.
+func (m *SubscribeProxyGroupMutation) AddParentID(i int64) {
+	if m.addparent_id != nil {
+		*m.addparent_id += i
+	} else {
+		m.addparent_id = &i
+	}
+}
+
+// AddedParentID returns the value that was added to the "parent_id" field in this mutation.
+func (m *SubscribeProxyGroupMutation) AddedParentID() (r int64, exists bool) {
+	v := m.addparent_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearParentID clears the value of the "parent_id" field.
+func (m *SubscribeProxyGroupMutation) ClearParentID() {
+	m.parent_id = nil
+	m.addparent_id = nil
+	m.clearedFields[subscribeproxygroup.FieldParentID] = struct{}{}
+}
+
+// ParentIDCleared returns if the "parent_id" field was cleared in this mutation.
+func (m *SubscribeProxyGroupMutation) ParentIDCleared() bool {
+	_, ok := m.clearedFields[subscribeproxygroup.FieldParentID]
+	return ok
+}
+
+// ResetParentID resets all changes to the "parent_id" field.
+func (m *SubscribeProxyGroupMutation) ResetParentID() {
+	m.parent_id = nil
+	m.addparent_id = nil
+	delete(m.clearedFields, subscribeproxygroup.FieldParentID)
+}
+
+// SetSort sets the "sort" field.
+func (m *SubscribeProxyGroupMutation) SetSort(i int) {
+	m.sort = &i
+	m.addsort = nil
+}
+
+// Sort returns the value of the "sort" field in the mutation.
+func (m *SubscribeProxyGroupMutation) Sort() (r int, exists bool) {
+	v := m.sort
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSort returns the old "sort" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldSort(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSort is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSort requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSort: %w", err)
+	}
+	return oldValue.Sort, nil
+}
+
+// AddSort adds i to the "sort" field.
+func (m *SubscribeProxyGroupMutation) AddSort(i int) {
+	if m.addsort != nil {
+		*m.addsort += i
+	} else {
+		m.addsort = &i
+	}
+}
+
+// AddedSort returns the value that was added to the "sort" field in this mutation.
+func (m *SubscribeProxyGroupMutation) AddedSort() (r int, exists bool) {
+	v := m.addsort
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSort resets all changes to the "sort" field.
+func (m *SubscribeProxyGroupMutation) ResetSort() {
+	m.sort = nil
+	m.addsort = nil
+}
+
+// SetPreference sets the "preference" field.
+func (m *SubscribeProxyGroupMutation) SetPreference(s string) {
+	m.preference = &s
+}
+
+// Preference returns the value of the "preference" field in the mutation.
+func (m *SubscribeProxyGroupMutation) Preference() (r string, exists bool) {
+	v := m.preference
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldPreference returns the old "preference" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldPreference(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldPreference is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldPreference requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPreference: %w", err)
+	}
+	return oldValue.Preference, nil
+}
+
+// ResetPreference resets all changes to the "preference" field.
+func (m *SubscribeProxyGroupMutation) ResetPreference() {
+	m.preference = nil
+}
+
+// SetBuiltinKey sets the "builtin_key" field.
+func (m *SubscribeProxyGroupMutation) SetBuiltinKey(s string) {
+	m.builtin_key = &s
+}
+
+// BuiltinKey returns the value of the "builtin_key" field in the mutation.
+func (m *SubscribeProxyGroupMutation) BuiltinKey() (r string, exists bool) {
+	v := m.builtin_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBuiltinKey returns the old "builtin_key" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldBuiltinKey(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBuiltinKey is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBuiltinKey requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBuiltinKey: %w", err)
+	}
+	return oldValue.BuiltinKey, nil
+}
+
+// ResetBuiltinKey resets all changes to the "builtin_key" field.
+func (m *SubscribeProxyGroupMutation) ResetBuiltinKey() {
+	m.builtin_key = nil
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *SubscribeProxyGroupMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *SubscribeProxyGroupMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *SubscribeProxyGroupMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SubscribeProxyGroupMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SubscribeProxyGroupMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SubscribeProxyGroupMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SubscribeProxyGroupMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SubscribeProxyGroupMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SubscribeProxyGroup entity.
+// If the SubscribeProxyGroup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeProxyGroupMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SubscribeProxyGroupMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the SubscribeProxyGroupMutation builder.
+func (m *SubscribeProxyGroupMutation) Where(ps ...predicate.SubscribeProxyGroup) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SubscribeProxyGroupMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SubscribeProxyGroupMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SubscribeProxyGroup, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SubscribeProxyGroupMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SubscribeProxyGroupMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SubscribeProxyGroup).
+func (m *SubscribeProxyGroupMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SubscribeProxyGroupMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.name != nil {
+		fields = append(fields, subscribeproxygroup.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, subscribeproxygroup.FieldDescription)
+	}
+	if m._type != nil {
+		fields = append(fields, subscribeproxygroup.FieldType)
+	}
+	if m._config != nil {
+		fields = append(fields, subscribeproxygroup.FieldConfig)
+	}
+	if m.rule_set_ids != nil {
+		fields = append(fields, subscribeproxygroup.FieldRuleSetIds)
+	}
+	if m.parent_id != nil {
+		fields = append(fields, subscribeproxygroup.FieldParentID)
+	}
+	if m.sort != nil {
+		fields = append(fields, subscribeproxygroup.FieldSort)
+	}
+	if m.preference != nil {
+		fields = append(fields, subscribeproxygroup.FieldPreference)
+	}
+	if m.builtin_key != nil {
+		fields = append(fields, subscribeproxygroup.FieldBuiltinKey)
+	}
+	if m.enabled != nil {
+		fields = append(fields, subscribeproxygroup.FieldEnabled)
+	}
+	if m.created_at != nil {
+		fields = append(fields, subscribeproxygroup.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, subscribeproxygroup.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SubscribeProxyGroupMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case subscribeproxygroup.FieldName:
+		return m.Name()
+	case subscribeproxygroup.FieldDescription:
+		return m.Description()
+	case subscribeproxygroup.FieldType:
+		return m.GetType()
+	case subscribeproxygroup.FieldConfig:
+		return m.Config()
+	case subscribeproxygroup.FieldRuleSetIds:
+		return m.RuleSetIds()
+	case subscribeproxygroup.FieldParentID:
+		return m.ParentID()
+	case subscribeproxygroup.FieldSort:
+		return m.Sort()
+	case subscribeproxygroup.FieldPreference:
+		return m.Preference()
+	case subscribeproxygroup.FieldBuiltinKey:
+		return m.BuiltinKey()
+	case subscribeproxygroup.FieldEnabled:
+		return m.Enabled()
+	case subscribeproxygroup.FieldCreatedAt:
+		return m.CreatedAt()
+	case subscribeproxygroup.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SubscribeProxyGroupMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case subscribeproxygroup.FieldName:
+		return m.OldName(ctx)
+	case subscribeproxygroup.FieldDescription:
+		return m.OldDescription(ctx)
+	case subscribeproxygroup.FieldType:
+		return m.OldType(ctx)
+	case subscribeproxygroup.FieldConfig:
+		return m.OldConfig(ctx)
+	case subscribeproxygroup.FieldRuleSetIds:
+		return m.OldRuleSetIds(ctx)
+	case subscribeproxygroup.FieldParentID:
+		return m.OldParentID(ctx)
+	case subscribeproxygroup.FieldSort:
+		return m.OldSort(ctx)
+	case subscribeproxygroup.FieldPreference:
+		return m.OldPreference(ctx)
+	case subscribeproxygroup.FieldBuiltinKey:
+		return m.OldBuiltinKey(ctx)
+	case subscribeproxygroup.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case subscribeproxygroup.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case subscribeproxygroup.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown SubscribeProxyGroup field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SubscribeProxyGroupMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case subscribeproxygroup.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case subscribeproxygroup.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case subscribeproxygroup.FieldType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetType(v)
+		return nil
+	case subscribeproxygroup.FieldConfig:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfig(v)
+		return nil
+	case subscribeproxygroup.FieldRuleSetIds:
+		v, ok := value.([]int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRuleSetIds(v)
+		return nil
+	case subscribeproxygroup.FieldParentID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetParentID(v)
+		return nil
+	case subscribeproxygroup.FieldSort:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSort(v)
+		return nil
+	case subscribeproxygroup.FieldPreference:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetPreference(v)
+		return nil
+	case subscribeproxygroup.FieldBuiltinKey:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBuiltinKey(v)
+		return nil
+	case subscribeproxygroup.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case subscribeproxygroup.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case subscribeproxygroup.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeProxyGroup field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SubscribeProxyGroupMutation) AddedFields() []string {
+	var fields []string
+	if m.addparent_id != nil {
+		fields = append(fields, subscribeproxygroup.FieldParentID)
+	}
+	if m.addsort != nil {
+		fields = append(fields, subscribeproxygroup.FieldSort)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SubscribeProxyGroupMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case subscribeproxygroup.FieldParentID:
+		return m.AddedParentID()
+	case subscribeproxygroup.FieldSort:
+		return m.AddedSort()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SubscribeProxyGroupMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case subscribeproxygroup.FieldParentID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddParentID(v)
+		return nil
+	case subscribeproxygroup.FieldSort:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSort(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeProxyGroup numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SubscribeProxyGroupMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(subscribeproxygroup.FieldDescription) {
+		fields = append(fields, subscribeproxygroup.FieldDescription)
+	}
+	if m.FieldCleared(subscribeproxygroup.FieldRuleSetIds) {
+		fields = append(fields, subscribeproxygroup.FieldRuleSetIds)
+	}
+	if m.FieldCleared(subscribeproxygroup.FieldParentID) {
+		fields = append(fields, subscribeproxygroup.FieldParentID)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SubscribeProxyGroupMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SubscribeProxyGroupMutation) ClearField(name string) error {
+	switch name {
+	case subscribeproxygroup.FieldDescription:
+		m.ClearDescription()
+		return nil
+	case subscribeproxygroup.FieldRuleSetIds:
+		m.ClearRuleSetIds()
+		return nil
+	case subscribeproxygroup.FieldParentID:
+		m.ClearParentID()
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeProxyGroup nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SubscribeProxyGroupMutation) ResetField(name string) error {
+	switch name {
+	case subscribeproxygroup.FieldName:
+		m.ResetName()
+		return nil
+	case subscribeproxygroup.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case subscribeproxygroup.FieldType:
+		m.ResetType()
+		return nil
+	case subscribeproxygroup.FieldConfig:
+		m.ResetConfig()
+		return nil
+	case subscribeproxygroup.FieldRuleSetIds:
+		m.ResetRuleSetIds()
+		return nil
+	case subscribeproxygroup.FieldParentID:
+		m.ResetParentID()
+		return nil
+	case subscribeproxygroup.FieldSort:
+		m.ResetSort()
+		return nil
+	case subscribeproxygroup.FieldPreference:
+		m.ResetPreference()
+		return nil
+	case subscribeproxygroup.FieldBuiltinKey:
+		m.ResetBuiltinKey()
+		return nil
+	case subscribeproxygroup.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case subscribeproxygroup.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case subscribeproxygroup.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeProxyGroup field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SubscribeProxyGroupMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SubscribeProxyGroupMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SubscribeProxyGroupMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SubscribeProxyGroupMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SubscribeProxyGroupMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SubscribeProxyGroupMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SubscribeProxyGroupMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown SubscribeProxyGroup unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SubscribeProxyGroupMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown SubscribeProxyGroup edge %s", name)
+}
+
+// SubscribeRouteMutation represents an operation that mutates the SubscribeRoute nodes in the graph.
+type SubscribeRouteMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int64
+	name          *string
+	description   *string
+	_type         *string
+	_config       *string
+	enabled       *bool
+	created_at    *time.Time
+	updated_at    *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*SubscribeRoute, error)
+	predicates    []predicate.SubscribeRoute
+}
+
+var _ ent.Mutation = (*SubscribeRouteMutation)(nil)
+
+// subscriberouteOption allows management of the mutation configuration using functional options.
+type subscriberouteOption func(*SubscribeRouteMutation)
+
+// newSubscribeRouteMutation creates new mutation for the SubscribeRoute entity.
+func newSubscribeRouteMutation(c config, op Op, opts ...subscriberouteOption) *SubscribeRouteMutation {
+	m := &SubscribeRouteMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSubscribeRoute,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSubscribeRouteID sets the ID field of the mutation.
+func withSubscribeRouteID(id int64) subscriberouteOption {
+	return func(m *SubscribeRouteMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SubscribeRoute
+		)
+		m.oldValue = func(ctx context.Context) (*SubscribeRoute, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SubscribeRoute.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSubscribeRoute sets the old SubscribeRoute of the mutation.
+func withSubscribeRoute(node *SubscribeRoute) subscriberouteOption {
+	return func(m *SubscribeRouteMutation) {
+		m.oldValue = func(context.Context) (*SubscribeRoute, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SubscribeRouteMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SubscribeRouteMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SubscribeRoute entities.
+func (m *SubscribeRouteMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SubscribeRouteMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SubscribeRouteMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SubscribeRoute.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetName sets the "name" field.
+func (m *SubscribeRouteMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SubscribeRouteMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the SubscribeRoute entity.
+// If the SubscribeRoute object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRouteMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SubscribeRouteMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *SubscribeRouteMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *SubscribeRouteMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the SubscribeRoute entity.
+// If the SubscribeRoute object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRouteMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *SubscribeRouteMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[subscriberoute.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *SubscribeRouteMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[subscriberoute.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *SubscribeRouteMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, subscriberoute.FieldDescription)
+}
+
+// SetType sets the "type" field.
+func (m *SubscribeRouteMutation) SetType(s string) {
+	m._type = &s
+}
+
+// GetType returns the value of the "type" field in the mutation.
+func (m *SubscribeRouteMutation) GetType() (r string, exists bool) {
+	v := m._type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldType returns the old "type" field's value of the SubscribeRoute entity.
+// If the SubscribeRoute object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRouteMutation) OldType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
+	}
+	return oldValue.Type, nil
+}
+
+// ResetType resets all changes to the "type" field.
+func (m *SubscribeRouteMutation) ResetType() {
+	m._type = nil
+}
+
+// SetConfig sets the "config" field.
+func (m *SubscribeRouteMutation) SetConfig(s string) {
+	m._config = &s
+}
+
+// Config returns the value of the "config" field in the mutation.
+func (m *SubscribeRouteMutation) Config() (r string, exists bool) {
+	v := m._config
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfig returns the old "config" field's value of the SubscribeRoute entity.
+// If the SubscribeRoute object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRouteMutation) OldConfig(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfig is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfig requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfig: %w", err)
+	}
+	return oldValue.Config, nil
+}
+
+// ResetConfig resets all changes to the "config" field.
+func (m *SubscribeRouteMutation) ResetConfig() {
+	m._config = nil
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *SubscribeRouteMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *SubscribeRouteMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the SubscribeRoute entity.
+// If the SubscribeRoute object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRouteMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *SubscribeRouteMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SubscribeRouteMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SubscribeRouteMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SubscribeRoute entity.
+// If the SubscribeRoute object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRouteMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SubscribeRouteMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SubscribeRouteMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SubscribeRouteMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SubscribeRoute entity.
+// If the SubscribeRoute object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRouteMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SubscribeRouteMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the SubscribeRouteMutation builder.
+func (m *SubscribeRouteMutation) Where(ps ...predicate.SubscribeRoute) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SubscribeRouteMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SubscribeRouteMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SubscribeRoute, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SubscribeRouteMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SubscribeRouteMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SubscribeRoute).
+func (m *SubscribeRouteMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SubscribeRouteMutation) Fields() []string {
+	fields := make([]string, 0, 7)
+	if m.name != nil {
+		fields = append(fields, subscriberoute.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, subscriberoute.FieldDescription)
+	}
+	if m._type != nil {
+		fields = append(fields, subscriberoute.FieldType)
+	}
+	if m._config != nil {
+		fields = append(fields, subscriberoute.FieldConfig)
+	}
+	if m.enabled != nil {
+		fields = append(fields, subscriberoute.FieldEnabled)
+	}
+	if m.created_at != nil {
+		fields = append(fields, subscriberoute.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, subscriberoute.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SubscribeRouteMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case subscriberoute.FieldName:
+		return m.Name()
+	case subscriberoute.FieldDescription:
+		return m.Description()
+	case subscriberoute.FieldType:
+		return m.GetType()
+	case subscriberoute.FieldConfig:
+		return m.Config()
+	case subscriberoute.FieldEnabled:
+		return m.Enabled()
+	case subscriberoute.FieldCreatedAt:
+		return m.CreatedAt()
+	case subscriberoute.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SubscribeRouteMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case subscriberoute.FieldName:
+		return m.OldName(ctx)
+	case subscriberoute.FieldDescription:
+		return m.OldDescription(ctx)
+	case subscriberoute.FieldType:
+		return m.OldType(ctx)
+	case subscriberoute.FieldConfig:
+		return m.OldConfig(ctx)
+	case subscriberoute.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case subscriberoute.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case subscriberoute.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown SubscribeRoute field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SubscribeRouteMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case subscriberoute.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case subscriberoute.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case subscriberoute.FieldType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetType(v)
+		return nil
+	case subscriberoute.FieldConfig:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfig(v)
+		return nil
+	case subscriberoute.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case subscriberoute.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case subscriberoute.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeRoute field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SubscribeRouteMutation) AddedFields() []string {
+	return nil
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SubscribeRouteMutation) AddedField(name string) (ent.Value, bool) {
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SubscribeRouteMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	}
+	return fmt.Errorf("unknown SubscribeRoute numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SubscribeRouteMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(subscriberoute.FieldDescription) {
+		fields = append(fields, subscriberoute.FieldDescription)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SubscribeRouteMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SubscribeRouteMutation) ClearField(name string) error {
+	switch name {
+	case subscriberoute.FieldDescription:
+		m.ClearDescription()
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeRoute nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SubscribeRouteMutation) ResetField(name string) error {
+	switch name {
+	case subscriberoute.FieldName:
+		m.ResetName()
+		return nil
+	case subscriberoute.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case subscriberoute.FieldType:
+		m.ResetType()
+		return nil
+	case subscriberoute.FieldConfig:
+		m.ResetConfig()
+		return nil
+	case subscriberoute.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case subscriberoute.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case subscriberoute.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeRoute field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SubscribeRouteMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SubscribeRouteMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SubscribeRouteMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SubscribeRouteMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SubscribeRouteMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SubscribeRouteMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SubscribeRouteMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown SubscribeRoute unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SubscribeRouteMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown SubscribeRoute edge %s", name)
+}
+
+// SubscribeRuleSetMutation represents an operation that mutates the SubscribeRuleSet nodes in the graph.
+type SubscribeRuleSetMutation struct {
+	config
+	op            Op
+	typ           string
+	id            *int64
+	name          *string
+	description   *string
+	_type         *string
+	url           *string
+	rules         *[]string
+	appendrules   []string
+	_config       *map[string]interface{}
+	behavior      *string
+	format        *string
+	interval      *int
+	addinterval   *int
+	enabled       *bool
+	created_at    *time.Time
+	updated_at    *time.Time
+	clearedFields map[string]struct{}
+	done          bool
+	oldValue      func(context.Context) (*SubscribeRuleSet, error)
+	predicates    []predicate.SubscribeRuleSet
+}
+
+var _ ent.Mutation = (*SubscribeRuleSetMutation)(nil)
+
+// subscriberulesetOption allows management of the mutation configuration using functional options.
+type subscriberulesetOption func(*SubscribeRuleSetMutation)
+
+// newSubscribeRuleSetMutation creates new mutation for the SubscribeRuleSet entity.
+func newSubscribeRuleSetMutation(c config, op Op, opts ...subscriberulesetOption) *SubscribeRuleSetMutation {
+	m := &SubscribeRuleSetMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeSubscribeRuleSet,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withSubscribeRuleSetID sets the ID field of the mutation.
+func withSubscribeRuleSetID(id int64) subscriberulesetOption {
+	return func(m *SubscribeRuleSetMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *SubscribeRuleSet
+		)
+		m.oldValue = func(ctx context.Context) (*SubscribeRuleSet, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().SubscribeRuleSet.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withSubscribeRuleSet sets the old SubscribeRuleSet of the mutation.
+func withSubscribeRuleSet(node *SubscribeRuleSet) subscriberulesetOption {
+	return func(m *SubscribeRuleSetMutation) {
+		m.oldValue = func(context.Context) (*SubscribeRuleSet, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m SubscribeRuleSetMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m SubscribeRuleSetMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// SetID sets the value of the id field. Note that this
+// operation is only accepted on creation of SubscribeRuleSet entities.
+func (m *SubscribeRuleSetMutation) SetID(id int64) {
+	m.id = &id
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *SubscribeRuleSetMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *SubscribeRuleSetMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().SubscribeRuleSet.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetName sets the "name" field.
+func (m *SubscribeRuleSetMutation) SetName(s string) {
+	m.name = &s
+}
+
+// Name returns the value of the "name" field in the mutation.
+func (m *SubscribeRuleSetMutation) Name() (r string, exists bool) {
+	v := m.name
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldName returns the old "name" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldName requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// ResetName resets all changes to the "name" field.
+func (m *SubscribeRuleSetMutation) ResetName() {
+	m.name = nil
+}
+
+// SetDescription sets the "description" field.
+func (m *SubscribeRuleSetMutation) SetDescription(s string) {
+	m.description = &s
+}
+
+// Description returns the value of the "description" field in the mutation.
+func (m *SubscribeRuleSetMutation) Description() (r string, exists bool) {
+	v := m.description
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldDescription returns the old "description" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldDescription(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldDescription is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldDescription requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDescription: %w", err)
+	}
+	return oldValue.Description, nil
+}
+
+// ClearDescription clears the value of the "description" field.
+func (m *SubscribeRuleSetMutation) ClearDescription() {
+	m.description = nil
+	m.clearedFields[subscriberuleset.FieldDescription] = struct{}{}
+}
+
+// DescriptionCleared returns if the "description" field was cleared in this mutation.
+func (m *SubscribeRuleSetMutation) DescriptionCleared() bool {
+	_, ok := m.clearedFields[subscriberuleset.FieldDescription]
+	return ok
+}
+
+// ResetDescription resets all changes to the "description" field.
+func (m *SubscribeRuleSetMutation) ResetDescription() {
+	m.description = nil
+	delete(m.clearedFields, subscriberuleset.FieldDescription)
+}
+
+// SetType sets the "type" field.
+func (m *SubscribeRuleSetMutation) SetType(s string) {
+	m._type = &s
+}
+
+// GetType returns the value of the "type" field in the mutation.
+func (m *SubscribeRuleSetMutation) GetType() (r string, exists bool) {
+	v := m._type
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldType returns the old "type" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldType(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldType is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldType requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldType: %w", err)
+	}
+	return oldValue.Type, nil
+}
+
+// ResetType resets all changes to the "type" field.
+func (m *SubscribeRuleSetMutation) ResetType() {
+	m._type = nil
+}
+
+// SetURL sets the "url" field.
+func (m *SubscribeRuleSetMutation) SetURL(s string) {
+	m.url = &s
+}
+
+// URL returns the value of the "url" field in the mutation.
+func (m *SubscribeRuleSetMutation) URL() (r string, exists bool) {
+	v := m.url
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldURL returns the old "url" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldURL(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldURL is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldURL requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldURL: %w", err)
+	}
+	return oldValue.URL, nil
+}
+
+// ResetURL resets all changes to the "url" field.
+func (m *SubscribeRuleSetMutation) ResetURL() {
+	m.url = nil
+}
+
+// SetRules sets the "rules" field.
+func (m *SubscribeRuleSetMutation) SetRules(s []string) {
+	m.rules = &s
+	m.appendrules = nil
+}
+
+// Rules returns the value of the "rules" field in the mutation.
+func (m *SubscribeRuleSetMutation) Rules() (r []string, exists bool) {
+	v := m.rules
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRules returns the old "rules" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldRules(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRules is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRules requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRules: %w", err)
+	}
+	return oldValue.Rules, nil
+}
+
+// AppendRules adds s to the "rules" field.
+func (m *SubscribeRuleSetMutation) AppendRules(s []string) {
+	m.appendrules = append(m.appendrules, s...)
+}
+
+// AppendedRules returns the list of values that were appended to the "rules" field in this mutation.
+func (m *SubscribeRuleSetMutation) AppendedRules() ([]string, bool) {
+	if len(m.appendrules) == 0 {
+		return nil, false
+	}
+	return m.appendrules, true
+}
+
+// ClearRules clears the value of the "rules" field.
+func (m *SubscribeRuleSetMutation) ClearRules() {
+	m.rules = nil
+	m.appendrules = nil
+	m.clearedFields[subscriberuleset.FieldRules] = struct{}{}
+}
+
+// RulesCleared returns if the "rules" field was cleared in this mutation.
+func (m *SubscribeRuleSetMutation) RulesCleared() bool {
+	_, ok := m.clearedFields[subscriberuleset.FieldRules]
+	return ok
+}
+
+// ResetRules resets all changes to the "rules" field.
+func (m *SubscribeRuleSetMutation) ResetRules() {
+	m.rules = nil
+	m.appendrules = nil
+	delete(m.clearedFields, subscriberuleset.FieldRules)
+}
+
+// SetConfig sets the "config" field.
+func (m *SubscribeRuleSetMutation) SetConfig(value map[string]interface{}) {
+	m._config = &value
+}
+
+// Config returns the value of the "config" field in the mutation.
+func (m *SubscribeRuleSetMutation) Config() (r map[string]interface{}, exists bool) {
+	v := m._config
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldConfig returns the old "config" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldConfig(ctx context.Context) (v map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldConfig is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldConfig requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldConfig: %w", err)
+	}
+	return oldValue.Config, nil
+}
+
+// ResetConfig resets all changes to the "config" field.
+func (m *SubscribeRuleSetMutation) ResetConfig() {
+	m._config = nil
+}
+
+// SetBehavior sets the "behavior" field.
+func (m *SubscribeRuleSetMutation) SetBehavior(s string) {
+	m.behavior = &s
+}
+
+// Behavior returns the value of the "behavior" field in the mutation.
+func (m *SubscribeRuleSetMutation) Behavior() (r string, exists bool) {
+	v := m.behavior
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldBehavior returns the old "behavior" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldBehavior(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldBehavior is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldBehavior requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldBehavior: %w", err)
+	}
+	return oldValue.Behavior, nil
+}
+
+// ResetBehavior resets all changes to the "behavior" field.
+func (m *SubscribeRuleSetMutation) ResetBehavior() {
+	m.behavior = nil
+}
+
+// SetFormat sets the "format" field.
+func (m *SubscribeRuleSetMutation) SetFormat(s string) {
+	m.format = &s
+}
+
+// Format returns the value of the "format" field in the mutation.
+func (m *SubscribeRuleSetMutation) Format() (r string, exists bool) {
+	v := m.format
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldFormat returns the old "format" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldFormat(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldFormat is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldFormat requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldFormat: %w", err)
+	}
+	return oldValue.Format, nil
+}
+
+// ResetFormat resets all changes to the "format" field.
+func (m *SubscribeRuleSetMutation) ResetFormat() {
+	m.format = nil
+}
+
+// SetInterval sets the "interval" field.
+func (m *SubscribeRuleSetMutation) SetInterval(i int) {
+	m.interval = &i
+	m.addinterval = nil
+}
+
+// Interval returns the value of the "interval" field in the mutation.
+func (m *SubscribeRuleSetMutation) Interval() (r int, exists bool) {
+	v := m.interval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInterval returns the old "interval" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldInterval(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInterval is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInterval requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInterval: %w", err)
+	}
+	return oldValue.Interval, nil
+}
+
+// AddInterval adds i to the "interval" field.
+func (m *SubscribeRuleSetMutation) AddInterval(i int) {
+	if m.addinterval != nil {
+		*m.addinterval += i
+	} else {
+		m.addinterval = &i
+	}
+}
+
+// AddedInterval returns the value that was added to the "interval" field in this mutation.
+func (m *SubscribeRuleSetMutation) AddedInterval() (r int, exists bool) {
+	v := m.addinterval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetInterval resets all changes to the "interval" field.
+func (m *SubscribeRuleSetMutation) ResetInterval() {
+	m.interval = nil
+	m.addinterval = nil
+}
+
+// SetEnabled sets the "enabled" field.
+func (m *SubscribeRuleSetMutation) SetEnabled(b bool) {
+	m.enabled = &b
+}
+
+// Enabled returns the value of the "enabled" field in the mutation.
+func (m *SubscribeRuleSetMutation) Enabled() (r bool, exists bool) {
+	v := m.enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldEnabled returns the old "enabled" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldEnabled: %w", err)
+	}
+	return oldValue.Enabled, nil
+}
+
+// ResetEnabled resets all changes to the "enabled" field.
+func (m *SubscribeRuleSetMutation) ResetEnabled() {
+	m.enabled = nil
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *SubscribeRuleSetMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *SubscribeRuleSetMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *SubscribeRuleSetMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *SubscribeRuleSetMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *SubscribeRuleSetMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the SubscribeRuleSet entity.
+// If the SubscribeRuleSet object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SubscribeRuleSetMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *SubscribeRuleSetMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// Where appends a list predicates to the SubscribeRuleSetMutation builder.
+func (m *SubscribeRuleSetMutation) Where(ps ...predicate.SubscribeRuleSet) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the SubscribeRuleSetMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *SubscribeRuleSetMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.SubscribeRuleSet, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *SubscribeRuleSetMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *SubscribeRuleSetMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (SubscribeRuleSet).
+func (m *SubscribeRuleSetMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *SubscribeRuleSetMutation) Fields() []string {
+	fields := make([]string, 0, 12)
+	if m.name != nil {
+		fields = append(fields, subscriberuleset.FieldName)
+	}
+	if m.description != nil {
+		fields = append(fields, subscriberuleset.FieldDescription)
+	}
+	if m._type != nil {
+		fields = append(fields, subscriberuleset.FieldType)
+	}
+	if m.url != nil {
+		fields = append(fields, subscriberuleset.FieldURL)
+	}
+	if m.rules != nil {
+		fields = append(fields, subscriberuleset.FieldRules)
+	}
+	if m._config != nil {
+		fields = append(fields, subscriberuleset.FieldConfig)
+	}
+	if m.behavior != nil {
+		fields = append(fields, subscriberuleset.FieldBehavior)
+	}
+	if m.format != nil {
+		fields = append(fields, subscriberuleset.FieldFormat)
+	}
+	if m.interval != nil {
+		fields = append(fields, subscriberuleset.FieldInterval)
+	}
+	if m.enabled != nil {
+		fields = append(fields, subscriberuleset.FieldEnabled)
+	}
+	if m.created_at != nil {
+		fields = append(fields, subscriberuleset.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, subscriberuleset.FieldUpdatedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *SubscribeRuleSetMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case subscriberuleset.FieldName:
+		return m.Name()
+	case subscriberuleset.FieldDescription:
+		return m.Description()
+	case subscriberuleset.FieldType:
+		return m.GetType()
+	case subscriberuleset.FieldURL:
+		return m.URL()
+	case subscriberuleset.FieldRules:
+		return m.Rules()
+	case subscriberuleset.FieldConfig:
+		return m.Config()
+	case subscriberuleset.FieldBehavior:
+		return m.Behavior()
+	case subscriberuleset.FieldFormat:
+		return m.Format()
+	case subscriberuleset.FieldInterval:
+		return m.Interval()
+	case subscriberuleset.FieldEnabled:
+		return m.Enabled()
+	case subscriberuleset.FieldCreatedAt:
+		return m.CreatedAt()
+	case subscriberuleset.FieldUpdatedAt:
+		return m.UpdatedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *SubscribeRuleSetMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case subscriberuleset.FieldName:
+		return m.OldName(ctx)
+	case subscriberuleset.FieldDescription:
+		return m.OldDescription(ctx)
+	case subscriberuleset.FieldType:
+		return m.OldType(ctx)
+	case subscriberuleset.FieldURL:
+		return m.OldURL(ctx)
+	case subscriberuleset.FieldRules:
+		return m.OldRules(ctx)
+	case subscriberuleset.FieldConfig:
+		return m.OldConfig(ctx)
+	case subscriberuleset.FieldBehavior:
+		return m.OldBehavior(ctx)
+	case subscriberuleset.FieldFormat:
+		return m.OldFormat(ctx)
+	case subscriberuleset.FieldInterval:
+		return m.OldInterval(ctx)
+	case subscriberuleset.FieldEnabled:
+		return m.OldEnabled(ctx)
+	case subscriberuleset.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case subscriberuleset.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown SubscribeRuleSet field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SubscribeRuleSetMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case subscriberuleset.FieldName:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetName(v)
+		return nil
+	case subscriberuleset.FieldDescription:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetDescription(v)
+		return nil
+	case subscriberuleset.FieldType:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetType(v)
+		return nil
+	case subscriberuleset.FieldURL:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetURL(v)
+		return nil
+	case subscriberuleset.FieldRules:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRules(v)
+		return nil
+	case subscriberuleset.FieldConfig:
+		v, ok := value.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetConfig(v)
+		return nil
+	case subscriberuleset.FieldBehavior:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetBehavior(v)
+		return nil
+	case subscriberuleset.FieldFormat:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetFormat(v)
+		return nil
+	case subscriberuleset.FieldInterval:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInterval(v)
+		return nil
+	case subscriberuleset.FieldEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetEnabled(v)
+		return nil
+	case subscriberuleset.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case subscriberuleset.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeRuleSet field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *SubscribeRuleSetMutation) AddedFields() []string {
+	var fields []string
+	if m.addinterval != nil {
+		fields = append(fields, subscriberuleset.FieldInterval)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *SubscribeRuleSetMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case subscriberuleset.FieldInterval:
+		return m.AddedInterval()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *SubscribeRuleSetMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case subscriberuleset.FieldInterval:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInterval(v)
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeRuleSet numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *SubscribeRuleSetMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(subscriberuleset.FieldDescription) {
+		fields = append(fields, subscriberuleset.FieldDescription)
+	}
+	if m.FieldCleared(subscriberuleset.FieldRules) {
+		fields = append(fields, subscriberuleset.FieldRules)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *SubscribeRuleSetMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *SubscribeRuleSetMutation) ClearField(name string) error {
+	switch name {
+	case subscriberuleset.FieldDescription:
+		m.ClearDescription()
+		return nil
+	case subscriberuleset.FieldRules:
+		m.ClearRules()
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeRuleSet nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *SubscribeRuleSetMutation) ResetField(name string) error {
+	switch name {
+	case subscriberuleset.FieldName:
+		m.ResetName()
+		return nil
+	case subscriberuleset.FieldDescription:
+		m.ResetDescription()
+		return nil
+	case subscriberuleset.FieldType:
+		m.ResetType()
+		return nil
+	case subscriberuleset.FieldURL:
+		m.ResetURL()
+		return nil
+	case subscriberuleset.FieldRules:
+		m.ResetRules()
+		return nil
+	case subscriberuleset.FieldConfig:
+		m.ResetConfig()
+		return nil
+	case subscriberuleset.FieldBehavior:
+		m.ResetBehavior()
+		return nil
+	case subscriberuleset.FieldFormat:
+		m.ResetFormat()
+		return nil
+	case subscriberuleset.FieldInterval:
+		m.ResetInterval()
+		return nil
+	case subscriberuleset.FieldEnabled:
+		m.ResetEnabled()
+		return nil
+	case subscriberuleset.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case subscriberuleset.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown SubscribeRuleSet field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *SubscribeRuleSetMutation) AddedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *SubscribeRuleSetMutation) AddedIDs(name string) []ent.Value {
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *SubscribeRuleSetMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *SubscribeRuleSetMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *SubscribeRuleSetMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 0)
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *SubscribeRuleSetMutation) EdgeCleared(name string) bool {
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *SubscribeRuleSetMutation) ClearEdge(name string) error {
+	return fmt.Errorf("unknown SubscribeRuleSet unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *SubscribeRuleSetMutation) ResetEdge(name string) error {
+	return fmt.Errorf("unknown SubscribeRuleSet edge %s", name)
 }
 
 // SubscriptionEntitlementMutation represents an operation that mutates the SubscriptionEntitlement nodes in the graph.

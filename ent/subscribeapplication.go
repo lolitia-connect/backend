@@ -3,6 +3,7 @@
 package ent
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -35,6 +36,12 @@ type SubscribeApplication struct {
 	OutputFormat string `json:"output_format,omitempty"`
 	// DefaultParams holds the value of the "default_params" field.
 	DefaultParams string `json:"default_params,omitempty"`
+	// RuleSetIds holds the value of the "rule_set_ids" field.
+	RuleSetIds []int64 `json:"rule_set_ids,omitempty"`
+	// ProxyGroupIds holds the value of the "proxy_group_ids" field.
+	ProxyGroupIds []int64 `json:"proxy_group_ids,omitempty"`
+	// RouteIds holds the value of the "route_ids" field.
+	RouteIds []int64 `json:"route_ids,omitempty"`
 	// DownloadLink holds the value of the "download_link" field.
 	DownloadLink string `json:"download_link,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -49,6 +56,8 @@ func (*SubscribeApplication) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
+		case subscribeapplication.FieldRuleSetIds, subscribeapplication.FieldProxyGroupIds, subscribeapplication.FieldRouteIds:
+			values[i] = new([]byte)
 		case subscribeapplication.FieldIsDefault:
 			values[i] = new(sql.NullBool)
 		case subscribeapplication.FieldID:
@@ -132,6 +141,30 @@ func (_m *SubscribeApplication) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.DefaultParams = value.String
 			}
+		case subscribeapplication.FieldRuleSetIds:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field rule_set_ids", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.RuleSetIds); err != nil {
+					return fmt.Errorf("unmarshal field rule_set_ids: %w", err)
+				}
+			}
+		case subscribeapplication.FieldProxyGroupIds:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field proxy_group_ids", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.ProxyGroupIds); err != nil {
+					return fmt.Errorf("unmarshal field proxy_group_ids: %w", err)
+				}
+			}
+		case subscribeapplication.FieldRouteIds:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field route_ids", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.RouteIds); err != nil {
+					return fmt.Errorf("unmarshal field route_ids: %w", err)
+				}
+			}
 		case subscribeapplication.FieldDownloadLink:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field download_link", values[i])
@@ -212,6 +245,15 @@ func (_m *SubscribeApplication) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("default_params=")
 	builder.WriteString(_m.DefaultParams)
+	builder.WriteString(", ")
+	builder.WriteString("rule_set_ids=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RuleSetIds))
+	builder.WriteString(", ")
+	builder.WriteString("proxy_group_ids=")
+	builder.WriteString(fmt.Sprintf("%v", _m.ProxyGroupIds))
+	builder.WriteString(", ")
+	builder.WriteString("route_ids=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RouteIds))
 	builder.WriteString(", ")
 	builder.WriteString("download_link=")
 	builder.WriteString(_m.DownloadLink)

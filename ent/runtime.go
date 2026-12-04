@@ -26,6 +26,9 @@ import (
 	"github.com/perfect-panel/server/ent/subscribe"
 	"github.com/perfect-panel/server/ent/subscribeapplication"
 	"github.com/perfect-panel/server/ent/subscribegroup"
+	"github.com/perfect-panel/server/ent/subscribeproxygroup"
+	"github.com/perfect-panel/server/ent/subscriberoute"
+	"github.com/perfect-panel/server/ent/subscriberuleset"
 	"github.com/perfect-panel/server/ent/subscriptionentitlement"
 	"github.com/perfect-panel/server/ent/subscriptionentitlementrevision"
 	"github.com/perfect-panel/server/ent/subscriptionperiod"
@@ -942,11 +945,11 @@ func init() {
 	// subscribeapplication.DefaultDefaultParams holds the default value on creation for the default_params field.
 	subscribeapplication.DefaultDefaultParams = subscribeapplicationDescDefaultParams.Default.(string)
 	// subscribeapplicationDescCreatedAt is the schema descriptor for created_at field.
-	subscribeapplicationDescCreatedAt := subscribeapplicationFields[11].Descriptor()
+	subscribeapplicationDescCreatedAt := subscribeapplicationFields[14].Descriptor()
 	// subscribeapplication.DefaultCreatedAt holds the default value on creation for the created_at field.
 	subscribeapplication.DefaultCreatedAt = subscribeapplicationDescCreatedAt.Default.(func() time.Time)
 	// subscribeapplicationDescUpdatedAt is the schema descriptor for updated_at field.
-	subscribeapplicationDescUpdatedAt := subscribeapplicationFields[12].Descriptor()
+	subscribeapplicationDescUpdatedAt := subscribeapplicationFields[15].Descriptor()
 	// subscribeapplication.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	subscribeapplication.DefaultUpdatedAt = subscribeapplicationDescUpdatedAt.Default.(func() time.Time)
 	// subscribeapplication.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
@@ -969,6 +972,120 @@ func init() {
 	subscribegroup.DefaultUpdatedAt = subscribegroupDescUpdatedAt.Default.(func() time.Time)
 	// subscribegroup.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	subscribegroup.UpdateDefaultUpdatedAt = subscribegroupDescUpdatedAt.UpdateDefault.(func() time.Time)
+	subscribeproxygroupFields := schema.SubscribeProxyGroup{}.Fields()
+	_ = subscribeproxygroupFields
+	// subscribeproxygroupDescName is the schema descriptor for name field.
+	subscribeproxygroupDescName := subscribeproxygroupFields[1].Descriptor()
+	// subscribeproxygroup.DefaultName holds the default value on creation for the name field.
+	subscribeproxygroup.DefaultName = subscribeproxygroupDescName.Default.(string)
+	// subscribeproxygroup.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	subscribeproxygroup.NameValidator = subscribeproxygroupDescName.Validators[0].(func(string) error)
+	// subscribeproxygroupDescType is the schema descriptor for type field.
+	subscribeproxygroupDescType := subscribeproxygroupFields[3].Descriptor()
+	// subscribeproxygroup.DefaultType holds the default value on creation for the type field.
+	subscribeproxygroup.DefaultType = subscribeproxygroupDescType.Default.(string)
+	// subscribeproxygroupDescConfig is the schema descriptor for config field.
+	subscribeproxygroupDescConfig := subscribeproxygroupFields[4].Descriptor()
+	// subscribeproxygroup.DefaultConfig holds the default value on creation for the config field.
+	subscribeproxygroup.DefaultConfig = subscribeproxygroupDescConfig.Default.(string)
+	// subscribeproxygroupDescSort is the schema descriptor for sort field.
+	subscribeproxygroupDescSort := subscribeproxygroupFields[7].Descriptor()
+	// subscribeproxygroup.DefaultSort holds the default value on creation for the sort field.
+	subscribeproxygroup.DefaultSort = subscribeproxygroupDescSort.Default.(int)
+	// subscribeproxygroupDescPreference is the schema descriptor for preference field.
+	subscribeproxygroupDescPreference := subscribeproxygroupFields[8].Descriptor()
+	// subscribeproxygroup.DefaultPreference holds the default value on creation for the preference field.
+	subscribeproxygroup.DefaultPreference = subscribeproxygroupDescPreference.Default.(string)
+	// subscribeproxygroupDescBuiltinKey is the schema descriptor for builtin_key field.
+	subscribeproxygroupDescBuiltinKey := subscribeproxygroupFields[9].Descriptor()
+	// subscribeproxygroup.DefaultBuiltinKey holds the default value on creation for the builtin_key field.
+	subscribeproxygroup.DefaultBuiltinKey = subscribeproxygroupDescBuiltinKey.Default.(string)
+	// subscribeproxygroupDescEnabled is the schema descriptor for enabled field.
+	subscribeproxygroupDescEnabled := subscribeproxygroupFields[10].Descriptor()
+	// subscribeproxygroup.DefaultEnabled holds the default value on creation for the enabled field.
+	subscribeproxygroup.DefaultEnabled = subscribeproxygroupDescEnabled.Default.(bool)
+	// subscribeproxygroupDescCreatedAt is the schema descriptor for created_at field.
+	subscribeproxygroupDescCreatedAt := subscribeproxygroupFields[11].Descriptor()
+	// subscribeproxygroup.DefaultCreatedAt holds the default value on creation for the created_at field.
+	subscribeproxygroup.DefaultCreatedAt = subscribeproxygroupDescCreatedAt.Default.(func() time.Time)
+	// subscribeproxygroupDescUpdatedAt is the schema descriptor for updated_at field.
+	subscribeproxygroupDescUpdatedAt := subscribeproxygroupFields[12].Descriptor()
+	// subscribeproxygroup.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	subscribeproxygroup.DefaultUpdatedAt = subscribeproxygroupDescUpdatedAt.Default.(func() time.Time)
+	// subscribeproxygroup.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	subscribeproxygroup.UpdateDefaultUpdatedAt = subscribeproxygroupDescUpdatedAt.UpdateDefault.(func() time.Time)
+	subscriberouteFields := schema.SubscribeRoute{}.Fields()
+	_ = subscriberouteFields
+	// subscriberouteDescName is the schema descriptor for name field.
+	subscriberouteDescName := subscriberouteFields[1].Descriptor()
+	// subscriberoute.DefaultName holds the default value on creation for the name field.
+	subscriberoute.DefaultName = subscriberouteDescName.Default.(string)
+	// subscriberoute.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	subscriberoute.NameValidator = subscriberouteDescName.Validators[0].(func(string) error)
+	// subscriberouteDescType is the schema descriptor for type field.
+	subscriberouteDescType := subscriberouteFields[3].Descriptor()
+	// subscriberoute.DefaultType holds the default value on creation for the type field.
+	subscriberoute.DefaultType = subscriberouteDescType.Default.(string)
+	// subscriberouteDescConfig is the schema descriptor for config field.
+	subscriberouteDescConfig := subscriberouteFields[4].Descriptor()
+	// subscriberoute.DefaultConfig holds the default value on creation for the config field.
+	subscriberoute.DefaultConfig = subscriberouteDescConfig.Default.(string)
+	// subscriberouteDescEnabled is the schema descriptor for enabled field.
+	subscriberouteDescEnabled := subscriberouteFields[5].Descriptor()
+	// subscriberoute.DefaultEnabled holds the default value on creation for the enabled field.
+	subscriberoute.DefaultEnabled = subscriberouteDescEnabled.Default.(bool)
+	// subscriberouteDescCreatedAt is the schema descriptor for created_at field.
+	subscriberouteDescCreatedAt := subscriberouteFields[6].Descriptor()
+	// subscriberoute.DefaultCreatedAt holds the default value on creation for the created_at field.
+	subscriberoute.DefaultCreatedAt = subscriberouteDescCreatedAt.Default.(func() time.Time)
+	// subscriberouteDescUpdatedAt is the schema descriptor for updated_at field.
+	subscriberouteDescUpdatedAt := subscriberouteFields[7].Descriptor()
+	// subscriberoute.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	subscriberoute.DefaultUpdatedAt = subscriberouteDescUpdatedAt.Default.(func() time.Time)
+	// subscriberoute.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	subscriberoute.UpdateDefaultUpdatedAt = subscriberouteDescUpdatedAt.UpdateDefault.(func() time.Time)
+	subscriberulesetFields := schema.SubscribeRuleSet{}.Fields()
+	_ = subscriberulesetFields
+	// subscriberulesetDescName is the schema descriptor for name field.
+	subscriberulesetDescName := subscriberulesetFields[1].Descriptor()
+	// subscriberuleset.DefaultName holds the default value on creation for the name field.
+	subscriberuleset.DefaultName = subscriberulesetDescName.Default.(string)
+	// subscriberuleset.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	subscriberuleset.NameValidator = subscriberulesetDescName.Validators[0].(func(string) error)
+	// subscriberulesetDescType is the schema descriptor for type field.
+	subscriberulesetDescType := subscriberulesetFields[3].Descriptor()
+	// subscriberuleset.DefaultType holds the default value on creation for the type field.
+	subscriberuleset.DefaultType = subscriberulesetDescType.Default.(string)
+	// subscriberulesetDescURL is the schema descriptor for url field.
+	subscriberulesetDescURL := subscriberulesetFields[4].Descriptor()
+	// subscriberuleset.DefaultURL holds the default value on creation for the url field.
+	subscriberuleset.DefaultURL = subscriberulesetDescURL.Default.(string)
+	// subscriberulesetDescBehavior is the schema descriptor for behavior field.
+	subscriberulesetDescBehavior := subscriberulesetFields[7].Descriptor()
+	// subscriberuleset.DefaultBehavior holds the default value on creation for the behavior field.
+	subscriberuleset.DefaultBehavior = subscriberulesetDescBehavior.Default.(string)
+	// subscriberulesetDescFormat is the schema descriptor for format field.
+	subscriberulesetDescFormat := subscriberulesetFields[8].Descriptor()
+	// subscriberuleset.DefaultFormat holds the default value on creation for the format field.
+	subscriberuleset.DefaultFormat = subscriberulesetDescFormat.Default.(string)
+	// subscriberulesetDescInterval is the schema descriptor for interval field.
+	subscriberulesetDescInterval := subscriberulesetFields[9].Descriptor()
+	// subscriberuleset.DefaultInterval holds the default value on creation for the interval field.
+	subscriberuleset.DefaultInterval = subscriberulesetDescInterval.Default.(int)
+	// subscriberulesetDescEnabled is the schema descriptor for enabled field.
+	subscriberulesetDescEnabled := subscriberulesetFields[10].Descriptor()
+	// subscriberuleset.DefaultEnabled holds the default value on creation for the enabled field.
+	subscriberuleset.DefaultEnabled = subscriberulesetDescEnabled.Default.(bool)
+	// subscriberulesetDescCreatedAt is the schema descriptor for created_at field.
+	subscriberulesetDescCreatedAt := subscriberulesetFields[11].Descriptor()
+	// subscriberuleset.DefaultCreatedAt holds the default value on creation for the created_at field.
+	subscriberuleset.DefaultCreatedAt = subscriberulesetDescCreatedAt.Default.(func() time.Time)
+	// subscriberulesetDescUpdatedAt is the schema descriptor for updated_at field.
+	subscriberulesetDescUpdatedAt := subscriberulesetFields[12].Descriptor()
+	// subscriberuleset.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	subscriberuleset.DefaultUpdatedAt = subscriberulesetDescUpdatedAt.Default.(func() time.Time)
+	// subscriberuleset.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	subscriberuleset.UpdateDefaultUpdatedAt = subscriberulesetDescUpdatedAt.UpdateDefault.(func() time.Time)
 	subscriptionentitlementFields := schema.SubscriptionEntitlement{}.Fields()
 	_ = subscriptionentitlementFields
 	// subscriptionentitlementDescSource is the schema descriptor for source field.

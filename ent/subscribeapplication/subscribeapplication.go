@@ -31,6 +31,12 @@ const (
 	FieldOutputFormat = "output_format"
 	// FieldDefaultParams holds the string denoting the default_params field in the database.
 	FieldDefaultParams = "default_params"
+	// FieldRuleSetIds holds the string denoting the rule_set_ids field in the database.
+	FieldRuleSetIds = "rule_set_ids"
+	// FieldProxyGroupIds holds the string denoting the proxy_group_ids field in the database.
+	FieldProxyGroupIds = "proxy_group_ids"
+	// FieldRouteIds holds the string denoting the route_ids field in the database.
+	FieldRouteIds = "route_ids"
 	// FieldDownloadLink holds the string denoting the download_link field in the database.
 	FieldDownloadLink = "download_link"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -53,6 +59,9 @@ var Columns = []string{
 	FieldSubscribeTemplate,
 	FieldOutputFormat,
 	FieldDefaultParams,
+	FieldRuleSetIds,
+	FieldProxyGroupIds,
+	FieldRouteIds,
 	FieldDownloadLink,
 	FieldCreatedAt,
 	FieldUpdatedAt,

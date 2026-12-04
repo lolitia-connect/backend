@@ -40,6 +40,9 @@ func (m *DefaultSubscribeApplicationModel) Insert(ctx context.Context, data *Sub
 		SetSubscribeTemplate(data.SubscribeTemplate).
 		SetOutputFormat(data.OutputFormat).
 		SetDefaultParams(data.DefaultParams).
+		SetRuleSetIds(data.RuleSetIds).
+		SetProxyGroupIds(data.ProxyGroupIds).
+		SetRouteIds(data.RouteIds).
 		SetDownloadLink(data.DownloadLink).
 		Save(ctx)
 	if err != nil {
@@ -71,6 +74,9 @@ func (m *DefaultSubscribeApplicationModel) Update(ctx context.Context, data *Sub
 		SetSubscribeTemplate(data.SubscribeTemplate).
 		SetOutputFormat(data.OutputFormat).
 		SetDefaultParams(data.DefaultParams).
+		SetRuleSetIds(data.RuleSetIds).
+		SetProxyGroupIds(data.ProxyGroupIds).
+		SetRouteIds(data.RouteIds).
 		SetDownloadLink(data.DownloadLink).
 		SetUpdatedAt(time.Now()).
 		Save(ctx)
@@ -112,6 +118,9 @@ func subscribeApplicationFromEnt(data *ent.SubscribeApplication) *SubscribeAppli
 		SubscribeTemplate: data.SubscribeTemplate,
 		OutputFormat:      data.OutputFormat,
 		DefaultParams:     data.DefaultParams,
+		RuleSetIds:        data.RuleSetIds,
+		ProxyGroupIds:     data.ProxyGroupIds,
+		RouteIds:          data.RouteIds,
 		DownloadLink:      data.DownloadLink,
 		CreatedAt:         data.CreatedAt,
 		UpdatedAt:         data.UpdatedAt,

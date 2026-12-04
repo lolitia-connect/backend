@@ -150,10 +150,11 @@ func TestAutoAndFinalPinBothOrdersAndProtectType(t *testing.T) {
 	_, err = logic.UpdateProxyGroup(&update)
 	require.ErrorContains(t, err, "url-test")
 	update.Type = "url-test"
-	update.Config = map[string]any{"hidden": false, "interval": 120, "strategy": "round-robin"}
+	update.Config = map[string]any{"hidden": false, "interval": 120, "strategy": "round-robin", "default": "template outlet"}
 	changed, err := logic.UpdateProxyGroup(&update)
 	require.NoError(t, err)
 	require.Equal(t, false, changed.Config["hidden"])
+	require.Equal(t, "template outlet", changed.Config["default"])
 	require.NotContains(t, changed.Config, "strategy")
 	update.Config = map[string]any{"interval": -1}
 	_, err = logic.UpdateProxyGroup(&update)

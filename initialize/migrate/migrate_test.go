@@ -45,29 +45,16 @@ func TestMySQLSubscriptionResourceMigrations(t *testing.T) {
 	testConfig.DBName = databaseName
 	migration := Migrate(orm.DriverMySQL, testConfig.FormatDSN())
 	defer migration.Close()
-	require.NoError(t, migration.Migrate(2180))
+	require.NoError(t, migration.Migrate(2175))
 
 	database, err := sql.Open("mysql", testConfig.FormatDSN())
 	require.NoError(t, err)
 	defer database.Close()
-	var initialNames [4]string
-	require.NoError(t, database.QueryRowContext(ctx, `SELECT
-		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'auto'),
-		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'direct'),
-		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'proxy'),
-		(SELECT name FROM subscribe_proxy_group WHERE builtin_key = 'final')`).Scan(
-		&initialNames[0], &initialNames[1], &initialNames[2], &initialNames[3]))
-	require.Equal(t, [4]string{"🌏 Auto", "🎯 Direct", "🚀 Proxy", "🐠 Final"}, initialNames)
-	_, err = database.ExecContext(ctx, `UPDATE subscribe_proxy_group SET name = CASE builtin_key
-		WHEN 'auto' THEN 'Auto' WHEN 'direct' THEN 'Direct' WHEN 'proxy' THEN 'Customized Proxy' WHEN 'final' THEN 'Final' END,
-		config = CASE WHEN builtin_key = 'auto' THEN JSON_SET(config, '$.hidden', FALSE) ELSE config END
-		WHERE builtin_key IN ('auto','direct','proxy','final')`)
-	require.NoError(t, err)
 	require.NoError(t, migration.Up())
 	version, dirty, err := migration.Version()
 	require.NoError(t, err)
 	require.False(t, dirty)
-	require.EqualValues(t, 2181, version)
+	require.EqualValues(t, 2176, version)
 	require.ErrorIs(t, migration.Up(), NoChange)
 
 	rows, err := database.QueryContext(ctx, `SELECT builtin_key, name, type, config, enabled, parent_id, sort
@@ -89,7 +76,7 @@ func TestMySQLSubscriptionResourceMigrations(t *testing.T) {
 	require.NoError(t, rows.Err())
 	require.Len(t, outlets, 4)
 	require.Equal(t, []string{"auto", "direct", "proxy", "final"}, []string{outlets[0].key, outlets[1].key, outlets[2].key, outlets[3].key})
-	require.Equal(t, []string{"🌏 Auto", "🎯 Direct", "Customized Proxy", "🐠 Final"}, []string{outlets[0].name, outlets[1].name, outlets[2].name, outlets[3].name})
+	require.Equal(t, []string{"🌏 Auto", "🎯 Direct", "🚀 Proxy", "🐠 Final"}, []string{outlets[0].name, outlets[1].name, outlets[2].name, outlets[3].name})
 	for _, item := range outlets {
 		require.True(t, item.enabled)
 		require.False(t, item.parent.Valid)

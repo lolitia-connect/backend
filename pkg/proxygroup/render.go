@@ -19,14 +19,6 @@ func Clash(name, kind, builtin string, options map[string]any, targets []string)
 	} else if builtin == "auto" {
 		out["hidden"] = true
 	}
-	if kind == "select" {
-		if selected, ok := options["default"].(string); ok {
-			if index := slices.Index(targets, selected); index > 0 {
-				out["proxies"] = slices.Concat([]string{selected}, targets[:index], targets[index+1:])
-			}
-		}
-		return out
-	}
 	if kind == "url-test" || kind == "fallback" || kind == "load-balance" {
 		copyOptions(out, options, "url", "interval", "timeout", "lazy")
 		if kind == "url-test" {

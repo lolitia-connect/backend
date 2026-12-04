@@ -140,8 +140,8 @@ func TestNativeGroupOptionsAndFallback(t *testing.T) {
 	if result.Clash[4]["name"] != result.Final || result.Sing[4]["tag"] != result.Final || result.Final != "Catch all" {
 		t.Fatalf("Final: %#v", result)
 	}
-	if got := result.Clash[4]["proxies"].([]any); !slices.Equal(got, []any{"node", "Proxy", "Direct"}) {
-		t.Fatalf("Clash selector default must be first, got %v", got)
+	if got := result.Clash[4]["proxies"].([]any); !slices.Equal(got, []any{"Proxy", "Direct", "node"}) || result.Clash[4]["default"] != nil {
+		t.Fatalf("Clash selector should use group candidate order: %#v", result.Clash[4])
 	}
 	if result.Sing[4]["default"] != "node" || !slices.Equal(result.Sing[4]["outbounds"].([]any), []any{"Proxy", "Direct", "node"}) {
 		t.Fatalf("sing-box selector default: %v", result.Sing[4])

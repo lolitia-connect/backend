@@ -34,14 +34,10 @@ func CleanOptions(kind string, options map[string]any) error {
 		switch key {
 		case "url", "interval", "timeout", "lazy":
 			active = health
-		case "idle_timeout", "tolerance":
+		case "tolerance":
 			active = kind == "url-test"
 		case "strategy":
 			active = kind == "load-balance"
-		case "default":
-			active = kind == "select"
-		case "interrupt_exist_connections":
-			active = kind == "select" || kind == "url-test"
 		case "hidden":
 		default:
 			continue
@@ -57,7 +53,7 @@ func CleanOptions(kind string, options map[string]any) error {
 			u, err := url.Parse(strings.TrimSpace(s))
 			valid = err == nil && u.Hostname() != "" && (u.Scheme == "http" || u.Scheme == "https")
 			options[key] = strings.TrimSpace(s)
-		case "interval", "timeout", "idle_timeout", "tolerance":
+		case "interval", "timeout", "tolerance":
 			n, ok := value.(float64)
 			valid = ok && n == math.Trunc(n) && n >= 0 && n <= math.MaxInt32 && (key == "tolerance" || n > 0)
 			if key == "tolerance" && n > math.MaxUint16 {
@@ -66,8 +62,6 @@ func CleanOptions(kind string, options map[string]any) error {
 		case "strategy":
 			s, _ := value.(string)
 			valid = slices.Contains([]string{"consistent-hashing", "round-robin", "sticky-sessions"}, s)
-		case "default":
-			_, valid = value.(string)
 		default:
 			_, valid = value.(bool)
 		}

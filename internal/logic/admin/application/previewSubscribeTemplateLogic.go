@@ -9,6 +9,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -38,13 +39,13 @@ func (l *PreviewSubscribeTemplateLogic) PreviewSubscribeTemplate(req *types.Prev
 		Enabled: &enable,
 	})
 	if err != nil {
-		l.Logger.Errorw("findAllServer error", zap.String("err", err.Error()))
+		l.Logger.Debugw("server list query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindAllServer error: %v", err.Error())
 	}
 
 	data, err := l.svcCtx.Store.Client().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("findOne error", zap.String("err", err.Error()))
+		l.Logger.Debugw("client lookup failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneClient error: %v", err.Error())
 	}
 
@@ -52,11 +53,11 @@ func (l *PreviewSubscribeTemplateLogic) PreviewSubscribeTemplate(req *types.Prev
 	// client receives when its subscription URL carries no params of its own.
 	defaultParams, err := data.DefaultParamValues()
 	if err != nil {
-		l.Logger.Errorf("ignoring malformed default params %q: %v", data.DefaultParams, err)
+		l.Logger.Warnw("subscribe application default params invalid", zap.Int64("application_id", data.Id), logging.Err(err))
 	}
 	resources, err := subscribe.ResourcesForApplication(l.ctx, l.svcCtx.Store, data)
 	if err != nil {
-		l.Logger.Errorw("resolve subscription resources error", zap.String("err", err.Error()))
+		l.Logger.Debugw("subscription resources resolve failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Resolve subscription resources error: %v", err.Error())
 	}
 
@@ -77,12 +78,12 @@ func (l *PreviewSubscribeTemplateLogic) PreviewSubscribeTemplate(req *types.Prev
 	// Get client config
 	a, err := sub.Client()
 	if err != nil {
-		l.Logger.Errorw("client error", zap.String("err", err.Error()))
+		l.Logger.Debugw("adapter client creation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrMsg(err.Error()), "Client error: %v", err.Error())
 	}
 	bytes, err := a.Build()
 	if err != nil {
-		l.Logger.Errorw("build error", zap.String("err", err.Error()))
+		l.Logger.Debugw("subscribe template build failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrMsg(err.Error()), "Build error: %v", err.Error())
 	}
 	return &types.PreviewSubscribeTemplateResponse{

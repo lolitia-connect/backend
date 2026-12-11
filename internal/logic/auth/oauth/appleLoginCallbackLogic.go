@@ -7,6 +7,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/oauthstate"
 	"go.uber.org/zap"
 )
@@ -31,7 +32,7 @@ func (l *AppleLoginCallbackLogic) AppleLoginCallback(req *types.AppleLoginCallba
 	state, err := oauthstate.Read(l.ctx, l.svcCtx.Redis, "apple", req.State)
 	if err != nil {
 		if !oauthstate.IsRejected(err) {
-			l.Logger.Errorw("apple state lookup failed", "error", err)
+			l.Logger.Debugw("apple state lookup failed", logging.Err(err))
 		}
 		http.Redirect(w, r, l.svcCtx.Config.Site.Host, http.StatusTemporaryRedirect)
 		return nil

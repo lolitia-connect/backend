@@ -59,7 +59,7 @@ func NewDeviceManager(srv *ServiceContext) *device.DeviceManager {
 		}
 
 		if err := srv.Store.User().InsertDeviceOnlineRecord(ctx, &deviceOnlineRecord); err != nil {
-			zap.S().Errorw("failed to DeviceOnlineRecord", zap.Any("err", err.Error()), zap.Any("device_id", deviceID))
+			zap.S().Errorw("failed to device online record", zap.Any("err", err.Error()), zap.Any("device_id", deviceID))
 		}
 	}
 

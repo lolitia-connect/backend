@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/go-resty/resty/v2"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -47,7 +48,11 @@ func convert(client *resty.Client, from, to, access string, amount float64) (flo
 		return 0, err
 	}
 	if !result.Success {
-		zap.S().Info("exchange Rate Response", resp.String())
+		zap.S().Debugw("exchange rate lookup rejected",
+			zap.String("from", from),
+			zap.String("to", to),
+			zap.String("detail", logging.Clamp(resp.String())),
+		)
 		return 0, errors.New("exchange rate failed")
 	}
 	return result.Result, nil

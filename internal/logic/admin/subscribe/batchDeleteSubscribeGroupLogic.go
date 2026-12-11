@@ -33,7 +33,7 @@ func (l *BatchDeleteSubscribeGroupLogic) BatchDeleteSubscribeGroup(req *types.Ba
 	}
 	err = l.svcCtx.Store.Subscribe().BatchDeleteGroup(l.ctx, ids)
 	if err != nil {
-		l.Logger.Errorw("delete Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("delete database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "batch delete subscribe group failed: %v", err.Error())
 	}
 	return nil

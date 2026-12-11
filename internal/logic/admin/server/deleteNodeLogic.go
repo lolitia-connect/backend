@@ -29,13 +29,13 @@ func (l *DeleteNodeLogic) DeleteNode(req *types.DeleteNodeRequest) error {
 	nodeStore := l.svcCtx.Store.Node()
 	data, err := nodeStore.FindOneNode(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[DeleteNode] Query Database Error")
 	}
 
 	err = nodeStore.DeleteNode(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("delete Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("delete database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "[DeleteNode] Delete Database Error")
 	}
 

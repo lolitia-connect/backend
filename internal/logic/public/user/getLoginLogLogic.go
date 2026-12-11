@@ -32,7 +32,7 @@ func NewGetLoginLogLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetLo
 func (l *GetLoginLogLogic) GetLoginLog(req *types.GetLoginLogRequest) (resp *types.GetLoginLogResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	data, total, err := l.svcCtx.Store.Log().FilterSystemLog(l.ctx, &log.FilterParams{
@@ -42,7 +42,7 @@ func (l *GetLoginLogLogic) GetLoginLog(req *types.GetLoginLogRequest) (resp *typ
 		ObjectID: u.Id,
 	})
 	if err != nil {
-		l.Logger.Errorw("find login log failed", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Debugw("find login log failed", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find login log failed: %v", err.Error())
 	}
 	list := make([]types.UserLoginLog, 0)

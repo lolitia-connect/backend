@@ -148,9 +148,10 @@ func (l *ResetTrafficLogic) handleFailure(ctx context.Context, logger *zap.Sugar
 	retryable := l.isRetryableError(cause)
 	if retryable && retryCount < maxRetryAttempts {
 		l.setRetryCount(ctx, retryCount+1)
-		task := asynq.NewTask(types.SchedulerResetTraffic, nil)
+		// The handler owns its retry budget, so the queue must not retry too.
+		task := asynq.NewTask(types.SchedulerResetTraffic, nil, asynq.MaxRetry(0))
 		if _, retryErr := l.svc.Queue.Enqueue(task, asynq.ProcessIn(retryDelay)); retryErr != nil {
-			logger.Errorw("traffic reset retry enqueue failed",
+			logger.Debugw("traffic reset retry enqueue failed",
 				zap.Int("retry_count", retryCount+1),
 				logging.Err(cause),
 				logging.Err(retryErr),
@@ -167,7 +168,7 @@ func (l *ResetTrafficLogic) handleFailure(ctx context.Context, logger *zap.Sugar
 	}
 	// The internal retry budget is exhausted, or a retry cannot succeed.
 	l.clearRetryCount(ctx)
-	logger.Errorw("reset traffic task failed",
+	logger.Debugw("reset traffic task failed",
 		zap.Int("retry_count", retryCount),
 		zap.Int("max_retry", maxRetryAttempts),
 		zap.Bool("retryable", retryable),

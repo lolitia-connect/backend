@@ -37,7 +37,7 @@ func (l *FilterCommissionLogLogic) FilterCommissionLog(req *types.FilterCommissi
 		ObjectID:  req.UserId,
 	})
 	if err != nil {
-		l.Logger.Errorw("query User Commission Log failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query user commission log failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Commission Log failed")
 	}
 	var list []types.CommissionLog

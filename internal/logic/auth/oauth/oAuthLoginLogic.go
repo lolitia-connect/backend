@@ -74,7 +74,7 @@ func (l *OAuthLoginLogic) google(req *types.OAthLoginRequest) (string, error) {
 	var cfg auth.GoogleAuthConfig
 	err = json.Unmarshal([]byte(authMethod.Config), &cfg)
 	if err != nil {
-		l.Logger.Errorw("error unmarshal google config: %v", zap.Any("config", authMethod.Config), zap.Any("err", err.Error()))
+		l.Logger.Debugw("oauth config invalid", zap.String("provider", "google"), logging.Err(err))
 		return "", err
 	}
 	client := google.New(&google.Config{
@@ -98,7 +98,7 @@ func (l *OAuthLoginLogic) facebook() (string, error) {
 	}
 	var cfg auth.FacebookAuthConfig
 	if err = json.Unmarshal([]byte(authMethod.Config), &cfg); err != nil {
-		l.Logger.Errorw("error unmarshal facebook config", zap.Any("config", authMethod.Config), zap.Any("err", err.Error()))
+		l.Logger.Debugw("oauth config invalid", zap.String("provider", "facebook"), logging.Err(err))
 		return "", err
 	}
 	client := facebook.New(&facebook.Config{
@@ -120,14 +120,14 @@ func (l *OAuthLoginLogic) apple(req *types.OAthLoginRequest) (string, error) {
 	var cfg auth.AppleAuthConfig
 	err = json.Unmarshal([]byte(authMethod.Config), &cfg)
 	if err != nil {
-		l.Logger.Errorw("error unmarshal apple config: %v", zap.Any("config", authMethod.Config), zap.Any("err", err.Error()))
+		l.Logger.Debugw("oauth config invalid", zap.String("provider", "apple"), logging.Err(err))
 		return "", err
 	}
 	uri := "https://appleid.apple.com/auth/authorize?client_id=%s&redirect_uri=%s&response_type=code&state=%s&scope=name email&response_mode=form_post"
 	// generate the state code
 	code, err := oauthstate.Issue(l.ctx, l.svcCtx.Redis, "apple", "login", 0, req.Redirect)
 	if err != nil {
-		l.Logger.Errorw("error save state code to redis: %v", zap.Any("code", code), zap.Any("err", err.Error()))
+		l.Logger.Debugw("oauth state issue failed", zap.String("provider", "apple"), logging.Err(err))
 		return "", err
 	}
 	return fmt.Sprintf(uri, url.QueryEscape(cfg.ClientId), url.QueryEscape(cfg.CallbackURL()), code), nil
@@ -139,7 +139,7 @@ func (l *OAuthLoginLogic) github() (string, error) {
 	}
 	var cfg auth.GithubAuthConfig
 	if err = json.Unmarshal([]byte(authMethod.Config), &cfg); err != nil {
-		l.Logger.Errorw("error unmarshal github config", zap.Any("config", authMethod.Config), zap.Any("err", err.Error()))
+		l.Logger.Debugw("oauth config invalid", zap.String("provider", "github"), logging.Err(err))
 		return "", err
 	}
 	client := github.New(&github.Config{
@@ -161,13 +161,13 @@ func (l *OAuthLoginLogic) telegram(req *types.OAthLoginRequest) (string, error) 
 	var cfg auth.TelegramAuthConfig
 	err = json.Unmarshal([]byte(authMethod.Config), &cfg)
 	if err != nil {
-		l.Logger.Errorw("error unmarshal apple config: %v", zap.Any("config", authMethod.Config), zap.Any("err", err.Error()))
+		l.Logger.Debugw("oauth config invalid", zap.String("provider", "telegram"), logging.Err(err))
 		return "", err
 	}
 	// generate the state code
 	code, err := oauthstate.Issue(l.ctx, l.svcCtx.Redis, "telegram", "login", 0, req.Redirect)
 	if err != nil {
-		l.Logger.Errorw("error save state code to redis", zap.Any("code", code), zap.Any("err", err.Error()))
+		l.Logger.Debugw("oauth state issue failed", zap.String("provider", "telegram"), logging.Err(err))
 		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "error save state code to redis")
 	}
 	return telegram.BuildTelegramOAuthURL(cfg.BotToken, code, req.Redirect)

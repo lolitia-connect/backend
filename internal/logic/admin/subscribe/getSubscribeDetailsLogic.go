@@ -32,7 +32,7 @@ func NewGetSubscribeDetailsLogic(ctx context.Context, svcCtx *svc.ServiceContext
 func (l *GetSubscribeDetailsLogic) GetSubscribeDetails(req *types.GetSubscribeDetailsRequest) (resp *types.Subscribe, err error) {
 	sub, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("get subscribe details failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get subscribe details failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get subscribe details failed: %v", err.Error())
 	}
 	resp = &types.Subscribe{}

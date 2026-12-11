@@ -7,6 +7,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/task"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"go.uber.org/zap"
 )
@@ -42,7 +43,7 @@ func (l *GetBatchSendEmailTaskListLogic) GetBatchSendEmailTaskList(req *types.Ge
 		Scope:  req.Scope,
 	})
 	if err != nil {
-		l.Logger.Errorf("failed to get email tasks: %v", err)
+		l.Logger.Debugw("email campaign list query failed", logging.Err(err))
 		return nil, xerr.NewErrCode(xerr.DatabaseQueryError)
 	}
 

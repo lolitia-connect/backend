@@ -59,7 +59,7 @@ func (l *EPayNotifyLogic) EPayNotify(req *types.EPayNotifyRequest) error {
 		}
 		config.Pid, config.Url, config.Key, config.Type = crypto.AccountID, crypto.Endpoint, crypto.SecretKey, crypto.Type
 	} else if err := json.Unmarshal([]byte(data.Config), &config); err != nil {
-		l.Logger.Errorw("unmarshal config failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("unmarshal config failed", zap.Any("err", err.Error()))
 		return err
 	}
 

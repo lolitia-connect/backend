@@ -7,6 +7,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/ip"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -46,12 +47,12 @@ func (l *CreateServerLogic) CreateServer(req *types.CreateServerRequest) error {
 		tool.DeepCopy(&protocol, item)
 
 		if err := applyGeneratedProtocolKeys(&protocol); err != nil {
-			l.Logger.Errorw("generate Protocol Key Error", zap.String("err", err.Error()))
+			l.Logger.Debugw("protocol key generation failed", logging.Err(err))
 			return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "generate protocol key error: %v", err)
 		}
 		normalized, err := node.NormalizeProtocolForStorage(protocol)
 		if err != nil {
-			l.Logger.Errorw("normalize Protocol Error", zap.String("err", err.Error()))
+			l.Logger.Debugw("protocol normalize failed", logging.Err(err))
 			return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "protocol config is invalid"), "normalize protocol error: %v", err)
 		}
 		protocols = append(protocols, normalized)
@@ -59,14 +60,14 @@ func (l *CreateServerLogic) CreateServer(req *types.CreateServerRequest) error {
 
 	err := data.MarshalProtocols(protocols)
 	if err != nil {
-		l.Logger.Errorw("marshal Protocols Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("protocols marshal failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "protocols marshal error"), "protocols marshal error: %v", err)
 	}
 	if data.City == "" && data.Country == "" {
 		// query server ip location
 		result, err := ip.GetRegionByIp(req.Address)
 		if err != nil {
-			l.Logger.Warnw("getRegionByIp failed, preserving submitted location", zap.Error(err))
+			l.Logger.Warnw("get region by ip failed, preserving submitted location", zap.Error(err))
 		} else {
 			data.City = result.City
 			data.Country = result.Country
@@ -78,7 +79,7 @@ func (l *CreateServerLogic) CreateServer(req *types.CreateServerRequest) error {
 	}
 	err = l.svcCtx.Store.Node().InsertServer(l.ctx, &data)
 	if err != nil {
-		l.Logger.Errorw("insert Server error", zap.String("err", err.Error()))
+		l.Logger.Debugw("server insert failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "insert server error: %v", err)
 	}
 	return nil

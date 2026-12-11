@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/perfect-panel/server/pkg/errorx"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
 	xrate "golang.org/x/time/rate"
@@ -99,7 +100,7 @@ func (lim *TokenLimiter) reserveN(ctx context.Context, now time.Time, n int) boo
 		return false
 	}
 	if errorx.In(err, context.DeadlineExceeded, context.Canceled) {
-		zap.S().Errorw("fail to use rate limiter", zap.Any("err", err.Error()))
+		zap.S().Debugw("rate limiter request canceled", logging.Err(err))
 		return false
 	}
 	if err != nil {
@@ -110,7 +111,7 @@ func (lim *TokenLimiter) reserveN(ctx context.Context, now time.Time, n int) boo
 
 	code, ok := resp.(int64)
 	if !ok {
-		zap.S().Errorw("fail to eval redis script, use in-process limiter for rescue", zap.Any("response", resp))
+		zap.S().Warnw("redis rate limiter response invalid, using in-process limiter", zap.Any("response", resp))
 		lim.startMonitor()
 		return lim.rescueLimiter.AllowN(now, n)
 	}

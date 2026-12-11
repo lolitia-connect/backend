@@ -6,6 +6,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -34,7 +35,7 @@ func (l *GetUserSubscribeResetTrafficLogsLogic) GetUserSubscribeResetTrafficLogs
 		ObjectID: req.UserSubscribeId,
 	})
 	if err != nil {
-		l.Logger.Errorf("failed to filter system log: %v", err)
+		l.Logger.Debugw("system log filter failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FilterSystemLog failed, err: %v", err)
 	}
 
@@ -43,7 +44,7 @@ func (l *GetUserSubscribeResetTrafficLogsLogic) GetUserSubscribeResetTrafficLogs
 	for _, item := range data {
 		var content log.ResetSubscribe
 		if err = content.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorf("failed to unmarshal log: %v", err)
+			l.Logger.Debugw("system log unmarshal failed", logging.Err(err))
 			continue
 		}
 		list = append(list, types.ResetSubscribeTrafficLog{

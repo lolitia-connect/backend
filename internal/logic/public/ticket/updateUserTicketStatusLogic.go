@@ -32,7 +32,7 @@ func NewUpdateUserTicketStatusLogic(ctx context.Context, svcCtx *svc.ServiceCont
 func (l *UpdateUserTicketStatusLogic) UpdateUserTicketStatus(req *types.UpdateUserTicketStatusRequest) error {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok || u == nil {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if req.Status == nil || *req.Status != ticket.Closed || req.Id <= 0 {
@@ -40,7 +40,7 @@ func (l *UpdateUserTicketStatusLogic) UpdateUserTicketStatus(req *types.UpdateUs
 	}
 	err := l.svcCtx.Store.Ticket().UpdateTicketStatus(l.ctx, req.Id, u.Id, *req.Status)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update ticket error: %v", err.Error())
 	}
 	return nil

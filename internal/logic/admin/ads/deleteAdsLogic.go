@@ -27,7 +27,7 @@ func NewDeleteAdsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *DeleteA
 
 func (l *DeleteAdsLogic) DeleteAds(req *types.DeleteAdsRequest) error {
 	if err := l.svcCtx.Store.Ads().Delete(l.ctx, req.Id); err != nil {
-		l.Logger.Errorw("delete ads error", zap.Any("err", err.Error()), zap.Any("id", req.Id))
+		l.Logger.Debugw("delete ads error", zap.Any("err", err.Error()), zap.Any("id", req.Id))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete ads error: %v", err.Error())
 	}
 	return nil

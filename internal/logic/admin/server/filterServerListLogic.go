@@ -38,7 +38,7 @@ func (l *FilterServerListLogic) FilterServerList(req *types.FilterServerListRequ
 		Search: req.Search,
 	})
 	if err != nil {
-		l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[FilterServerList] Query Database Error")
 	}
 
@@ -52,7 +52,7 @@ func (l *FilterServerListLogic) FilterServerList(req *types.FilterServerListRequ
 		var protocols []types.Protocol
 		dst, err := datum.UnmarshalProtocols()
 		if err != nil {
-			l.Logger.Errorw("unmarshalProtocols Error", zap.String("err", err.Error()))
+			l.Logger.Errorw("unmarshal protocols error", zap.String("err", err.Error()))
 			continue
 		}
 		tool.DeepCopy(&protocols, dst)
@@ -61,7 +61,7 @@ func (l *FilterServerListLogic) FilterServerList(req *types.FilterServerListRequ
 		nodeStatus, err := nodeStore.StatusCache(l.ctx, datum.Id)
 		if err != nil {
 			if !errors.Is(err, redis.Nil) {
-				l.Logger.Errorw("getNodeStatus Error", zap.Any("err", err.Error()), zap.Any("node_id", datum.Id))
+				l.Logger.Debugw("get node status error", zap.Any("err", err.Error()), zap.Any("node_id", datum.Id))
 			}
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetNodeStatus Error")
 		}
@@ -91,7 +91,7 @@ func (l *FilterServerListLogic) handlerServerStatus(id int64, protocols []types.
 		data, err := nodeStore.OnlineUserSubscribe(l.ctx, id, protocol.Type+":"+protocol.Id)
 		if err != nil {
 			if !errors.Is(err, redis.Nil) {
-				l.Logger.Errorw("onlineUserSubscribe Error", zap.Any("err", err.Error()), zap.Any("node_id", id), zap.Any("protocol", protocol.Id))
+				l.Logger.Errorw("online user subscribe error", zap.Any("err", err.Error()), zap.Any("node_id", id), zap.Any("protocol", protocol.Id))
 			}
 			continue
 		}
@@ -125,7 +125,7 @@ func (l *FilterServerListLogic) handlerServerStatus(id int64, protocols []types.
 			info, err := userStore.FindOneUserSubscribe(l.ctx, item.SubscribeId)
 			if err != nil {
 				if !ent.IsNotFound(err) {
-					l.Logger.Errorw("findOneSubscribe Error", zap.Any("err", err.Error()), zap.Any("subscribe_id", item.SubscribeId))
+					l.Logger.Errorw("find one subscribe error", zap.Any("err", err.Error()), zap.Any("subscribe_id", item.SubscribeId))
 				}
 				continue
 			}

@@ -31,7 +31,7 @@ func (l *GetCouponListLogic) GetCouponList(req *types.GetCouponListRequest) (res
 	// get coupon list from db
 	total, list, err := l.svcCtx.Store.Coupon().QueryCouponListByPage(l.ctx, int(req.Page), int(req.Size), req.Subscribe, req.Search)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get coupon list error: %v", err.Error())
 	}
 	resp.Total = total

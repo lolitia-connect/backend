@@ -37,7 +37,7 @@ func (l *UpdateCouponLogic) UpdateCoupon(req *types.UpdateCouponRequest) error {
 	couponInfo.Subscribe = strings.Join(req.Subscribe, ",")
 	err := l.svcCtx.Store.Coupon().Update(l.ctx, couponInfo)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update coupon error: %v", err.Error())
 	}
 	return nil

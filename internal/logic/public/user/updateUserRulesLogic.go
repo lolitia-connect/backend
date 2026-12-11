@@ -8,6 +8,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -31,7 +32,7 @@ func NewUpdateUserRulesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *U
 func (l *UpdateUserRulesLogic) UpdateUserRules(req *types.UpdateUserRulesRequest) error {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if req.Rules == nil {
@@ -39,12 +40,12 @@ func (l *UpdateUserRulesLogic) UpdateUserRules(req *types.UpdateUserRulesRequest
 	}
 	bytes, err := json.Marshal(req.Rules)
 	if err != nil {
-		l.Logger.Errorf("updateUserRulesLogic json marshal rules error: %v", err)
+		l.Logger.Debugw("user rules marshal failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "json marshal rules failed: %v", err.Error())
 	}
 	u.Rules = string(bytes)
 	if err := l.svcCtx.Store.User().Update(l.ctx, u); err != nil {
-		l.Logger.Errorf("updateUserRulesLogic UpdateUserRules error: %v", err)
+		l.Logger.Debugw("user rules update failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update user rules failed: %v", err.Error())
 	}
 	return nil

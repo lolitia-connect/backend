@@ -32,7 +32,7 @@ func (l *UpdateNodeLogic) UpdateNode(req *types.UpdateNodeRequest) error {
 	nodeStore := l.svcCtx.Store.Node()
 	data, err := nodeStore.FindOneNode(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "[UpdateNode] Query Database Error")
 	}
 	oldServerId := data.ServerId
@@ -56,7 +56,7 @@ func (l *UpdateNodeLogic) UpdateNode(req *types.UpdateNodeRequest) error {
 		if errors.As(err, &domainErr) {
 			return err
 		}
-		l.Logger.Errorw("update Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("update database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "[UpdateNode] Update Database Error")
 	}
 	if err := nodeStore.ClearServerCache(l.ctx, data.ServerId); err != nil {

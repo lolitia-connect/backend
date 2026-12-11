@@ -12,7 +12,6 @@ import (
 	"github.com/perfect-panel/server/queue/types"
 )
 
-
 type Service struct {
 	svc     *svc.ServiceContext
 	server  *asynq.Scheduler
@@ -43,7 +42,8 @@ func (m *Service) Run() error {
 	}
 	logger := logging.NamedLogger(logging.ModuleScheduler)
 	logger.Info("scheduler service starting")
-	if _, err := m.server.Register("@every 30s", asynq.NewTask(types.SchedulerFlushTraffic, nil), asynq.MaxRetry(3)); err != nil {
+	// The next tick re-runs this flush, so a failed run must not also retry.
+	if _, err := m.server.Register("@every 30s", asynq.NewTask(types.SchedulerFlushTraffic, nil), asynq.MaxRetry(0)); err != nil {
 		m.mu.Unlock()
 		return err
 	}
@@ -55,10 +55,12 @@ func (m *Service) Run() error {
 		opts  []asynq.Option
 		label string
 	}{
-		// every 60 seconds
-		{"@every 60s", asynq.NewTask(types.SchedulerCheckSubscription, nil), nil, types.SchedulerCheckSubscription},
-		// every day at 00:30
-		{"30 0 * * *", asynq.NewTask(types.SchedulerResetTraffic, nil), nil, types.SchedulerResetTraffic},
+		// every 60 seconds; the next tick is the retry, so a failed run must not
+		// also retry and accumulate a "retry exhausted" record.
+		{"@every 60s", asynq.NewTask(types.SchedulerCheckSubscription, nil), []asynq.Option{asynq.MaxRetry(0)}, types.SchedulerCheckSubscription},
+		// every day at 00:30; the handler owns its retry budget (delayed
+		// re-enqueue), so only lock/Redis failures reach the queue retry.
+		{"30 0 * * *", asynq.NewTask(types.SchedulerResetTraffic, nil), []asynq.Option{asynq.MaxRetry(3)}, types.SchedulerResetTraffic},
 		// every day at 00:00
 		{"0 0 * * *", asynq.NewTask(types.SchedulerTrafficStat, nil), []asynq.Option{asynq.MaxRetry(3)}, types.SchedulerTrafficStat},
 		// every day at 01:00

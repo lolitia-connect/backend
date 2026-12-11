@@ -27,7 +27,7 @@ func NewDeletePaymentMethodLogic(ctx context.Context, svcCtx *svc.ServiceContext
 
 func (l *DeletePaymentMethodLogic) DeletePaymentMethod(req *types.DeletePaymentMethodRequest) error {
 	if err := l.svcCtx.Store.Payment().Delete(l.ctx, req.Id); err != nil {
-		l.Logger.Errorw("delete payment method error", zap.Any("id", req.Id), zap.Any("err", err.Error()))
+		l.Logger.Debugw("delete payment method error", zap.Any("id", req.Id), zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete payment method error: %s", err.Error())
 	}
 	return nil

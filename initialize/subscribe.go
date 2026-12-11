@@ -14,7 +14,7 @@ func Subscribe(svc *svc.ServiceContext) {
 	zap.S().Debug("subscribe config initialization")
 	configs, err := svc.Store.System().GetSubscribeConfig(context.Background())
 	if err != nil {
-		zap.S().Errorw("get Subscribe Config Error", zap.Any("err", err.Error()))
+		zap.S().Errorw("get subscribe config error", zap.Any("err", err.Error()))
 		return
 	}
 

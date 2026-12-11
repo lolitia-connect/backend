@@ -39,7 +39,7 @@ func (l *BatchDeleteUserLogic) BatchDeleteUser(req *types.BatchDeleteUserRequest
 	}
 
 	if err := l.svcCtx.Store.User().BatchDeleteUser(l.ctx, ids); err != nil {
-		l.Logger.Errorw("batchDeleteUser failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("batch delete user failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "BatchDeleteUser failed: %v", err.Error())
 	}
 	return nil

@@ -22,7 +22,7 @@ func Verify(svc *svc.ServiceContext) {
 	zap.S().Debug("verify config initialization")
 	configs, err := svc.Store.System().GetVerifyConfig(context.Background())
 	if err != nil {
-		zap.S().Errorw("get Verify Config Error", zap.Any("err", err.Error()))
+		zap.S().Errorw("get verify config error", zap.Any("err", err.Error()))
 		return
 	}
 	var verify verifyConfig
@@ -40,7 +40,7 @@ func Verify(svc *svc.ServiceContext) {
 	var verifyCodeConfig config.VerifyCode
 	cfg, err := svc.Store.System().GetVerifyCodeConfig(context.Background())
 	if err != nil {
-		zap.S().Errorw("get Verify Code Config Error", zap.String("err", err.Error()))
+		zap.S().Errorw("get verify code config error", zap.String("err", err.Error()))
 		return
 	}
 	tool.SystemConfigSliceReflectToStruct(cfg, &verifyCodeConfig)

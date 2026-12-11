@@ -31,7 +31,7 @@ func NewUpdateVerifyCodeConfigLogic(ctx context.Context, svcCtx *svc.ServiceCont
 func (l *UpdateVerifyCodeConfigLogic) UpdateVerifyCodeConfig(req *types.VerifyCodeConfig) error {
 	err := updateConfigFields(l.ctx, l.svcCtx, "verify_code", convertedConfigFields(*req), config.VerifyCodeConfigKey)
 	if err != nil {
-		l.Logger.Errorw("update verify code config error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("update verify code config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update register config error: %v", err.Error())
 	}
 	return nil

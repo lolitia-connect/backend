@@ -37,7 +37,7 @@ func (l *AlipayPlusNotifyLogic) AlipayPlusNotify(r *http.Request) error {
 
 	var config payment.AlipayPlusConfig
 	if err := json.Unmarshal([]byte(data.Config), &config); err != nil {
-		l.Logger.Errorw("unmarshal config failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("unmarshal config failed", zap.Any("err", err.Error()))
 		return err
 	}
 
@@ -53,7 +53,7 @@ func (l *AlipayPlusNotifyLogic) AlipayPlusNotify(r *http.Request) error {
 
 	notify, err := client.DecodeNotification(r)
 	if err != nil {
-		l.Logger.Errorw("decode notification failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("decode notification failed", zap.Any("err", err.Error()))
 		return err
 	}
 
@@ -69,13 +69,13 @@ func (l *AlipayPlusNotifyLogic) AlipayPlusNotify(r *http.Request) error {
 
 	_, err = l.svcCtx.Store.Order().FindOneByOrderNo(l.ctx, notify.OrderNo)
 	if err != nil {
-		l.Logger.Errorw("find order failed", zap.Any("err", err.Error()), zap.Any("order_no", notify.OrderNo))
+		l.Logger.Debugw("find order failed", zap.Any("err", err.Error()), zap.Any("order_no", notify.OrderNo))
 		return errors.Wrapf(xerr.NewErrCode(xerr.OrderNotExist), "order not exist: %v", notify.OrderNo)
 	}
 	activate, err := settlePayment(l.ctx, l.svcCtx.Store, data, notify.OrderNo, notify.OrderNo, notify.Amount, configCurrency(data.CurrencyUnit, l.svcCtx.Config.Currency.Unit))
 	if err != nil {
 		if !IsRejectedNotification(err) {
-			l.Logger.Errorw("order settlement failed", "error", err)
+			l.Logger.Debugw("order settlement failed", "error", err)
 		}
 		return err
 	}

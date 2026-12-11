@@ -27,7 +27,7 @@ func NewGetLogSettingLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Get
 func (l *GetLogSettingLogic) GetLogSetting() (resp *types.LogSetting, err error) {
 	configs, err := l.svcCtx.Store.System().GetLogConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database query error", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	resp = &types.LogSetting{SentryEnabled: new(bool)}

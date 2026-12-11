@@ -29,7 +29,7 @@ func NewGetDocumentDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 func (l *GetDocumentDetailLogic) GetDocumentDetail(req *types.GetDocumentDetailRequest) (resp *types.Document, err error) {
 	data, err := l.svcCtx.Store.Document().QueryDocumentDetail(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryDocumentDetail error: %v", err.Error())
 	}
 	resp = &types.Document{

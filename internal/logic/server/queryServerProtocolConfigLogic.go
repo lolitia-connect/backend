@@ -30,7 +30,7 @@ func (l *QueryServerProtocolConfigLogic) QueryServerProtocolConfig(req *types.Qu
 	// find server
 	data, err := l.svcCtx.Store.Node().FindOneServer(l.ctx, req.ServerID)
 	if err != nil {
-		l.Logger.Errorw("findOneServer Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("find one server error", zap.String("err", err.Error()))
 		return nil, err
 	}
 
@@ -38,7 +38,7 @@ func (l *QueryServerProtocolConfigLogic) QueryServerProtocolConfig(req *types.Qu
 	var protocols []types.Protocol
 	dst, err := data.UnmarshalProtocols()
 	if err != nil {
-		l.Logger.Errorw("unmarshalProtocols Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("unmarshal protocols error", zap.String("err", err.Error()))
 		return nil, err
 	}
 	dst = node.SanitizeProtocolsForNodeDistribution(dst)
@@ -48,12 +48,12 @@ func (l *QueryServerProtocolConfigLogic) QueryServerProtocolConfig(req *types.Qu
 	nodeValues := nodeconfig.GlobalValues(l.svcCtx.Config.Node)
 	override, err := l.svcCtx.Store.Node().FindServerConfigOverride(l.ctx, req.ServerID)
 	if err != nil {
-		l.Logger.Errorw("findServerConfigOverride Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("find server config override error", zap.String("err", err.Error()))
 		return nil, err
 	}
 	if override != nil {
 		if err = nodeconfig.ApplyOverride(&nodeValues, override); err != nil {
-			l.Logger.Errorw("applyOverride Error", zap.String("err", err.Error()))
+			l.Logger.Debugw("apply override error", zap.String("err", err.Error()))
 			return nil, err
 		}
 	}

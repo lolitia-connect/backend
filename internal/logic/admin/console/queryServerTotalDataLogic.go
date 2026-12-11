@@ -111,15 +111,15 @@ func (l *QueryServerTotalDataLogic) QueryServerTotalData() (resp *types.ServerTo
 	wg.Wait()
 
 	if userErr != nil {
-		zap.S().Errorw("query user traffic failed", zap.String("err", userErr.Error()))
+		zap.S().Debugw("query user traffic failed", zap.String("err", userErr.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query user traffic failed: %v", userErr.Error())
 	}
 	if serverErr != nil {
-		zap.S().Errorw("query server traffic failed", zap.String("err", serverErr.Error()))
+		zap.S().Debugw("query server traffic failed", zap.String("err", serverErr.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query server traffic failed: %v", serverErr.Error())
 	}
 	if trafficErr != nil {
-		zap.S().Errorw("sum today traffic failed", zap.String("err", trafficErr.Error()))
+		zap.S().Debugw("sum today traffic failed", zap.String("err", trafficErr.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Sum today traffic failed: %v", trafficErr.Error())
 	}
 	// Yesterday's rankings are supplementary; log failures but still return
@@ -197,14 +197,14 @@ func (l *QueryServerTotalDataLogic) QueryServerTotalData() (resp *types.ServerTo
 	// Query online user count
 	onlineUsers, err := l.svcCtx.Store.Node().OnlineUserSubscribeGlobal(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("onlineUserSubscribeGlobal error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("online user subscribe global error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "OnlineUserSubscribeGlobal error: %v", err)
 	}
 
 	// Query online/offline server count
 	onlineServers, offlineServers, err := nodeStore.CountServersByReportStatus(l.ctx, now.Add(-5*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("count online servers error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("count online servers error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Count online servers error: %v", err)
 	}
 
@@ -225,7 +225,7 @@ func (l *QueryServerTotalDataLogic) QueryServerTotalData() (resp *types.ServerTo
 
 		dailyLogs, err := logStore.FindByDatesType(l.ctx, dates, log.TypeTrafficStat.Uint8())
 		if err != nil {
-			l.Logger.Errorw("batch query daily traffic stats error", zap.Any("err", err.Error()))
+			l.Logger.Debugw("batch query daily traffic stats error", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Batch query daily traffic stats error: %v", err)
 		}
 

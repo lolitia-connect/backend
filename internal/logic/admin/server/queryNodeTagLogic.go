@@ -31,7 +31,7 @@ func (l *QueryNodeTagLogic) QueryNodeTag() (resp *types.QueryNodeTagResponse, er
 
 	nodeTags, err := l.svcCtx.Store.Node().QueryNodeTags(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[QueryNodeTag] Query Database Error")
 	}
 	var tags []string

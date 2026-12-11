@@ -14,7 +14,7 @@ func Register(ctx *svc.ServiceContext) {
 	zap.S().Debug("register config initialization")
 	configs, err := ctx.Store.System().GetRegisterConfig(context.Background())
 	if err != nil {
-		zap.S().Errorw("get Register Config Error", zap.String("err", err.Error()))
+		zap.S().Errorw("get register config error", zap.String("err", err.Error()))
 		return
 	}
 	var registerConfig config.RegisterConfig

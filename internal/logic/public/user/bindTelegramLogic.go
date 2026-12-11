@@ -10,6 +10,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/random"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -38,11 +39,11 @@ func NewBindTelegramLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Bind
 func (l *BindTelegramLogic) BindTelegram() (resp *types.BindTelegramResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok || u == nil {
-		l.Logger.Errorw("bind telegram failed: user missing from context")
+		l.Logger.Debugw("telegram bind rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if l.svcCtx.Config.Telegram.BotName == "" {
-		l.Logger.Errorw("bind telegram failed: telegram bot is not initialized")
+		l.Logger.Debugw("telegram bind rejected", zap.String("reason", "telegram bot is not configured"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "telegram bot is not configured")
 	}
 
@@ -54,10 +55,7 @@ func (l *BindTelegramLogic) BindTelegram() (resp *types.BindTelegramResponse, er
 	expiredAt := time.Now().Add(telegramBindTokenTTL)
 	key := fmt.Sprintf("%s:%s", config.TelegramBindKey, token)
 	if err := l.svcCtx.Redis.Set(l.ctx, key, u.Id, telegramBindTokenTTL).Err(); err != nil {
-		l.Logger.Errorw("bind telegram failed: cannot store bind token",
-			zap.Any("user_id", u.Id),
-			zap.Any("err", err.Error()),
-		)
+		l.Logger.Debugw("telegram bind token store failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "store telegram bind token failed: %v", err)
 	}
 

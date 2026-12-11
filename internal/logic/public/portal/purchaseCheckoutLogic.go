@@ -80,7 +80,7 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 		if ent.IsNotFound(err) {
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.OrderNotExist), "order not exist: %v", req.OrderNo)
 		}
-		l.Logger.Errorw("checkout order lookup failed",
+		l.Logger.Debugw("checkout order lookup failed",
 			zap.String("order_no", req.OrderNo),
 			logging.Err(err),
 		)
@@ -110,7 +110,7 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 	// Retrieve payment method configuration
 	paymentConfig, err := l.svcCtx.Store.Payment().FindOne(l.ctx, orderInfo.PaymentId)
 	if err != nil {
-		l.Logger.Errorw("checkout payment method lookup failed",
+		l.Logger.Debugw("checkout payment method lookup failed",
 			zap.String("order_no", req.OrderNo),
 			zap.String("payment_method", orderInfo.Method),
 			logging.Err(err),
@@ -198,7 +198,7 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 		// Retrieve user information for balance validation
 		userInfo, err := l.svcCtx.Store.User().FindOne(l.ctx, orderInfo.UserId)
 		if err != nil {
-			l.Logger.Errorw("checkout user lookup failed",
+			l.Logger.Debugw("checkout user lookup failed",
 				zap.Int64("user_id", orderInfo.UserId),
 				logging.Err(err),
 			)
@@ -906,7 +906,7 @@ func (l *PurchaseCheckoutLogic) balancePayment(u *user.User, o *order.Order) err
 	}
 	bytes, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("activation payload marshal failed",
+		l.Logger.Debugw("activation payload marshal failed",
 			zap.String("order_no", o.OrderNo),
 			logging.Err(err),
 		)
@@ -916,7 +916,7 @@ func (l *PurchaseCheckoutLogic) balancePayment(u *user.User, o *order.Order) err
 	task := asynq.NewTask(queueType.ForthwithActivateOrder, bytes, asynq.MaxRetry(5))
 	_, err = l.svcCtx.Queue.EnqueueContext(l.ctx, task)
 	if err != nil {
-		l.Logger.Errorw("activation task enqueue failed",
+		l.Logger.Debugw("activation task enqueue failed",
 			zap.String("order_no", o.OrderNo),
 			zap.Int64("user_id", u.Id),
 			logging.Err(err),

@@ -38,7 +38,7 @@ func NewCreatePaymentMethodLogic(ctx context.Context, svcCtx *svc.ServiceContext
 
 func (l *CreatePaymentMethodLogic) CreatePaymentMethod(req *types.CreatePaymentMethodRequest) (resp *types.PaymentConfig, err error) {
 	if payment.ParsePlatform(req.Platform) == payment.UNSUPPORTED {
-		l.Logger.Errorw("unsupported payment platform", zap.Any("mark", req.Platform))
+		l.Logger.Debugw("unsupported payment platform", zap.String("platform", req.Platform))
 		return nil, errors.Wrapf(xerr.NewErrCodeMsg(400, "UNSUPPORTED_PAYMENT_PLATFORM"), "unsupported payment platform: %s", req.Platform)
 	}
 	config, err := parsePaymentPlatformConfig(payment.ParsePlatform(req.Platform), req.Config)
@@ -91,7 +91,7 @@ func (l *CreatePaymentMethodLogic) CreatePaymentMethod(req *types.CreatePaymentM
 		if payment.ParsePlatform(req.Platform) == payment.Stripe {
 			var cfg paymentModel.StripeConfig
 			if err = cfg.Unmarshal([]byte(paymentMethod.Config)); err != nil {
-				l.Logger.Errorw("unmarshal stripe config error", zap.String("err", err.Error()))
+				l.Logger.Debugw("unmarshal stripe config error", zap.String("err", err.Error()))
 				return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal stripe config error: %s", err.Error())
 			}
 			if cfg.SecretKey == "" {
@@ -110,7 +110,7 @@ func (l *CreatePaymentMethodLogic) CreatePaymentMethod(req *types.CreatePaymentM
 			}
 			endpoint, err := client.CreateWebhookEndpoint(url)
 			if err != nil {
-				l.Logger.Errorw("create stripe webhook endpoint error", zap.Any("err", err.Error()))
+				l.Logger.Debugw("create stripe webhook endpoint error", zap.Any("err", err.Error()))
 				return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "create stripe webhook endpoint error: %s", err.Error())
 			}
 			cfg.WebhookSecret = endpoint.Secret

@@ -75,7 +75,7 @@ func (l *CreateRedemptionCodeLogic) CreateRedemptionCode(req *types.CreateRedemp
 			l.Logger.Debugw("subscribe plan not found", zap.Any("subscribe_plan", req.SubscribePlan))
 			return errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "subscribe plan not found")
 		}
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe plan error: %v", err.Error())
 	}
 
@@ -106,7 +106,7 @@ func (l *CreateRedemptionCodeLogic) CreateRedemptionCode(req *types.CreateRedemp
 		return nil
 	})
 	if err != nil {
-		l.Logger.Errorw("batch creation failed", zap.Error(err))
+		l.Logger.Debugw("batch creation failed", zap.Error(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create redemption codes: %v", err)
 	}
 	l.Logger.Infow("successfully created redemption codes", "count", req.BatchCount)

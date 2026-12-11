@@ -6,6 +6,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/task"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -40,7 +41,7 @@ func (l *QueryQuotaTaskListLogic) QueryQuotaTaskList(req *types.QueryQuotaTaskLi
 		Status: req.Status,
 	})
 	if err != nil {
-		l.Logger.Errorf("failed to get quota tasks: %v", err)
+		l.Logger.Debugw("quota task list query failed", logging.Err(err))
 		return nil, err
 	}
 

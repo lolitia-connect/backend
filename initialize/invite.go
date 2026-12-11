@@ -14,7 +14,7 @@ func Invite(ctx *svc.ServiceContext) {
 	zap.S().Debug("register config initialization")
 	configs, err := ctx.Store.System().GetInviteConfig(context.Background())
 	if err != nil {
-		zap.S().Errorw("get Invite Config Error", zap.Any("err", err.Error()))
+		zap.S().Errorw("get invite config error", zap.Any("err", err.Error()))
 		return
 	}
 	var inviteConfig config.InviteConfig

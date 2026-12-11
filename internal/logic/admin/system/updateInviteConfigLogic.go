@@ -31,7 +31,7 @@ func NewUpdateInviteConfigLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 func (l *UpdateInviteConfigLogic) UpdateInviteConfig(req *types.InviteConfig) error {
 	err := updateConfigFields(l.ctx, l.svcCtx, "invite", convertedConfigFields(*req), config.InviteConfigKey, config.GlobalConfigKey)
 	if err != nil {
-		l.Logger.Errorw("update invite config error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("update invite config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update invite config error: %v", err)
 	}
 	initialize.Invite(l.svcCtx)

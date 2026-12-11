@@ -34,7 +34,7 @@ func (l *ToggleRedemptionCodeStatusLogic) ToggleRedemptionCodeStatus(req *types.
 			l.Logger.Debugw("redemption code not found", zap.Any("id", req.Id))
 			return errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "redemption code not found")
 		}
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption code error: %v", err.Error())
 	}
 
@@ -43,7 +43,7 @@ func (l *ToggleRedemptionCodeStatusLogic) ToggleRedemptionCodeStatus(req *types.
 
 	err = l.svcCtx.Store.RedemptionCode().Update(l.ctx, codeInfo)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update redemption code status error: %v", err.Error())
 	}
 

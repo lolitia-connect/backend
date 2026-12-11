@@ -10,6 +10,7 @@ import (
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -38,7 +39,7 @@ func (l *CreateOrderLogic) CreateOrder(req *types.CreateOrderRequest) error {
 	store := l.svcCtx.Store
 	paymentMethod, err := store.Payment().FindOne(l.ctx, req.PaymentId)
 	if err != nil {
-		l.Logger.Errorw("paymentMethod Not Found", zap.Any("err", err.Error()))
+		l.Logger.Debugw("payment method not found", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.PaymentMethodNotFound), "PaymentMethod not found: %v", err.Error())
 	}
 
@@ -107,7 +108,7 @@ func (l *CreateOrderLogic) CreateOrder(req *types.CreateOrderRequest) error {
 		return orderaudit.InsertCreated(l.ctx, txStore.Log(), orderInfo, orderaudit.SourceAdmin)
 	})
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("order insert failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Insert error: %v", err.Error())
 	}
 	return nil

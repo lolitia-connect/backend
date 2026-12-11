@@ -50,7 +50,7 @@ func StringToInt64Slice(s string) []int64 {
 	for _, str := range stringSlice {
 		num, err := strconv.ParseInt(strings.TrimSpace(str), 10, 64)
 		if err != nil {
-			zap.S().Errorw("stringToInt64Slice",
+			zap.S().Errorw("string to int64 slice",
 				zap.Any("err", err.Error()),
 				zap.Any("str", str),
 			)

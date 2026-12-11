@@ -32,12 +32,12 @@ func NewQueryOrderListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Qu
 func (l *QueryOrderListLogic) QueryOrderList(req *types.QueryOrderListRequest) (resp *types.QueryOrderListResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	total, data, err := l.svcCtx.Store.Order().QueryOrderListByPage(l.ctx, req.Page, req.Size, 0, u.Id, 0, "")
 	if err != nil {
-		l.Logger.Errorw("query order list failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query order list failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query order list failed")
 	}
 	resp = &types.QueryOrderListResponse{

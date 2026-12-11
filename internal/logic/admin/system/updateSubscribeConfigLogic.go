@@ -30,7 +30,7 @@ func (l *UpdateSubscribeConfigLogic) UpdateSubscribeConfig(req *types.SubscribeC
 	err := updateConfigFields(l.ctx, l.svcCtx, "subscribe", convertedConfigFields(*req), config.SubscribeConfigKey, config.GlobalConfigKey)
 
 	if err != nil {
-		l.Logger.Errorw("update subscribe config error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("update subscribe config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update subscribe config error: %v", err)
 	}
 
@@ -38,7 +38,7 @@ func (l *UpdateSubscribeConfigLogic) UpdateSubscribeConfig(req *types.SubscribeC
 		go func(svc *svc.ServiceContext) {
 			err = svc.Restart()
 			if err != nil {
-				l.Logger.Errorw("restart error", zap.Any("err", err.Error()))
+				l.Logger.Debugw("restart error", zap.Any("err", err.Error()))
 			}
 		}(l.svcCtx)
 		return nil

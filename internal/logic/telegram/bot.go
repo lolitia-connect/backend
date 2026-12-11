@@ -31,7 +31,7 @@ func GetTelegramConfig(ctx context.Context, svcCtx *svc.ServiceContext) (*types.
 	var telegramConfig auth.TelegramAuthConfig
 	err = json.Unmarshal([]byte(data.Config), &telegramConfig)
 	if err != nil {
-		zap.S().Errorw("unmarshal telegram config failed", zap.Any("err", err.Error()))
+		zap.S().Debugw("unmarshal telegram config failed", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
@@ -73,7 +73,7 @@ func SendAdminMessage(ctx context.Context, svcCtx *svc.ServiceContext, text stri
 	defer cancel()
 	admins, err := svcCtx.Store.User().QueryAdminUsers(ctx)
 	if err != nil {
-		zap.S().Errorw("query admin users failed", zap.Any("err", err.Error()))
+		zap.S().Debugw("query admin users failed", zap.Any("err", err.Error()))
 		return
 	}
 	for _, admin := range admins {

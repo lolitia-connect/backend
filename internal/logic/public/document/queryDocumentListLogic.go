@@ -29,7 +29,7 @@ func NewQueryDocumentListLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 func (l *QueryDocumentListLogic) QueryDocumentList() (resp *types.QueryDocumentListResponse, err error) {
 	total, data, err := l.svcCtx.Store.Document().GetDocumentListByAll(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("err", zap.Any("err", err.Error()))
+		l.Logger.Debugw("err", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryDocumentList error: %v", err.Error())
 	}
 	resp = &types.QueryDocumentListResponse{

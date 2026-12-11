@@ -51,7 +51,7 @@ func CalculateRemainingAmount(ctx context.Context, svcCtx *svc.ServiceContext, u
 	// Find Order Details
 	orderDetails, err := svcCtx.Store.Order().FindOneDetails(ctx, userSubscribe.OrderId)
 	if err != nil {
-		zap.S().Errorw("findOneDetails", zap.Any("err", err.Error()), zap.Any("id", userSubscribe.OrderId))
+		zap.S().Debugw("order details lookup failed", zap.Int64("order_id", userSubscribe.OrderId), logging.Err(err))
 		return 0, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneDetails failed, id: %d", userSubscribe.OrderId)
 	}
 	if orderDetails == nil || orderDetails.UserId != actor.Id {

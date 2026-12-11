@@ -6,6 +6,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -35,7 +36,7 @@ func (l *GetWithdrawalListLogic) GetWithdrawalList(req *types.GetWithdrawalListR
 		Status: req.Status,
 	}, page, size)
 	if err != nil {
-		l.Logger.Errorf("failed to query withdrawal list: %v", err)
+		l.Logger.Debugw("withdrawal list query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Failed to query withdrawal list: %v", err)
 	}
 

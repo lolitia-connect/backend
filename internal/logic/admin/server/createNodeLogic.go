@@ -50,7 +50,7 @@ func (l *CreateNodeLogic) CreateNode(req *types.CreateNodeRequest) error {
 	}
 	err := l.svcCtx.Store.Node().InsertNode(l.ctx, &data)
 	if err != nil {
-		l.Logger.Errorw("insert Database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("insert database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "[CreateNode] Insert Database Error")
 	}
 

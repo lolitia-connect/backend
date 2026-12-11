@@ -32,12 +32,12 @@ func NewGetOAuthMethodsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 func (l *GetOAuthMethodsLogic) GetOAuthMethods() (resp *types.GetOAuthMethodsResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	methods, err := l.svcCtx.Store.User().FindUserAuthMethods(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("find user auth methods failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("find user auth methods failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user auth methods failed: %v", err.Error())
 	}
 	list := make([]types.UserAuthMethod, 0)

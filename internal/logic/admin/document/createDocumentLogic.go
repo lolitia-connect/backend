@@ -34,7 +34,7 @@ func (l *CreateDocumentLogic) CreateDocument(req *types.CreateDocumentRequest) e
 		Tags:    strings.Join(req.Tags, ","),
 		Show:    req.Show,
 	}); err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "insert document error: %v", err.Error())
 	}
 	return nil

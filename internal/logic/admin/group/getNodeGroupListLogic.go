@@ -6,6 +6,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/group"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -26,7 +27,7 @@ func NewGetNodeGroupListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 func (l *GetNodeGroupListLogic) GetNodeGroupList(req *types.GetNodeGroupListRequest) (resp *types.GetNodeGroupListResponse, err error) {
 	total, nodeGroups, err := l.svcCtx.Store.Group().QueryNodeGroupList(l.ctx, req.Page, req.Size)
 	if err != nil {
-		zap.S().Errorf("failed to find node groups: %v", err)
+		zap.S().Debugw("node group query failed", logging.Err(err))
 		return nil, err
 	}
 

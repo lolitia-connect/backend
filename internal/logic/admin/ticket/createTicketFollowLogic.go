@@ -7,6 +7,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/ticket"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -31,7 +32,7 @@ func (l *CreateTicketFollowLogic) CreateTicketFollow(req *types.CreateTicketFoll
 	// find ticket
 	_, err = l.svcCtx.Store.Ticket().FindOne(l.ctx, req.TicketId)
 	if err != nil {
-		l.Logger.Errorw("findOne error", zap.Any("err", err.Error()), zap.Any("ticketId", req.TicketId))
+		l.Logger.Debugw("ticket lookup failed", zap.Int64("ticket_id", req.TicketId), logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find ticket failed: %v", err.Error())
 	}
 	err = l.svcCtx.Store.Ticket().Reply(l.ctx, &ticket.Follow{

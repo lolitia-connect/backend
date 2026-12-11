@@ -625,12 +625,12 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 	if l.svcCtx.Config.Register.EnableTrial && trialSubscribe != nil {
 		// Clear subscription cache
 		if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, trialSubscribe.SubscribeId); err != nil {
-			l.Logger.Debugw("clearSubscribeCache failed", zap.Any("err", err.Error()), zap.Any("subscribe_id", trialSubscribe.SubscribeId))
+			l.Logger.Debugw("clear subscribe cache failed", zap.Any("err", err.Error()), zap.Any("subscribe_id", trialSubscribe.SubscribeId))
 			// Don't return error, just log it
 		}
 		// Clear all server cache
 		if err = l.svcCtx.Store.Node().ClearServerAllCache(l.ctx); err != nil {
-			l.Logger.Debugw("clearServerAllCache error", zap.String("err", err.Error()))
+			l.Logger.Debugw("clear server all cache error", zap.String("err", err.Error()))
 			// Don't return error, just log it
 		}
 	}

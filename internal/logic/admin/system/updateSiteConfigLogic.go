@@ -29,7 +29,7 @@ func NewUpdateSiteConfigLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 func (l *UpdateSiteConfigLogic) UpdateSiteConfig(req *types.SiteConfig) error {
 	err := updateConfigFields(l.ctx, l.svcCtx, "site", stringConfigFields(*req), config.SiteConfigKey, config.GlobalConfigKey)
 	if err != nil {
-		l.Logger.Errorw("update site config error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("update site config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update site config error: %v", err.Error())
 	}
 	initialize.Site(l.svcCtx)

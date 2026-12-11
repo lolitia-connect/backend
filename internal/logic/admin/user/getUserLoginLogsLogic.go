@@ -34,7 +34,7 @@ func (l *GetUserLoginLogsLogic) GetUserLoginLogs(req *types.GetUserLoginLogsRequ
 		ObjectID: req.UserId,
 	})
 	if err != nil {
-		l.Logger.Errorw("get user login logs failed", zap.Any("err", err.Error()), zap.Any("request", req))
+		l.Logger.Debugw("get user login logs failed", zap.Any("err", err.Error()), zap.Any("request", req))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get user login logs failed: %v", err.Error())
 	}
 	var list []types.UserLoginLog

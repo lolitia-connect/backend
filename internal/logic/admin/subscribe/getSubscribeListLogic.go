@@ -43,7 +43,7 @@ func (l *GetSubscribeListLogic) GetSubscribeList(req *types.GetSubscribeListRequ
 		NodeGroupId: nodeGroupId,
 	})
 	if err != nil {
-		l.Logger.Errorw("get subscribe list failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get subscribe list failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get subscribe list failed: %v", err.Error())
 	}
 	var (
@@ -75,7 +75,7 @@ func (l *GetSubscribeListLogic) GetSubscribeList(req *types.GetSubscribeListRequ
 
 	subscribeMaps, err := l.svcCtx.Store.User().QueryActiveSubscriptions(l.ctx, subscribeIdList...)
 	if err != nil {
-		l.Logger.Errorw("get user subscribe failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get user subscribe failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get user subscribe failed: %v", err.Error())
 	}
 

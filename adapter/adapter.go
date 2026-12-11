@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/perfect-panel/server/internal/model/node"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -108,12 +109,12 @@ func (adapter *Adapter) Proxies(servers []*node.Node) ([]Proxy, error) {
 
 	for _, item := range servers {
 		if item.Server == nil {
-			zap.S().Errorf("server is nil for node ID: %d", item.Id)
+			zap.S().Debugw("server node skipped", zap.Int64("node_id", item.Id), zap.String("reason", "server is nil"))
 			continue
 		}
 		protocols, err := item.Server.UnmarshalProtocols()
 		if err != nil {
-			zap.S().Errorf("unmarshal Protocols error: %s; server id : %d", err.Error(), item.ServerId)
+			zap.S().Debugw("server protocols unmarshal failed", zap.Int64("server_id", item.ServerId), logging.Err(err))
 			continue
 		}
 		for _, protocol := range protocols {

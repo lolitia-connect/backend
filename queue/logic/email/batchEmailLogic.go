@@ -79,7 +79,11 @@ func (l *BatchEmailLogic) ProcessTask(ctx context.Context, task *asynq.Task) err
 		return err
 	}
 	if !held {
-		return errors.New("email campaign is running on another worker")
+		// Another worker is already running this campaign; that delivery is the
+		// work this task would have done, so a duplicate is a no-op rather than
+		// a failure to retry.
+		logger.Debugw("email campaign already running", zap.Int64("task_id", taskID))
+		return nil
 	}
 	defer lock.Release(ctx)
 	runCtx, cancel := context.WithCancelCause(ctx)
@@ -132,6 +136,7 @@ func continueCampaign(ctx context.Context, taskID int64, queued *asynq.Task, cau
 	}
 	_, err := queueClient.EnqueueContext(ctx, asynq.NewTask(queued.Type(), queued.Payload()),
 		asynq.ProcessAt(processAt), asynq.TaskID(continuationID),
+		asynq.MaxRetry(3),
 		asynq.Timeout(queue.BatchEmailTaskTimeout))
 	if errors.Is(err, asynq.ErrTaskIDConflict) {
 		return nil

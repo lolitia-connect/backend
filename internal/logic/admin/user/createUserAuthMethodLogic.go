@@ -38,7 +38,7 @@ func (l *CreateUserAuthMethodLogic) CreateUserAuthMethod(req *types.CreateUserAu
 		})
 	})
 	if err != nil {
-		l.Logger.Errorw("create User Auth Method Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("create user auth method error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Create User Auth Method Error")
 	}
 	return nil

@@ -71,7 +71,7 @@ func (l *CreateSubscribeLogic) CreateSubscribe(req *types.CreateSubscribeRequest
 	}
 	err := l.svcCtx.Store.Subscribe().Insert(l.ctx, sub)
 	if err != nil {
-		l.Logger.Errorw("create subscribe error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("create subscribe error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create subscribe error: %v", err.Error())
 	}
 

@@ -29,13 +29,13 @@ func (l *GetGroupConfigLogic) GetGroupConfig(req *types.GetGroupConfigRequest) (
 	// 读取基础配置
 	enabledConfig, err := l.svcCtx.Store.System().FindByCategoryKey(l.ctx, "group", "enabled")
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("failed to get group enabled config", zap.Any("err", err.Error()))
+		l.Logger.Debugw("failed to get group enabled config", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
 	modeConfig, err := l.svcCtx.Store.System().FindByCategoryKey(l.ctx, "group", "mode")
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("failed to get group mode config", zap.Any("err", err.Error()))
+		l.Logger.Debugw("failed to get group mode config", zap.Any("err", err.Error()))
 		return nil, err
 	}
 

@@ -28,7 +28,7 @@ func NewDeleteRedemptionCodeLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *DeleteRedemptionCodeLogic) DeleteRedemptionCode(req *types.DeleteRedemptionCodeRequest) error {
 	err := l.svcCtx.Store.RedemptionCode().Delete(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete redemption code error: %v", err.Error())
 	}
 

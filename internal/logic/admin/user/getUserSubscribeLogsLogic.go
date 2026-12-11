@@ -6,6 +6,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -37,14 +38,14 @@ func (l *GetUserSubscribeLogsLogic) GetUserSubscribeLogs(req *types.GetUserSubsc
 	data, total, err := l.svcCtx.Store.Log().FilterSystemLog(l.ctx, filter)
 
 	if err != nil {
-		l.Logger.Errorw("get User Subscribe Logs Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get user subscribe logs error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Get User Subscribe Logs Error")
 	}
 	list := make([]types.UserSubscribeLog, 0, len(data))
 	for _, item := range data {
 		var content log.Subscribe
 		if err := content.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorf("unmarshal subscribe log failed: %v", err)
+			l.Logger.Debugw("subscribe log unmarshal failed", logging.Err(err))
 			continue
 		}
 		list = append(list, types.UserSubscribeLog{

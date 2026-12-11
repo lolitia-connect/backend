@@ -57,7 +57,7 @@ func Migrate(ctx *svc.ServiceContext) {
 				ReferCode: uuidx.UserInviteCode(time.Now().Unix()),
 			}
 			if err := store.User().Insert(context.Background(), admin); err != nil {
-				zap.S().Errorw("createAdminUser error", zap.String("err", err.Error()))
+				zap.S().Errorw("create admin user error", zap.String("err", err.Error()))
 				return err
 			}
 			if err := store.User().InsertUserAuthMethods(context.Background(), &user.AuthMethods{
@@ -66,7 +66,7 @@ func Migrate(ctx *svc.ServiceContext) {
 				AuthIdentifier: ctx.Config.Administrator.Email,
 				Verified:       true,
 			}); err != nil {
-				zap.S().Errorw("createAdminUser error", zap.String("err", err.Error()))
+				zap.S().Errorw("create admin user error", zap.String("err", err.Error()))
 				return err
 			}
 			zap.S().Info("create admin user success")

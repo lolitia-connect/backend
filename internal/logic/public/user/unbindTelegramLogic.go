@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 
 	tgbot "github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
@@ -37,18 +38,18 @@ func (l *UnbindTelegramLogic) UnbindTelegram() error {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	method, err := l.svcCtx.Store.User().FindUserAuthMethodByPlatform(l.ctx, u.Id, "telegram")
 	if err != nil {
-		l.Logger.Errorw("unbindTelegramLogic FindUserAuthMethodByPlatform Error", zap.Any("id", u.Id), zap.Any("err", err.Error()))
+		l.Logger.Debugw("telegram auth method lookup failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Find User Auth Method By Platform Failed")
 	}
 
 	userTelegramChatId, err := strconv.ParseInt(method.AuthIdentifier, 10, 64)
 	if err != nil {
-		l.Logger.Errorw("unbindTelegramLogic ParseInt Error", zap.Any("id", u.Id), zap.Any("err", err.Error()))
+		l.Logger.Debugw("telegram identifier invalid", zap.Int64("user_id", u.Id), logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "ParseInt Error")
 	}
 
@@ -59,7 +60,7 @@ func (l *UnbindTelegramLogic) UnbindTelegram() error {
 	// Unbind Telegram
 	err = l.svcCtx.Store.User().DeleteUserAuthMethods(l.ctx, u.Id, "telegram")
 	if err != nil {
-		l.Logger.Errorw("unbindTelegramLogic DeleteUserAuthMethods Error", zap.Any("id", u.Id), zap.Any("err", err.Error()))
+		l.Logger.Debugw("telegram auth method delete failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "Delete User Auth Methods Failed")
 	}
 	// Unbind Telegram Success send message with chatId
@@ -68,11 +69,11 @@ func (l *UnbindTelegramLogic) UnbindTelegram() error {
 		"Time": time.Now().Format("2006-01-02 15:04:05"),
 	})
 	if err != nil {
-		l.Logger.Errorw("unbindTelegramLogic RenderMarkdownV2 Error", zap.Any("id", u.Id), zap.Any("err", err.Error()))
+		l.Logger.Debugw("telegram message render failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return nil
 	}
 	if l.svcCtx.TelegramBot == nil {
-		l.Logger.Errorw("unbindTelegramLogic TelegramBot is nil", zap.Any("id", u.Id))
+		l.Logger.Debug("telegram notify skipped, bot not configured")
 		return nil
 	}
 	_, err = l.svcCtx.TelegramBot.SendMessage(l.ctx, &tgbot.SendMessageParams{
@@ -81,7 +82,7 @@ func (l *UnbindTelegramLogic) UnbindTelegram() error {
 		ParseMode: models.ParseModeMarkdown,
 	})
 	if err != nil {
-		l.Logger.Errorw("unbindTelegramLogic Send Error", zap.Any("id", u.Id), zap.Any("err", err.Error()))
+		l.Logger.Warnw("telegram notify failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return nil
 	}
 	return nil

@@ -35,12 +35,12 @@ func NewQueryUserSubscribeLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 func (l *QueryUserSubscribeLogic) QueryUserSubscribe() (resp *types.QueryUserSubscribeListResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	data, err := l.svcCtx.Store.User().QueryUserSubscribe(l.ctx, u.Id, 0, 1, 2, 3)
 	if err != nil {
-		l.Logger.Errorw("query User Subscribe Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query user subscribe error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Subscribe Error")
 	}
 

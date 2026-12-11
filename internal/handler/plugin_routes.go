@@ -15,6 +15,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/constant"
 	"github.com/perfect-panel/server/pkg/hertzx"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/result"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -65,7 +66,11 @@ func buildPluginDispatcher(svcCtx *svc.ServiceContext, mgr *plugin.Manager) hert
 		req := buildPluginHandleRequest(c)
 		resp, err := mgr.CallPlugin(ctx, pluginName, route.Handler, req)
 		if err != nil {
-			zap.S().Errorf("plugin %q handler %q error: %v", pluginName, route.Handler, err)
+			zap.S().Errorw("plugin handler failed",
+				zap.String("plugin", pluginName),
+				zap.String("handler", route.Handler),
+				logging.Err(err),
+			)
 			result.HttpResult(c, nil, fmt.Errorf("plugin error: %w", err))
 			return
 		}
@@ -174,7 +179,11 @@ func applyWASMMiddleware(c *hertzx.Context, mgr *plugin.Manager, mw plugin.Middl
 	req := buildPluginHandleRequest(c)
 	resp, err := mgr.CallPluginMiddleware(ctx, mw.PluginName, mw.Handler, req)
 	if err != nil {
-		zap.S().Errorf("plugin %q middleware %q error: %v", mw.PluginName, mw.Handler, err)
+		zap.S().Errorw("plugin middleware failed",
+			zap.String("plugin", mw.PluginName),
+			zap.String("handler", mw.Handler),
+			logging.Err(err),
+		)
 		c.JSON(http.StatusInternalServerError, map[string]interface{}{"error": err.Error()})
 		c.Abort()
 		return false

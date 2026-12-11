@@ -31,7 +31,7 @@ func (l *GetNodeConfigLogic) GetNodeConfig() (*types.NodeConfig, error) {
 	// get server config from db
 	configs, err := l.svcCtx.Store.System().GetNodeConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("getNodeConfig get server config error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get node config get server config error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetNodeConfig get server config error: %v", err.Error())
 	}
 	var dbConfig config.NodeDBConfig
@@ -48,7 +48,7 @@ func (l *GetNodeConfigLogic) GetNodeConfig() (*types.NodeConfig, error) {
 		var dns []types.NodeDNS
 		err = json.Unmarshal([]byte(dbConfig.DNS), &dns)
 		if err != nil {
-			zap.S().Errorw("unmarshal DNS config error", zap.String("err", err.Error()))
+			zap.S().Debugw("unmarshal dns config error", zap.String("err", err.Error()))
 			return nil, xerr.NewErrCode(xerr.DatabaseQueryError)
 		}
 		c.DNS = dns
@@ -62,7 +62,7 @@ func (l *GetNodeConfigLogic) GetNodeConfig() (*types.NodeConfig, error) {
 		var outbound []types.NodeOutbound
 		err = json.Unmarshal([]byte(dbConfig.Outbound), &outbound)
 		if err != nil {
-			zap.S().Errorw("unmarshal Outbound config error", zap.String("err", err.Error()))
+			zap.S().Debugw("unmarshal outbound config error", zap.String("err", err.Error()))
 			return nil, xerr.NewErrCode(xerr.DatabaseQueryError)
 		}
 		c.Outbound = outbound

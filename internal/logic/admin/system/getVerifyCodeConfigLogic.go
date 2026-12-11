@@ -29,7 +29,7 @@ func NewGetVerifyCodeConfigLogic(ctx context.Context, svcCtx *svc.ServiceContext
 func (l *GetVerifyCodeConfigLogic) GetVerifyCodeConfig() (resp *types.VerifyCodeConfig, err error) {
 	data, err := l.svcCtx.Store.System().GetVerifyCodeConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("get Verify Code Config Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get verify code config error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Get Verify Code Config Error: %s", err.Error())
 	}
 	resp = &types.VerifyCodeConfig{}

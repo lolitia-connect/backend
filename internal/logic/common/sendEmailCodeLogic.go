@@ -13,6 +13,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/pkg/constant"
 	"github.com/perfect-panel/server/pkg/limit"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/random"
 	"github.com/pkg/errors"
 
@@ -107,14 +108,14 @@ func (l *SendEmailCodeLogic) SendEmailCode(req *types.SendCodeRequest) (resp *ty
 	// Marshal the payload
 	val, _ := json.Marshal(payload)
 	if err = l.svcCtx.Redis.Set(l.ctx, cacheKey, string(val), time.Second*IntervalTime*5).Err(); err != nil {
-		l.Logger.Errorw("redis Error", zap.Any("err", err.Error()), zap.Any("cacheKey", cacheKey))
+		l.Logger.Debugw("verification code cache set failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to set verification code")
 	}
 
 	// Marshal the task payload
 	payloadBuy, err := json.Marshal(taskPayload)
 	if err != nil {
-		l.Logger.Errorw("marshal Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("verification email payload marshal failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to marshal task payload")
 	}
 	// Create a queue task
@@ -122,10 +123,10 @@ func (l *SendEmailCodeLogic) SendEmailCode(req *types.SendCodeRequest) (resp *ty
 	// Enqueue the task
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task)
 	if err != nil {
-		l.Logger.Errorw("enqueue Error", zap.Any("err", err.Error()), zap.Any("payload", string(payloadBuy)))
+		l.Logger.Warnw("verification email enqueue failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to enqueue task")
 	}
-	l.Logger.Infow("enqueue Success", zap.Any("task_id", taskInfo.ID), zap.Any("payload", string(payloadBuy)))
+	l.Logger.Debugw("verification email enqueued", zap.String("task_id", taskInfo.ID))
 	if l.svcCtx.Config.Model == constant.DevMode {
 		return &types.SendCodeResponse{
 			Code:   payload.Code,

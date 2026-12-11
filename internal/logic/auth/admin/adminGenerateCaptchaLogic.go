@@ -33,7 +33,7 @@ func (l *AdminGenerateCaptchaLogic) AdminGenerateCaptcha() (resp *types.Generate
 	// Get verify config from database
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("getVerifyConfig error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get verify config error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 
@@ -55,7 +55,7 @@ func (l *AdminGenerateCaptchaLogic) AdminGenerateCaptcha() (resp *types.Generate
 
 		id, image, err := captchaService.Generate(l.ctx)
 		if err != nil {
-			l.Logger.Errorw("generate captcha error", zap.Any("err", err.Error()))
+			l.Logger.Debugw("generate captcha error", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Generate captcha error: %v", err.Error())
 		}
 
@@ -69,7 +69,7 @@ func (l *AdminGenerateCaptchaLogic) AdminGenerateCaptcha() (resp *types.Generate
 		sliderSvc := captcha.NewSliderService(l.svcCtx.Redis)
 		id, bgImage, blockImage, err := sliderSvc.GenerateSlider(l.ctx)
 		if err != nil {
-			l.Logger.Errorw("generate slider captcha error", zap.Any("err", err.Error()))
+			l.Logger.Debugw("generate slider captcha error", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Generate slider captcha error: %v", err.Error())
 		}
 		resp.Id = id

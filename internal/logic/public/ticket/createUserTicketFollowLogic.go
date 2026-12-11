@@ -32,13 +32,13 @@ func NewCreateUserTicketFollowLogic(ctx context.Context, svcCtx *svc.ServiceCont
 func (l *CreateUserTicketFollowLogic) CreateUserTicketFollow(req *types.CreateUserTicketFollowRequest) error {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok || u == nil {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	// query ticket
 	t, err := l.svcCtx.Store.Ticket().FindOne(l.ctx, req.TicketId)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("request", req))
+		l.Logger.Debugw("database query error", zap.Any("err", err.Error()), zap.Any("request", req))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query ticket failed: %v", err.Error())
 	}
 	// check access

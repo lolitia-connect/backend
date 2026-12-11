@@ -38,7 +38,7 @@ func (l *FilterBalanceLogLogic) FilterBalanceLog(req *types.FilterBalanceLogRequ
 	})
 
 	if err != nil {
-		l.Logger.Errorw("query User Balance Log Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query user balance log error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Balance Log Error")
 	}
 

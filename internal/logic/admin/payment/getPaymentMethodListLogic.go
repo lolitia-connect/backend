@@ -36,7 +36,7 @@ func (l *GetPaymentMethodListLogic) GetPaymentMethodList(req *types.GetPaymentMe
 		Enable: req.Enable,
 	})
 	if err != nil {
-		l.Logger.Errorw("find payment method list error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("find payment method list error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment method list error: %s", err.Error())
 	}
 	resp = &types.GetPaymentMethodListResponse{

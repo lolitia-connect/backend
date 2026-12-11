@@ -28,7 +28,7 @@ func NewDeleteUserAuthMethodLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *DeleteUserAuthMethodLogic) DeleteUserAuthMethod(req *types.DeleteUserAuthMethodRequest) error {
 	err := l.svcCtx.Store.User().DeleteUserAuthMethods(l.ctx, req.UserId, req.AuthType)
 	if err != nil {
-		l.Logger.Errorw("delete User Auth Method Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId), zap.Any("auth_type", req.AuthType))
+		l.Logger.Debugw("delete user auth method error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId), zap.Any("auth_type", req.AuthType))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "Delete User Auth Method Error")
 	}
 	return nil

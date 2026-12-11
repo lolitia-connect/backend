@@ -28,7 +28,7 @@ func NewUpdateRedemptionCodeLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *UpdateRedemptionCodeLogic) UpdateRedemptionCode(req *types.UpdateRedemptionCodeRequest) error {
 	redemptionCode, err := l.svcCtx.Store.RedemptionCode().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("find Redemption Code Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("find redemption code error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption code error: %v", err.Error())
 	}
 
@@ -57,7 +57,7 @@ func (l *UpdateRedemptionCodeLogic) UpdateRedemptionCode(req *types.UpdateRedemp
 
 	err = l.svcCtx.Store.RedemptionCode().Update(l.ctx, redemptionCode)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update redemption code error: %v", err.Error())
 	}
 

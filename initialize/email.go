@@ -17,7 +17,7 @@ func Email(ctx *svc.ServiceContext) {
 	zap.S().Debug("email config initialization")
 	method, err := ctx.Store.Auth().FindOneByMethod(context.Background(), "email")
 	if err != nil {
-		panic(fmt.Sprintf("[Error] Initialization Failed to find email auth method: %v", err.Error()))
+		panic(fmt.Errorf("find email auth method: %w", err))
 	}
 	var cfg config.EmailConfig
 	var emailConfig = new(auth.EmailAuthConfig)

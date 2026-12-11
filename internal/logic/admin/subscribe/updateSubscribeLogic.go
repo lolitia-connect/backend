@@ -34,7 +34,7 @@ func (l *UpdateSubscribeLogic) UpdateSubscribe(req *types.UpdateSubscribeRequest
 	// Query the database to get the subscribe information
 	_, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", req.Id))
+		l.Logger.Debugw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", req.Id))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get subscribe error: %v", err.Error())
 	}
 	discount := ""
@@ -84,7 +84,7 @@ func (l *UpdateSubscribeLogic) UpdateSubscribe(req *types.UpdateSubscribeRequest
 	}
 	err = l.svcCtx.Store.Subscribe().Update(l.ctx, sub)
 	if err != nil {
-		l.Logger.Errorw("update subscribe failed", zap.Any("err", err.Error()), zap.Any("subscribe", sub))
+		l.Logger.Debugw("update subscribe failed", zap.Any("err", err.Error()), zap.Any("subscribe", sub))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update subscribe error: %v", err.Error())
 	}
 	l.svcCtx.DeviceManager.Broadcast(device.SubscribeUpdate)

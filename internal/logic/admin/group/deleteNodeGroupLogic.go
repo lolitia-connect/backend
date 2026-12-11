@@ -8,6 +8,7 @@ import (
 	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -32,14 +33,14 @@ func (l *DeleteNodeGroupLogic) DeleteNodeGroup(req *types.DeleteNodeGroupRequest
 		if ent.IsNotFound(err) {
 			return errors.New("node group not found")
 		}
-		zap.S().Errorf("failed to find node group: %v", err)
+		zap.S().Debugw("node group lookup failed", zap.Int64("node_group_id", req.Id), logging.Err(err))
 		return err
 	}
 
 	// 检查是否有关联节点（使用JSON_CONTAINS查询node_group_ids数组）
 	nodeCount, err := l.svcCtx.Store.Group().CountNodesByNodeGroupId(l.ctx, nodeGroup.Id)
 	if err != nil {
-		zap.S().Errorf("failed to count nodes in group: %v", err)
+		zap.S().Debugw("node group node count failed", zap.Int64("node_group_id", nodeGroup.Id), logging.Err(err))
 		return err
 	}
 	if nodeCount > 0 {
@@ -47,10 +48,10 @@ func (l *DeleteNodeGroupLogic) DeleteNodeGroup(req *types.DeleteNodeGroupRequest
 	}
 
 	if err := l.svcCtx.Store.Group().DeleteNodeGroup(l.ctx, req.Id); err != nil {
-		zap.S().Errorf("failed to delete node group: %v", err)
+		zap.S().Debugw("node group delete failed", zap.Int64("node_group_id", req.Id), logging.Err(err))
 		return err
 	}
 
-	zap.S().Infof("deleted node group: id=%d", nodeGroup.Id)
+	zap.S().Infow("node group deleted", zap.Int64("node_group_id", nodeGroup.Id))
 	return nil
 }

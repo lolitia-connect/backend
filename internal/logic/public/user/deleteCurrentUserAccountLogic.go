@@ -37,7 +37,7 @@ func (l *DeleteCurrentUserAccountLogic) DeleteCurrentUserAccount() (err error) {
 
 	userInfo, err = l.svcCtx.Store.User().FindOne(l.ctx, userInfo.Id)
 	if err != nil {
-		l.Logger.Errorw("findOne Error", zap.Any("err", err))
+		l.Logger.Debugw("find one error", zap.Any("err", err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user auth methods failed: %v", err.Error())
 	}
 
@@ -79,7 +79,7 @@ func (l *DeleteCurrentUserAccountLogic) DeleteCurrentUserAccount() (err error) {
 	}
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, l.ctx.Value(constant.CtxKeySessionID))
 	if err = l.svcCtx.Redis.Del(l.ctx, sessionIdCacheKey).Err(); err != nil {
-		l.Logger.Errorw("delete session id cache failed", zap.String("err", err.Error()))
+		l.Logger.Debugw("delete session id cache failed", zap.String("err", err.Error()))
 	}
 	return
 

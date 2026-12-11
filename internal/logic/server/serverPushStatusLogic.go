@@ -35,7 +35,7 @@ func (l *ServerPushStatusLogic) ServerPushStatus(req *types.ServerPushStatusRequ
 		UpdatedAt: req.UpdatedAt,
 	})
 	if err != nil {
-		l.Logger.Errorw("updateNodeStatus error", zap.Any("err", err))
+		l.Logger.Debugw("update node status error", zap.Any("err", err))
 		return errors.New("update node status failed")
 	}
 
@@ -43,16 +43,16 @@ func (l *ServerPushStatusLogic) ServerPushStatus(req *types.ServerPushStatusRequ
 	// when multiple nodes report status simultaneously.
 	now := time.Now().UTC() // Use UTC explicitly to avoid timezone mismatch with PostgreSQL session timezone (#146)
 	if err := l.svcCtx.Store.Node().UpdateServerLastReportedAt(l.ctx, req.ServerId, now); err != nil {
-		l.Logger.Errorw("updateServerLastReportedAt error", zap.Any("err", err))
+		l.Logger.Errorw("update server last reported at error", zap.Any("err", err))
 	}
 
 	if req.CertPinSHA256 != "" {
 		certPinChanged, err := l.svcCtx.Store.Node().ApplyReportedCertPin(l.ctx, req.ServerId, req.Protocol, req.CertPinSHA256)
 		if err != nil {
-			l.Logger.Errorw("applyReportedCertPin error", zap.Any("err", err))
+			l.Logger.Errorw("apply reported cert pin error", zap.Any("err", err))
 		} else if certPinChanged {
 			if err := l.svcCtx.Store.Node().ClearServerCache(l.ctx, req.ServerId); err != nil {
-				l.Logger.Errorw("clearServerCache error", zap.Any("err", err))
+				l.Logger.Debugw("clear server cache error", zap.Any("err", err))
 			}
 		}
 	}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/perfect-panel/server/ent"
+	"github.com/perfect-panel/server/pkg/logging"
 
 	"github.com/perfect-panel/server/internal/config"
 	"github.com/perfect-panel/server/internal/model/log"
@@ -82,10 +83,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 				ObjectID: userInfo.Id,
 				Content:  string(content),
 			}); err != nil {
-				l.Logger.Errorw("failed to insert login log",
-					zap.Any("user_id", userInfo.Id),
-					zap.Any("err", err.Error()),
-				)
+				l.Logger.Debugw("login log insert failed", zap.Int64("user_id", userInfo.Id), logging.Err(err))
 			}
 		}
 	}(l.svcCtx)
@@ -128,10 +126,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 	if req.Identifier != "" {
 		bindLogic := NewBindDeviceLogic(l.ctx, l.svcCtx)
 		if err := bindLogic.BindDeviceToUser(req.Identifier, req.IP, req.UserAgent, userInfo.Id); err != nil {
-			l.Logger.Errorw("failed to bind device to user",
-				zap.Any("user_id", userInfo.Id),
-				zap.Any("err", err.Error()),
-			)
+			l.Logger.Warnw("device bind failed", zap.Int64("user_id", userInfo.Id), logging.Err(err))
 			// Don't fail login if device binding fails, just log the error
 		}
 	}
@@ -149,7 +144,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 		userInfo.Id, sessionId, req.LoginType, sessionEpoch, req.Identifier,
 	)
 	if err != nil {
-		l.Logger.Errorw("token generate error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("token generation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
@@ -165,7 +160,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 func (l *TelephoneLoginLogic) verifyCaptcha(req *types.TelephoneLoginRequest) error {
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("getVerifyConfig error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("verify config lookup failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 

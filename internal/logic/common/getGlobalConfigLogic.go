@@ -33,17 +33,17 @@ func (l *GetGlobalConfigLogic) GetGlobalConfig() (resp *types.GetGlobalConfigRes
 
 	currencyCfg, err := l.svcCtx.Store.System().GetCurrencyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("getCurrencyConfig error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get currency config error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetCurrencyConfig error: %v", err.Error())
 	}
 	verifyCodeCfg, err := l.svcCtx.Store.System().GetVerifyCodeConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("getVerifyCodeConfig error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get verify code config error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyCodeConfig error: %v", err.Error())
 	}
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("getVerifyConfig error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get verify config error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 
@@ -66,7 +66,7 @@ func (l *GetGlobalConfigLogic) GetGlobalConfig() (resp *types.GetGlobalConfigRes
 	// auth methods
 	authMethods, err := l.svcCtx.Store.Auth().FindAll(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("findAll error", zap.Any("err", err.Error()))
+		l.Logger.Errorw("find all error", zap.Any("err", err.Error()))
 	}
 
 	for _, method := range authMethods {
@@ -82,7 +82,7 @@ func (l *GetGlobalConfigLogic) GetGlobalConfig() (resp *types.GetGlobalConfigRes
 
 	webAds, err := l.svcCtx.Store.System().FindOneByKey(l.ctx, "WebAD")
 	if err != nil {
-		l.Logger.Errorw("findOneByKey error", zap.Any("err", err.Error()), zap.Any("key", "WebAD"))
+		l.Logger.Debugw("find one by key error", zap.Any("err", err.Error()), zap.Any("key", "WebAD"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneByKey error: %v", err.Error())
 	}
 	// web ads config

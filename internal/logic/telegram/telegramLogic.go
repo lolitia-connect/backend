@@ -14,6 +14,7 @@ import (
 	"github.com/perfect-panel/server/internal/config"
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tasklock"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -59,15 +60,15 @@ func (l *TelegramLogic) TelegramLogic(req *models.Update) {
 	switch cmd {
 	case "traffic":
 		if err := l.traffic(req.Message.Chat.ID); err != nil {
-			l.Logger.Errorw("traffic Error", zap.Any("err", err.Error()), zap.Any("command", cmd), zap.Any("chat_id", req.Message.Chat.ID))
+			l.Logger.Errorw("telegram command failed", zap.String("command", cmd), logging.Err(err))
 		}
 	case "bind":
 		if err := l.start(req); err != nil {
-			l.Logger.Errorw("bind Error", zap.Any("err", err.Error()), zap.Any("command", cmd), zap.Any("chat_id", req.Message.Chat.ID))
+			l.Logger.Errorw("telegram command failed", zap.String("command", cmd), logging.Err(err))
 		}
 	case "start":
 		if err := l.start(req); err != nil {
-			l.Logger.Errorw("start Error", zap.Any("err", err.Error()), zap.Any("command", cmd), zap.Any("chat_id", req.Message.Chat.ID))
+			l.Logger.Errorw("telegram command failed", zap.String("command", cmd), logging.Err(err))
 		}
 	default:
 		if cmd != "" {
@@ -183,7 +184,7 @@ func (l *TelegramLogic) start(req *models.Update) error {
 		"Time": time.Now().Format("2006-01-02 15:04:05"),
 	})
 	if err != nil {
-		l.Logger.Errorw("telegramLogic start RenderTemplate Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("telegram logic start render template error", zap.Any("err", err.Error()))
 		return l.sendMessage("Bound successfully!", req.Message.Chat.ID)
 	}
 	return l.sendMarkdown(text, req.Message.Chat.ID)

@@ -29,7 +29,7 @@ func NewQueryOrderDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 func (l *QueryOrderDetailLogic) QueryOrderDetail(req *types.QueryOrderDetailRequest) (resp *types.OrderDetail, err error) {
 	orderInfo, err := l.svcCtx.Store.Order().FindOneDetailsByOrderNo(l.ctx, req.OrderNo)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("order_no", req.OrderNo))
+		l.Logger.Debugw("database query error", zap.Any("err", err.Error()), zap.Any("order_no", req.OrderNo))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find order error: %v", err.Error())
 	}
 	resp = &types.OrderDetail{}

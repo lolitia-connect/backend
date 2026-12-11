@@ -21,7 +21,7 @@ func PaymentNotifyHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 	return func(c *hertzx.Context) {
 		platform, ok := c.Request.Context().Value(constant.CtxKeyPlatform).(string)
 		if !ok {
-			zap.S().Errorf("platform not found")
+			zap.S().Infow("payment notification rejected", zap.String("reason", "platform not found"))
 			result.HttpResult(c, nil, fmt.Errorf("platform not found"))
 			return
 		}
@@ -104,7 +104,10 @@ func PaymentNotifyHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 			})
 
 		default:
-			zap.S().Errorf("platform %s not support", platform)
+			zap.S().Infow("payment notification rejected",
+				zap.String("platform", platform),
+				zap.String("reason", "unsupported platform"),
+			)
 		}
 	}
 }

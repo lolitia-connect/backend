@@ -30,11 +30,11 @@ func NewSetNodeMultiplierLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 func (l *SetNodeMultiplierLogic) SetNodeMultiplier(req *types.SetNodeMultiplierRequest) error {
 	data, err := json.Marshal(req.Periods)
 	if err != nil {
-		l.Logger.Errorw("marshal Node Multiplier Config Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("marshal node multiplier config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Marshal Node Multiplier Config Error: %s", err.Error())
 	}
 	if err = updateConfigFields(l.ctx, l.svcCtx, "server", []configFieldValue{{key: "NodeMultiplierConfig", value: string(data), typ: "string"}}); err != nil {
-		l.Logger.Errorw("update Node Multiplier Config Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("update node multiplier config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Update Node Multiplier Config Error: %s", err.Error())
 	}
 	// update Node Multiplier

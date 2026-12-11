@@ -15,6 +15,7 @@ import (
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/constant"
 	"github.com/perfect-panel/server/pkg/limit"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/phone"
 	"github.com/perfect-panel/server/pkg/random"
 	"github.com/perfect-panel/server/pkg/xerr"
@@ -95,25 +96,25 @@ func (l *SendSmsCodeLogic) SendSmsCode(req *types.SendSmsCodeRequest) (resp *typ
 	// Marshal the payload
 	val, _ := json.Marshal(payload)
 	if err = l.svcCtx.Redis.Set(l.ctx, cacheKey, string(val), time.Second*time.Duration(l.svcCtx.Config.VerifyCode.ExpireTime)).Err(); err != nil {
-		l.Logger.Errorw("redis Error", zap.Any("err", err.Error()), zap.Any("cacheKey", cacheKey))
+		l.Logger.Debugw("verification code cache set failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to set verification code")
 	}
 
 	// Marshal the task payload
 	payloadValue, err := json.Marshal(taskPayload)
 	if err != nil {
-		l.Logger.Errorw("marshal Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("verification sms payload marshal failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to marshal task payload")
 	}
 	// Create a queue task
-	task := asynq.NewTask(queue.ForthwithSendSms, payloadValue)
+	task := asynq.NewTask(queue.ForthwithSendSms, payloadValue, asynq.MaxRetry(3))
 	// Enqueue the task
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task)
 	if err != nil {
-		l.Logger.Errorw("enqueue Error", zap.Any("err", err.Error()), zap.Any("payload", string(payloadValue)))
+		l.Logger.Warnw("verification sms enqueue failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to enqueue task")
 	}
-	l.Logger.Infow("enqueue Success", zap.Any("task_id", taskInfo.ID), zap.Any("payload", string(payloadValue)))
+	l.Logger.Debugw("verification sms enqueued", zap.String("task_id", taskInfo.ID))
 	if l.svcCtx.Config.Model == constant.DevMode {
 		return &types.SendCodeResponse{
 			Code:   taskPayload.Content,

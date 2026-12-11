@@ -43,7 +43,7 @@ func (l *FilterSubscribeLogLogic) FilterSubscribeLog(req *types.FilterSubscribeL
 
 	data, total, err := l.svcCtx.Store.Log().FilterSystemLog(l.ctx, params)
 	if err != nil {
-		l.Logger.Errorw("failed to filter system log", zap.String("err", err.Error()))
+		l.Logger.Debugw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log")
 	}
 

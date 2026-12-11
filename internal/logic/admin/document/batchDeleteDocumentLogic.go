@@ -41,7 +41,7 @@ func (l *BatchDeleteDocumentLogic) BatchDeleteDocument(req *types.BatchDeleteDoc
 		return nil
 	})
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "failed to delete documents: %v", err)
 	}
 	return nil

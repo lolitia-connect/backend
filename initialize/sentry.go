@@ -14,7 +14,7 @@ func restoreSentry(svc *svc.ServiceContext) {
 	rows, err := svc.Store.System().GetLogConfig(context.Background())
 	if err != nil {
 		logging.CloseSentry()
-		zap.S().Errorw("unable to load backend Sentry settings", "error", err)
+		zap.S().Errorw("unable to load backend sentry settings", "error", err)
 		return
 	}
 	var settings types.LogSetting
@@ -29,6 +29,6 @@ func restoreSentry(svc *svc.ServiceContext) {
 	traceIDHeaderEnabled := settings.SentryTraceIDHeaderEnabled != nil && *settings.SentryTraceIDHeaderEnabled
 	if err := logging.ConfigureSentryProducts(errorEnabled, logsEnabled, tracingEnabled, metricsEnabled, traceIDHeaderEnabled, settings.SentryDSN, svc.Config.Debug); err != nil {
 		logging.CloseSentry()
-		zap.S().Warnw("backend Sentry reporting is disabled", "error", err)
+		zap.S().Warnw("backend sentry reporting is disabled", "error", err)
 	}
 }

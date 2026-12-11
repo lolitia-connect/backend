@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/perfect-panel/server/ent"
+	"github.com/perfect-panel/server/pkg/logging"
 
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/pkg/captcha"
@@ -60,10 +61,7 @@ func (l *UserLoginLogic) UserLogin(req *types.UserLoginRequest) (resp *types.Log
 				ObjectID: userInfo.Id,
 				Content:  string(content),
 			}); err != nil {
-				l.Logger.Errorw("failed to insert login log",
-					zap.Any("user_id", userInfo.Id),
-					zap.Any("err", err.Error()),
-				)
+				l.Logger.Debugw("login log insert failed", zap.Int64("user_id", userInfo.Id), logging.Err(err))
 			}
 		}
 	}(l.svcCtx)
@@ -79,7 +77,7 @@ func (l *UserLoginLogic) UserLogin(req *types.UserLoginRequest) (resp *types.Log
 		if ent.IsNotFound(err) {
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.UserNotExist), "user email not exist: %v", req.Email)
 		}
-		zap.S().Error(err)
+		zap.S().Debugw("database operation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query user info failed: %v", err.Error())
 	}
 	if userInfo.DeletedAt != nil {
@@ -111,10 +109,7 @@ func (l *UserLoginLogic) UserLogin(req *types.UserLoginRequest) (resp *types.Log
 	if req.Identifier != "" {
 		bindLogic := NewBindDeviceLogic(l.ctx, l.svcCtx)
 		if err := bindLogic.BindDeviceToUser(req.Identifier, req.IP, req.UserAgent, userInfo.Id); err != nil {
-			l.Logger.Errorw("failed to bind device to user",
-				zap.Any("user_id", userInfo.Id),
-				zap.Any("err", err.Error()),
-			)
+			l.Logger.Warnw("device bind failed", zap.Int64("user_id", userInfo.Id), logging.Err(err))
 			// Don't fail login if device binding fails, just log the error
 		}
 	}
@@ -130,7 +125,7 @@ func (l *UserLoginLogic) UserLogin(req *types.UserLoginRequest) (resp *types.Log
 		userInfo.Id, sessionId, req.LoginType, sessionEpoch, req.Identifier,
 	)
 	if err != nil {
-		l.Logger.Errorw("token generate error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("token generation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
@@ -146,7 +141,7 @@ func (l *UserLoginLogic) UserLogin(req *types.UserLoginRequest) (resp *types.Log
 func (l *UserLoginLogic) verifyCaptcha(req *types.UserLoginRequest) error {
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("getVerifyConfig error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("verify config lookup failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 

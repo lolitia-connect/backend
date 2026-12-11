@@ -32,7 +32,7 @@ func (l *CreateSubscribeGroupLogic) CreateSubscribeGroup(req *types.CreateSubscr
 		Description: req.Description,
 	})
 	if err != nil {
-		l.Logger.Errorw("create subscribe group failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("create subscribe group failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create subscribe group failed: %v", err.Error())
 	}
 	return nil

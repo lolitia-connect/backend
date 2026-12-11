@@ -6,6 +6,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -34,7 +35,7 @@ func (l *QueryIPLocationLogic) QueryIPLocation(req *types.QueryIPLocationRequest
 	ip := net.ParseIP(req.IP)
 	record, err := l.svcCtx.GeoIP.DB.City(ip)
 	if err != nil {
-		l.Logger.Errorf("failed to query IP location: %v", err)
+		l.Logger.Debugw("ip location query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Failed to query IP location")
 	}
 

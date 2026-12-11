@@ -33,7 +33,7 @@ func (l *BatchDeleteRedemptionCodeLogic) BatchDeleteRedemptionCode(req *types.Ba
 	}
 	err = l.svcCtx.Store.RedemptionCode().BatchDelete(l.ctx, ids)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "batch delete redemption code error: %v", err.Error())
 	}
 

@@ -30,7 +30,7 @@ func (l *GetSubscribeConfigLogic) GetSubscribeConfig() (resp *types.SubscribeCon
 	// get subscribe config from db
 	subscribeConfigs, err := l.svcCtx.Store.System().GetSubscribeConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database query error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get subscribe config failed: %v", err.Error())
 	}
 

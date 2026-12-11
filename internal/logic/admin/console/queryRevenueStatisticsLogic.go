@@ -51,7 +51,7 @@ func (l *QueryRevenueStatisticsLogic) QueryRevenueStatistics() (resp *types.Reve
 	// Get today's revenue statistics
 	todayData, err := l.svcCtx.Store.Order().QueryDateOrders(l.ctx, now)
 	if err != nil {
-		l.Logger.Errorw("queryDateOrders error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query date orders error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryDateOrders error: %v", err)
 	} else {
 		today = types.OrdersStatistics{
@@ -65,7 +65,7 @@ func (l *QueryRevenueStatisticsLogic) QueryRevenueStatistics() (resp *types.Reve
 	// Get monthly's revenue statistics
 	monthlyData, err := l.svcCtx.Store.Order().QueryMonthlyOrders(l.ctx, now)
 	if err != nil {
-		l.Logger.Errorw("queryMonthlyOrders error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query monthly orders error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryMonthlyOrders error: %v", err)
 	} else {
 		monthly = types.OrdersStatistics{
@@ -81,7 +81,7 @@ func (l *QueryRevenueStatisticsLogic) QueryRevenueStatistics() (resp *types.Reve
 	// Get monthly daily list for the current month (from 1st to current date)
 	monthlyListData, dailyChartErr := l.svcCtx.Store.Order().QueryDailyOrdersList(l.ctx, now)
 	if dailyChartErr != nil {
-		l.Logger.Errorw("queryDailyOrdersList error", zap.Any("err", dailyChartErr.Error()))
+		l.Logger.Debugw("query daily orders list error", zap.Any("err", dailyChartErr.Error()))
 		// Don't return error, just log it and continue with empty list
 	} else {
 		monthlyList := make([]types.OrdersStatistics, len(monthlyListData))
@@ -101,7 +101,7 @@ func (l *QueryRevenueStatisticsLogic) QueryRevenueStatistics() (resp *types.Reve
 	// Get all revenue statistics
 	allData, err := l.svcCtx.Store.Order().QueryTotalOrders(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("queryTotalOrders error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query total orders error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryTotalOrders error: %v", err)
 	} else {
 		all = types.OrdersStatistics{
@@ -117,7 +117,7 @@ func (l *QueryRevenueStatisticsLogic) QueryRevenueStatistics() (resp *types.Reve
 	// Get all monthly list for the past 6 months
 	allListData, monthlyChartErr := l.svcCtx.Store.Order().QueryMonthlyOrdersList(l.ctx, now)
 	if monthlyChartErr != nil {
-		l.Logger.Errorw("queryMonthlyOrdersList error", zap.Any("err", monthlyChartErr.Error()))
+		l.Logger.Debugw("query monthly orders list error", zap.Any("err", monthlyChartErr.Error()))
 		// Don't return error, just log it and continue with empty list
 	} else {
 		allList := make([]types.OrdersStatistics, len(allListData))

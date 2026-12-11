@@ -74,7 +74,7 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 	// Find order information by order number
 	orderInfo, err := store.Order().FindOneByOrderNo(l.ctx, req.OrderNo)
 	if err != nil {
-		l.Logger.Errorw("close order lookup failed",
+		l.Logger.Debugw("close order lookup failed",
 			zap.String("order_no", req.OrderNo),
 			logging.Err(err),
 		)
@@ -126,7 +126,7 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 		orderInfo = current
 		closed, err := txStore.Order().ClosePendingOrder(l.ctx, req.OrderNo)
 		if err != nil {
-			l.Logger.Errorw("close order status update failed",
+			l.Logger.Debugw("close order status update failed",
 				zap.String("order_no", req.OrderNo),
 				logging.Err(err),
 			)
@@ -147,7 +147,7 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 		if orderInfo.GiftAmount > 0 {
 			walletInfo, err := txStore.Wallet().FindOneForUpdate(l.ctx, orderInfo.UserId)
 			if err != nil {
-				l.Logger.Errorw("close order wallet lookup failed",
+				l.Logger.Debugw("close order wallet lookup failed",
 					zap.Int64("user_id", orderInfo.UserId),
 					logging.Err(err),
 				)
@@ -157,7 +157,7 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 			walletInfo.GiftAmount = deduction
 			err = txStore.Wallet().UpdateBalanceFields(l.ctx, walletInfo)
 			if err != nil {
-				l.Logger.Errorw("close order gift refund failed",
+				l.Logger.Debugw("close order gift refund failed",
 					zap.Int64("user_id", orderInfo.UserId),
 					zap.Int64("gift_amount", orderInfo.GiftAmount),
 					logging.Err(err),
@@ -185,7 +185,7 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 				Content:  string(content),
 			})
 			if err != nil {
-				l.Logger.Errorw("close order refund log insert failed",
+				l.Logger.Debugw("close order refund log insert failed",
 					zap.Int64("user_id", orderInfo.UserId),
 					zap.Int64("gift_amount", orderInfo.GiftAmount),
 					logging.Err(err),
@@ -216,7 +216,7 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 func (l *CloseOrderLogic) confirmationPayment(order *order.Order) bool {
 	paymentConfig, err := l.svcCtx.Store.Payment().FindOne(l.ctx, order.PaymentId)
 	if err != nil {
-		l.Logger.Errorw("close order payment config lookup failed",
+		l.Logger.Debugw("close order payment config lookup failed",
 			zap.String("payment_method", order.Method),
 			logging.Err(err),
 		)
@@ -259,7 +259,7 @@ func (l *CloseOrderLogic) confirmationPayment(order *order.Order) bool {
 func (l *CloseOrderLogic) queryAlipay(paymentConfig *payment.Payment, tradeNo string) bool {
 	config := payment.AlipayF2FConfig{}
 	if err := json.Unmarshal([]byte(paymentConfig.Config), &config); err != nil {
-		l.Logger.Errorw("close order alipay config unmarshal failed", logging.Err(err))
+		l.Logger.Debugw("close order alipay config unmarshal failed", logging.Err(err))
 		return false
 	}
 	client := alipay.NewClient(alipay.Config{
@@ -289,7 +289,7 @@ func (l *CloseOrderLogic) queryAlipay(paymentConfig *payment.Payment, tradeNo st
 func (l *CloseOrderLogic) queryAlipayPlus(paymentConfig *payment.Payment, tradeNo string) bool {
 	config := payment.AlipayPlusConfig{}
 	if err := json.Unmarshal([]byte(paymentConfig.Config), &config); err != nil {
-		l.Logger.Errorw("close order alipayplus config unmarshal failed", logging.Err(err))
+		l.Logger.Debugw("close order alipayplus config unmarshal failed", logging.Err(err))
 		return false
 	}
 	client := alipayplus.NewClient(alipayplus.Config{
@@ -321,7 +321,7 @@ func (l *CloseOrderLogic) queryAlipayPlus(paymentConfig *payment.Payment, tradeN
 func (l *CloseOrderLogic) queryStripe(paymentConfig *payment.Payment, tradeNo string) bool {
 	config := payment.StripeConfig{}
 	if err := json.Unmarshal([]byte(paymentConfig.Config), &config); err != nil {
-		l.Logger.Errorw("close order stripe config unmarshal failed", logging.Err(err))
+		l.Logger.Debugw("close order stripe config unmarshal failed", logging.Err(err))
 		return false
 	}
 	client := stripe.NewClient(stripe.Config{

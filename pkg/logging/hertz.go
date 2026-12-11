@@ -2,12 +2,14 @@ package logging
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"strings"
 
 	hertzerrors "github.com/cloudwego/hertz/pkg/common/errors"
 	"github.com/cloudwego/hertz/pkg/common/hlog"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 type HertzLogger struct{}
@@ -17,62 +19,68 @@ func NewHertzLogger() HertzLogger {
 }
 
 func (HertzLogger) Trace(v ...interface{}) {
-	zap.S().Debug(v...)
+	zap.L().Named("hertz").Log(zapcore.DebugLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprint(v...))))
 }
 
 func (HertzLogger) Debug(v ...interface{}) {
-	zap.S().Debug(v...)
+	zap.L().Named("hertz").Log(zapcore.DebugLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprint(v...))))
 }
 
 func (HertzLogger) Info(v ...interface{}) {
-	zap.S().Info(v...)
+	zap.L().Named("hertz").Log(zapcore.InfoLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprint(v...))))
 }
 
 func (HertzLogger) Notice(v ...interface{}) {
-	zap.S().Info(v...)
+	zap.L().Named("hertz").Log(zapcore.InfoLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprint(v...))))
 }
 
 func (HertzLogger) Warn(v ...interface{}) {
-	zap.S().Warn(v...)
+	zap.L().Named("hertz").Log(zapcore.WarnLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprint(v...))))
 }
 
 func (HertzLogger) Error(v ...interface{}) {
-	zap.S().Error(v...)
+	zap.L().Named("hertz").Log(zapcore.ErrorLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprint(v...))))
 }
 
 func (HertzLogger) Fatal(v ...interface{}) {
-	zap.S().Fatal(v...)
+	zap.L().Named("hertz").Log(zapcore.FatalLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprint(v...))))
 }
 
-func (HertzLogger) Tracef(format string, v ...interface{}) {
-	zap.S().Debugf(format, v...)
+func (l HertzLogger) Tracef(format string, v ...interface{}) {
+	l.writef(zapcore.DebugLevel, format, v...)
 }
 
-func (HertzLogger) Debugf(format string, v ...interface{}) {
-	zap.S().Debugf(format, v...)
+func (l HertzLogger) Debugf(format string, v ...interface{}) {
+	l.writef(zapcore.DebugLevel, format, v...)
 }
 
-func (HertzLogger) Infof(format string, v ...interface{}) {
-	zap.S().Infof(format, v...)
+func (l HertzLogger) Infof(format string, v ...interface{}) {
+	l.writef(zapcore.InfoLevel, format, v...)
 }
 
-func (HertzLogger) Noticef(format string, v ...interface{}) {
-	zap.S().Infof(format, v...)
+func (l HertzLogger) Noticef(format string, v ...interface{}) {
+	l.writef(zapcore.InfoLevel, format, v...)
 }
 
-func (HertzLogger) Warnf(format string, v ...interface{}) {
-	zap.S().Warnf(format, v...)
+func (l HertzLogger) Warnf(format string, v ...interface{}) {
+	l.writef(zapcore.WarnLevel, format, v...)
+}
+
+// writef keeps framework-provided text out of the message key: the message stays
+// static and the rendered text travels in a bounded detail field.
+func (HertzLogger) writef(level zapcore.Level, format string, v ...interface{}) {
+	zap.L().Named("hertz").Log(level, "hertz log", zap.String("detail", Clamp(fmt.Sprintf(format, v...))))
 }
 
 func (HertzLogger) Errorf(format string, v ...interface{}) {
 	// Hertz passes err.Error() here, after discarding the parser's error type.
 	if (format == "HERTZ: "+hlog.EngineErrorFormat || format == hlog.EngineErrorFormat) && len(v) == 2 {
 		if reason, ok := v[0].(string); ok && isExpectedRequestError(reason) {
-			zap.S().Debug("hertz expected request error ignored")
+			zap.L().Named("hertz").Debug("hertz expected request error ignored")
 			return
 		}
 	}
-	zap.S().Errorf(format, v...)
+	zap.L().Named("hertz").Log(zapcore.ErrorLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprintf(format, v...))))
 }
 
 func isExpectedRequestError(reason string) bool {
@@ -97,7 +105,7 @@ func isExpectedRequestError(reason string) bool {
 }
 
 func (HertzLogger) Fatalf(format string, v ...interface{}) {
-	zap.S().Fatalf(format, v...)
+	zap.L().Named("hertz").Log(zapcore.FatalLevel, "hertz log", zap.String("detail", Clamp(fmt.Sprintf(format, v...))))
 }
 
 func (l HertzLogger) CtxTracef(_ context.Context, format string, v ...interface{}) {

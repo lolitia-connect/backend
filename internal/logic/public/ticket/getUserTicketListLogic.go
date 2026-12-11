@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 
 	"go.uber.org/zap"
 
@@ -35,10 +36,10 @@ func (l *GetUserTicketListLogic) GetUserTicketList(req *types.GetUserTicketListR
 	if !ok {
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
-	l.Logger.Debugf("current user: %v", u.Id)
+	l.Logger.Debugw("ticket list requested", zap.Int64("user_id", u.Id))
 	total, list, err := l.svcCtx.Store.Ticket().QueryTicketList(l.ctx, req.Page, req.Size, u.Id, req.Status, req.Search)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("ticket list query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryTicketList error: %v", err)
 	}
 	resp = &types.GetUserTicketListResponse{

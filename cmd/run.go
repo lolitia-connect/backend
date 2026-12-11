@@ -81,7 +81,7 @@ func getServers() (*service.Group, *svc.ServiceContext) {
 	if _, err := os.Stat(startConfigPath); os.IsNotExist(err) {
 		if dir := filepath.Dir(startConfigPath); dir != "." {
 			if err = os.MkdirAll(dir, 0750); err != nil {
-				log.Fatalf("Please create the directory %s and place the configuration file %s in it.\n", dir, startConfigPath)
+				log.Fatalf("please create the directory %s and place the configuration file %s in it", dir, startConfigPath)
 			}
 		}
 		// create new config file

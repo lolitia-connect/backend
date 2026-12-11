@@ -28,14 +28,14 @@ func NewUpdateUserAuthMethodLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *UpdateUserAuthMethodLogic) UpdateUserAuthMethod(req *types.UpdateUserAuthMethodRequest) error {
 	method, err := l.svcCtx.Store.User().FindUserAuthMethodByPlatform(l.ctx, req.UserId, req.AuthType)
 	if err != nil {
-		l.Logger.Errorw("get user auth method error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId), zap.Any("auth_type", req.AuthType))
+		l.Logger.Debugw("get user auth method error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId), zap.Any("auth_type", req.AuthType))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Get user auth method error: %v", err.Error())
 	}
 	method.AuthType = req.AuthType
 	method.AuthIdentifier = req.AuthIdentifier
 	method.Verified = true
 	if err = l.svcCtx.Store.User().UpdateUserAuthMethods(l.ctx, method); err != nil {
-		l.Logger.Errorw("update user auth method error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId), zap.Any("auth_type", req.AuthType))
+		l.Logger.Debugw("update user auth method error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId), zap.Any("auth_type", req.AuthType))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Update user auth method error: %v", err.Error())
 	}
 	return nil

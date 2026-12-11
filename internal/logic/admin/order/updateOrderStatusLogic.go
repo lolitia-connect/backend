@@ -8,6 +8,7 @@ import (
 	"github.com/hibiken/asynq"
 	publicorder "github.com/perfect-panel/server/internal/logic/public/order"
 	"github.com/perfect-panel/server/internal/repository"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 
@@ -36,7 +37,7 @@ func (l *UpdateOrderStatusLogic) UpdateOrderStatus(req *types.UpdateOrderStatusR
 	store := l.svcCtx.Store
 	info, err := store.Order().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("findOne error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("order lookup failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOne error: %v", err.Error())
 	}
 	if req.Status == 3 {
@@ -49,7 +50,7 @@ func (l *UpdateOrderStatusLogic) UpdateOrderStatus(req *types.UpdateOrderStatusR
 	if req.PaymentId != 0 {
 		paymentMethod, err := store.Payment().FindOne(l.ctx, req.PaymentId)
 		if err != nil {
-			l.Logger.Errorw("paymentMethod Not Found", zap.Any("err", err.Error()))
+			l.Logger.Debugw("payment method not found", logging.Err(err))
 			return errors.Wrapf(xerr.NewErrCode(xerr.PaymentMethodNotFound), "PaymentMethod not found: %v", err.Error())
 		}
 		info.PaymentId = paymentMethod.Id
@@ -62,7 +63,7 @@ func (l *UpdateOrderStatusLogic) UpdateOrderStatus(req *types.UpdateOrderStatusR
 	err = store.InTx(l.ctx, func(txStore repository.Store) error {
 		orderStore := txStore.Order()
 		if err := orderStore.Update(l.ctx, info); err != nil {
-			l.Logger.Errorw("update error", zap.Any("err", err.Error()), zap.Any("OrderID", info.Id))
+			l.Logger.Debugw("order update failed", zap.Int64("order_id", info.Id), logging.Err(err))
 			return err
 		}
 		if err := orderStore.UpdateOrderStatus(l.ctx, info.OrderNo, req.Status); err != nil {
@@ -74,17 +75,17 @@ func (l *UpdateOrderStatusLogic) UpdateOrderStatus(req *types.UpdateOrderStatusR
 				OrderNo: info.OrderNo,
 			}
 			p, _ := json.Marshal(payload)
-			task := asynq.NewTask(queue.ForthwithActivateOrder, p)
+			task := asynq.NewTask(queue.ForthwithActivateOrder, p, asynq.MaxRetry(5))
 			_, err = l.svcCtx.Queue.EnqueueContext(l.ctx, task)
 			if err != nil {
-				l.Logger.Errorw("enqueue error", zap.Any("err", err.Error()))
+				l.Logger.Warnw("order activation enqueue failed", zap.String("order_no", info.OrderNo), logging.Err(err))
 				return errors.Wrapf(xerr.NewErrCode(xerr.QueueEnqueueError), "Enqueue error: %v", err.Error())
 			}
 		}
 		return nil
 	})
 	if err != nil {
-		l.Logger.Errorw("transaction error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("order status transaction failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Transaction error: %v", err.Error())
 	}
 	return nil

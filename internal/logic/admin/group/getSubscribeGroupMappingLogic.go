@@ -27,14 +27,14 @@ func (l *GetSubscribeGroupMappingLogic) GetSubscribeGroupMapping(req *types.GetS
 	// 1. 查询所有订阅套餐
 	subscribes, err := l.svcCtx.Store.Subscribe().QueryAll(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query subscribes", zap.Any("err", err.Error()))
+		l.Logger.Debugw("failed to query subscribes", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
 	// 2. 查询所有节点组
 	nodeGroups, err := l.svcCtx.Store.Group().QueryAllNodeGroups(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query node groups", zap.Any("err", err.Error()))
+		l.Logger.Debugw("failed to query node groups", zap.Any("err", err.Error()))
 		return nil, err
 	}
 

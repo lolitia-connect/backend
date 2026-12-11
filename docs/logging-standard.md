@@ -105,6 +105,11 @@ logger := logging.NamedLogger(logging.ModuleOrder)  // *zap.Logger，用于直�
 - **大对象与全量集合**：Redis key 列表、用户 id 列表、整个配置结构体、整个 payload。只记录 `zap.Int("key_count", len(keys))`；必要时用 `DEBUG` 记录前若干样本。
 - **敏感字段**：原始 `email`、`token`、`authorization`、`session_id`、`ip`、`openid`。`pkg/logredact` 会把带这些名字的字段整条丢弃，并可能让 Sentry 把整条记录的 `fields` 和 `caller` 替换成 `[Filtered]`。请改用内部 `user_id`、`order_no` 或脱敏摘要定位问题。
 
+### 框架适配器
+
+- Hertz 适配器（`pkg/logging/hertz.go`）只输出静态 message `hertz log`，框架渲染后的文本放在有长度上限的 `detail` 字段；已知的解析类 4xx 错误降为 `DEBUG`。
+- 启动早期（logger 初始化前）与独立 CLI 工具允许使用标准库 `log`/`fmt` 输出到 stderr，这些不属于结构化日志。
+
 ---
 
 ## 4. Sentry 联动
@@ -127,10 +132,30 @@ logger := logging.NamedLogger(logging.ModuleOrder)  // *zap.Logger，用于直�
 3. **终态 / 不可恢复错误**：
    - 幂等跳过 → `return nil`，记 `DEBUG`。
    - 业务终态失败 → `return fmt.Errorf("...: %w", asynq.SkipRetry)`，记 `INFO`（业务）或 `WARN`（非核心）。
+   - 分布式锁未获取：高频任务（下一轮调度即重试）→ `return nil`，记 `DEBUG`；每日/低频繁任务（跳过会丢数据）→ 返回错误，交给小预算重试。
 4. **等待型任务**（如等待支付网关确认）**不得**用“返回 error + 重试耗尽”来轮询。使用 `asynq.ProcessIn(delay)` 延迟重入队，并在 payload 里记录重入次数作为上限。
 5. 若任务自管重试预算（如 `resetTrafficLogic` 的 `retryCountKey`），则**必须**在分级记录后 `return nil`，避免队列再重试一轮。
 6. 定时任务（`scheduler`）本身就是它的重试路径：单次失败记录后 `return nil` 更合适，除非失败会导致数据不一致。
 7. `asynq.Config.ErrorHandler` 负责一次性记录 `task_type`、`task_id`、`retry_count`、`max_retry`、`err`；中间重试 `DEBUG`，耗尽后按核心/非核心记 `ERROR` / `WARN`。
+8. 退避上限由 `queue/queue.go` 的 `retryDelay` 统一压到 30 分钟，避免默认指数退避在 20+ 次重试预算下拖到数天。
+
+### 重试预算矩阵
+
+| 任务 | MaxRetry | 重试路径 |
+| --- | --- | --- |
+| `forthwith:order:activate` | 5（enqueue 时显式设置） | 瞬时错误交给队列；终态错误 `SkipRetry` |
+| `defer:order:close` | 5（首投） / 3（recheck） | 待支付状态用 `ProcessIn(30m)` 重入队，最多 24 次，不占用失败计数 |
+| `scheduler:check:subscription` | 0 | 每 60s 下一轮就是重试 |
+| `traffic:flush` | 0 | 每 30s 下一轮就是重试 |
+| `order:events:publish` | 0 | 每 5s 下一轮就是重试 |
+| `order:stripe:recover` | 0 | 每 1m 下一轮就是重试 |
+| `scheduler:reset:traffic` | 3（仅覆盖 Redis 锁/连接失败） | 业务失败由 handler 自管预算，记录后 `return nil` |
+| `scheduler:traffic:stat` / `scheduler:exchange:rate` | 3 | 每日任务，按退避重试 |
+| `scheduler:recalculate:group` / `order:events:cleanup` | 2 | 非关键维护任务 |
+| `forthwith:quota:task` / 营销邮件 / 邮件 / 短信 | 3 | 瞬时错误重试，终态错误 `SkipRetry` |
+| 插件任务（`QueueAdapter.Enqueue`） | 3 | 插件错误不再放大成 25 次重试 |
+
+**新增任务时必须显式选择 `MaxRetry`**，并按上表判断“下一轮调度是否就是重试”；是则用 `0`，否则给出与任务重要性匹配的小预算。
 
 ### 核心任务清单
 

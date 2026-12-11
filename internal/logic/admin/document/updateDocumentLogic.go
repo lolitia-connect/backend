@@ -35,7 +35,7 @@ func (l *UpdateDocumentLogic) UpdateDocument(req *types.UpdateDocumentRequest) e
 		Tags:    strings.Join(req.Tags, ","),
 		Show:    req.Show,
 	}); err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "failed to update document: %v", err.Error())
 	}
 	return nil

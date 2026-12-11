@@ -20,6 +20,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 
 	"github.com/perfect-panel/server/pkg/lang"
+	"github.com/perfect-panel/server/pkg/logging"
 	semconv "go.opentelemetry.io/otel/semconv/v1.4.0"
 	"go.uber.org/zap"
 )
@@ -81,7 +82,7 @@ func createExporter(c Config) (sdktrace.SpanExporter, error) {
 	case kindJaeger:
 		return otlptracehttp.New(context.Background(), jaegerOptions(c)...)
 	case kindZipkin:
-		zap.S().Warn("zipkin trace exporter is deprecated; use OTLP")
+		zap.S().Warn("zipkin trace exporter is deprecated; use otlp")
 		return zipkin.New(c.Endpoint)
 	case kindOtlpGrpc:
 		// Always treat trace exporter as optional component, so we use nonblock here,
@@ -138,7 +139,7 @@ func jaegerOptions(config Config) []otlptracehttp.Option {
 				endpoint.Scheme = "http"
 			}
 			endpoint.Path = "/v1/traces"
-			zap.S().Warn("legacy Jaeger endpoint uses OTLP HTTP on port 4318")
+			zap.S().Warn("legacy jaeger endpoint uses otlp http on port 4318")
 		} else if endpoint.Path == "" || endpoint.Path == "/" {
 			endpoint.Path = "/v1/traces"
 		}
@@ -171,7 +172,7 @@ func startAgent(c Config) error {
 	if len(c.Endpoint) > 0 {
 		exp, err := createExporter(c)
 		if err != nil {
-			zap.S().Error(err)
+			zap.S().Errorw("trace exporter creation failed", logging.Err(err))
 			return err
 		}
 
@@ -182,7 +183,7 @@ func startAgent(c Config) error {
 	tp = sdktrace.NewTracerProvider(opts...)
 	otel.SetTracerProvider(tp)
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
-		zap.S().Errorf("error: %v", err)
+		zap.S().Errorw("otel error", logging.Err(err))
 	}))
 
 	return nil

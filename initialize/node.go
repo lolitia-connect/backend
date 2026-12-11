@@ -32,7 +32,7 @@ func Node(ctx *svc.ServiceContext) {
 		var dns []config.NodeDNS
 		err = json.Unmarshal([]byte(nodeConfig.DNS), &dns)
 		if err != nil {
-			zap.S().Errorw("unmarshal DNS config error", zap.String("err", err.Error()))
+			zap.S().Errorw("unmarshal dns config error", zap.String("err", err.Error()))
 			panic(err)
 		}
 		c.DNS = dns
@@ -46,7 +46,7 @@ func Node(ctx *svc.ServiceContext) {
 		var outbound []config.NodeOutbound
 		err = json.Unmarshal([]byte(nodeConfig.Outbound), &outbound)
 		if err != nil {
-			zap.S().Errorw("unmarshal Outbound config error", zap.String("err", err.Error()))
+			zap.S().Errorw("unmarshal outbound config error", zap.String("err", err.Error()))
 			panic(err)
 		}
 		c.Outbound = outbound
@@ -56,7 +56,7 @@ func Node(ctx *svc.ServiceContext) {
 
 	nodeMultiplierData, err := ctx.Store.System().FindNodeMultiplierConfig(context.Background())
 	if err != nil {
-		zap.S().Errorw("get Node Multiplier Config Error", zap.Any("err", err.Error()))
+		zap.S().Errorw("get node multiplier config error", zap.Any("err", err.Error()))
 		return
 	}
 
@@ -69,14 +69,14 @@ func Node(ctx *svc.ServiceContext) {
 			Desc:     "Node Multiplier Config",
 			Category: "server",
 		}); err != nil {
-			zap.S().Errorw("create Node Multiplier Config Error", zap.String("err", err.Error()))
+			zap.S().Errorw("create node multiplier config error", zap.String("err", err.Error()))
 		}
 		return
 	}
 
 	var periods []nodeMultiplier.TimePeriod
 	if err := json.Unmarshal([]byte(nodeMultiplierData.Value), &periods); err != nil {
-		zap.S().Errorw("unmarshal Node Multiplier Config Error", zap.Any("err", err.Error()), zap.Any("value", nodeMultiplierData.Value))
+		zap.S().Errorw("unmarshal node multiplier config error", zap.Any("err", err.Error()), zap.Any("value", nodeMultiplierData.Value))
 	}
 	ctx.NodeMultiplierManager = nodeMultiplier.NewNodeMultiplierManager(periods)
 }

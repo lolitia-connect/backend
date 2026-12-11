@@ -6,6 +6,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/client"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -32,7 +33,7 @@ func (l *CreateSubscribeApplicationLogic) CreateSubscribeApplication(req *types.
 	tool.DeepCopy(&link, req.DownloadLink)
 	linkData, err := link.Marshal()
 	if err != nil {
-		l.Logger.Errorf("failed to marshal download link: %v", err)
+		l.Logger.Debugw("subscribe application download link marshal failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), " Failed to marshal download link")
 	}
 	data := &client.SubscribeApplication{
@@ -53,7 +54,7 @@ func (l *CreateSubscribeApplicationLogic) CreateSubscribeApplication(req *types.
 
 	err = l.svcCtx.Store.Client().Insert(l.ctx, data)
 	if err != nil {
-		l.Logger.Errorf("failed to create subscribe application: %v", err)
+		l.Logger.Debugw("subscribe application create failed", logging.Err(err))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.DatabaseInsertError), "Failed to create subscribe application")
 	}
 

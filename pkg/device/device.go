@@ -13,6 +13,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/gorilla/websocket"
+	"github.com/perfect-panel/server/pkg/logging"
 )
 
 type Operator int
@@ -231,7 +232,7 @@ func (dm *DeviceManager) AddDevice(w http.ResponseWriter, r *http.Request, sessi
 	// **Upgrade WebSocket connection**
 	conn, err := dm.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		zap.S().Infof("webSocket upgrade failed: %v", err)
+		zap.S().Debugw("websocket upgrade failed", logging.Err(err))
 		return
 	}
 
@@ -360,7 +361,6 @@ func (dm *DeviceManager) StartHeartbeatCheck() {
 			}
 			return true
 		})
-		//zap.S().Infof("Total online devices: %d\n", dm.totalOnline)
 	}
 }
 

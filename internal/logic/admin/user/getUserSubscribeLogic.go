@@ -30,7 +30,7 @@ func NewGetUserSubscribeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 func (l *GetUserSubscribeLogic) GetUserSubscribe(req *types.GetUserSubscribeListRequest) (resp *types.GetUserSubscribeListResponse, err error) {
 	data, err := l.svcCtx.Store.User().QueryUserSubscribe(l.ctx, req.UserId, 0, 1, 2, 3, 4, 5)
 	if err != nil {
-		l.Logger.Errorw("get User Subscribe Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("get user subscribe error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Get User Subscribe Error")
 	}
 

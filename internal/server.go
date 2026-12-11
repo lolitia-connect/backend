@@ -13,6 +13,7 @@ import (
 	"github.com/perfect-panel/server/internal/transport/httpserver"
 	"go.uber.org/zap"
 
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/proc"
 	"github.com/perfect-panel/server/pkg/trace"
 
@@ -87,7 +88,7 @@ func (m *Service) Run() error {
 	// panic so that an existing deployment with legacy case-variant rows is
 	// not taken offline by the upgrade.
 	if err := m.svc.Store.User().ValidateEmailIdentityUniqueness(context.Background()); err != nil {
-		zap.S().Errorw("email identity uniqueness check failed", zap.String("err", err.Error()))
+		zap.S().Errorw("email identity uniqueness check failed", logging.Err(err))
 	}
 
 	// get server port
@@ -107,7 +108,7 @@ func (m *Service) Run() error {
 		if err != nil {
 			return err
 		}
-		zap.S().Infof("module registered on port %d", port)
+		zap.S().Infow("module registered", zap.Int("port", port))
 	}
 
 	serverAddr := fmt.Sprintf("%v:%d", host, port)
@@ -139,7 +140,7 @@ func (m *Service) Run() error {
 		m.server = server
 		m.restarting = false
 		m.mu.Unlock()
-		zap.S().Infof("server start at %v", serverAddr)
+		zap.S().Infow("server started", zap.String("addr", serverAddr))
 		err = server.Run()
 		m.mu.Lock()
 		restart := m.restarting && m.ctx.Err() == nil
@@ -161,7 +162,7 @@ func (m *Service) Stop() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(ctx); err != nil {
-		zap.S().Errorw("server shutdown error", zap.String("err", err.Error()))
+		zap.S().Errorw("server shutdown error", logging.Err(err))
 	}
 	zap.S().Info("server shutdown")
 }
@@ -181,7 +182,7 @@ func (m *Service) Restart() error {
 		m.mu.Lock()
 		m.restarting = false
 		m.mu.Unlock()
-		zap.S().Errorw("server shutdown error", zap.String("err", err.Error()))
+		zap.S().Errorw("server shutdown error", logging.Err(err))
 		return err
 	}
 	zap.S().Info("server shutdown")

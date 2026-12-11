@@ -60,7 +60,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	// Get user from context
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
@@ -68,7 +68,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	lockKey := fmt.Sprintf("redemption_lock:%d:%s", u.Id, req.Code)
 	lockSuccess, err := l.svcCtx.Redis.SetNX(l.ctx, lockKey, "1", 10*time.Second).Result()
 	if err != nil {
-		l.Logger.Errorw("acquire lock failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("acquire lock failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "system busy, please try again later")
 	}
 	if !lockSuccess {
@@ -84,7 +84,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 			l.Logger.Debug("redemption code not found")
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "redemption code not found")
 		}
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption code error: %v", err.Error())
 	}
 
@@ -103,7 +103,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	// Check if user has already redeemed this code
 	userRecords, err := l.svcCtx.Store.RedemptionRecord().FindByUserId(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption records error: %v", err.Error())
 	}
 	for _, record := range userRecords {
@@ -119,7 +119,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 		if ent.IsNotFound(err) {
 			return nil, errors.Wrap(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe plan not found")
 		}
-		l.Logger.Errorw("subscribe plan lookup failed", "error", err)
+		l.Logger.Debugw("subscribe plan lookup failed", "error", err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "subscribe plan lookup failed: %v", err)
 	}
 
@@ -134,7 +134,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	if subscribePlan.Quota > 0 {
 		count, err := l.svcCtx.Store.User().CountUserSubscribesByUserAndSubscribe(l.ctx, u.Id, redemptionCode.SubscribePlan)
 		if err != nil {
-			l.Logger.Errorw("check quota failed", zap.Any("err", err.Error()))
+			l.Logger.Debugw("check quota failed", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "check quota failed")
 		}
 		if count >= subscribePlan.Quota {
@@ -178,7 +178,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	jsonData, _ := json.Marshal(cacheData)
 	err = l.svcCtx.Redis.Set(l.ctx, cacheKey, jsonData, 2*time.Hour).Err()
 	if err != nil {
-		l.Logger.Errorw("cache redemption data failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("cache redemption data failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "cache redemption data failed")
 	}
 
@@ -187,7 +187,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	})
 	if err != nil {
 		l.svcCtx.Redis.Del(l.ctx, cacheKey)
-		l.Logger.Errorw("create order failed", "error", err)
+		l.Logger.Debugw("create order failed", "error", err)
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.DatabaseInsertError), "create order failed")
 	}
 
@@ -213,7 +213,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 			return store.Order().Delete(cleanup, current.Id)
 		})
 		if delErr != nil {
-			l.Logger.Errorw("delete order failed after enqueue error", "order_id", orderInfo.Id, "error", delErr)
+			l.Logger.Debugw("delete order failed after enqueue error", "order_id", orderInfo.Id, "error", delErr)
 		} else {
 			l.svcCtx.Redis.Del(cleanup, cacheKey)
 		}

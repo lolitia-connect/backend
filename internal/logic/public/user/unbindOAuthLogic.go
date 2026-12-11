@@ -31,7 +31,7 @@ func NewUnbindOAuthLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Unbin
 func (l *UnbindOAuthLogic) UnbindOAuth(req *types.UnbindOAuthRequest) error {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if !l.validator(req) {
@@ -39,7 +39,7 @@ func (l *UnbindOAuthLogic) UnbindOAuth(req *types.UnbindOAuthRequest) error {
 	}
 	err := l.svcCtx.Store.User().DeleteUserAuthMethods(l.ctx, u.Id, req.Method)
 	if err != nil {
-		l.Logger.Errorw("delete user auth methods failed", zap.Any("err", err.Error()))
+		l.Logger.Debugw("delete user auth methods failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete user auth methods failed: %v", err.Error())
 	}
 

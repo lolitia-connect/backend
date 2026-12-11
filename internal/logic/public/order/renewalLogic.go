@@ -11,6 +11,7 @@ import (
 	"github.com/perfect-panel/server/internal/orderaudit"
 	"github.com/perfect-panel/server/internal/orderflow"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 
 	"github.com/hibiken/asynq"
 	"github.com/perfect-panel/server/internal/model/order"
@@ -46,11 +47,11 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 	store := l.svcCtx.Store
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if req.Quantity <= 0 {
-		l.Logger.Debugf("quantity is less than or equal to 0, setting to 1")
+		l.Logger.Debugw("order quantity normalized", zap.Int("quantity", 1))
 		req.Quantity = 1
 	}
 
@@ -67,7 +68,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		return nil, xerr.NewErrCode(xerr.InvalidAccess)
 	}
 	if err != nil {
-		l.Logger.Errorw("user subscription lookup failed", "error", err)
+		l.Logger.Debugw("user subscription lookup failed", zap.Int64("user_subscribe_id", req.UserSubscribeID), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user subscribe error: %v", err.Error())
 	}
 	// find subscription
@@ -82,7 +83,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		if ent.IsNotFound(err) {
 			return nil, xerr.NewErrCode(xerr.SubscribeNotAvailable)
 		}
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSubscribe.SubscribeId))
+		l.Logger.Debugw("subscribe query failed", zap.Int64("subscribe_id", userSubscribe.SubscribeId), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 	// check subscribe plan status
@@ -131,7 +132,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		}
 		count, err := store.Order().CountUserCouponUsage(l.ctx, u.Id, req.Coupon)
 		if err != nil {
-			l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id), zap.Any("coupon", req.Coupon))
+			l.Logger.Debugw("coupon query failed", zap.Int64("user_id", u.Id), logging.Err(err))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find coupon error: %v", err.Error())
 		}
 		if couponInfo.UserLimit > 0 && count >= couponInfo.UserLimit {
@@ -144,14 +145,14 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		if ent.IsNotFound(err) {
 			return nil, xerr.NewErrCode(xerr.PaymentMethodNotFound)
 		}
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Debugw("payment method query failed", zap.Int64("payment_id", req.Payment), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment error: %v", err.Error())
 	}
 	amount -= coupon
 
 	walletInfo, err := store.Wallet().FindOne(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Debugw("wallet query failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find wallet error: %v", err.Error())
 	}
 	var deductionAmount int64
@@ -212,7 +213,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 			}
 			fresh.GiftAmount -= orderInfo.GiftAmount
 			if err := txStore.Wallet().UpdateBalanceFields(l.ctx, fresh); err != nil {
-				l.Logger.Errorw("database update error", zap.Any("err", err.Error()), zap.Any("wallet", fresh))
+				l.Logger.Debugw("wallet update failed", zap.Int64("user_id", u.Id), logging.Err(err))
 				return err
 			}
 			// create deduction record
@@ -233,7 +234,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 				ObjectID: u.Id,
 				Content:  string(content),
 			}); err != nil {
-				l.Logger.Errorw("database insert error", zap.Any("err", err.Error()), zap.Any("deductionLog", giftLog))
+				l.Logger.Debugw("order gift log insert failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 				return err
 			}
 		}
@@ -248,7 +249,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 	})
 	if err != nil {
 		if !xerr.IsRejection(err) {
-			l.Logger.Errorw("order transaction failed", "error", err)
+			l.Logger.Debugw("order transaction failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 		}
 		return nil, errors.Wrapf(err, "insert order error: %v", err.Error())
 	}
@@ -258,14 +259,14 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("marshal payload error", zap.Any("err", err.Error()), zap.Any("payload", payload))
+		l.Logger.Warnw("close order payload marshal failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	}
 	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("enqueue task error", zap.Any("err", err.Error()), zap.Any("task", task))
+		l.Logger.Warnw("close order enqueue failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	} else {
-		l.Logger.Infow("enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Debugw("close order enqueued", zap.String("order_no", orderInfo.OrderNo), zap.String("task_id", taskInfo.ID))
 	}
 	return &types.RenewalOrderResponse{
 		OrderNo: orderInfo.OrderNo,

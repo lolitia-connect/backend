@@ -13,6 +13,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	types2 "github.com/perfect-panel/server/queue/types"
@@ -41,13 +42,13 @@ func (l *CreateBatchSendEmailTaskLogic) CreateBatchSendEmailTask(req *types.Crea
 		RegisterEndTime:   req.RegisterEndTime,
 	})
 	if err != nil {
-		l.Logger.Errorw("failed to fetch email addresses", zap.String("err", err.Error()))
+		l.Logger.Debugw("email recipient lookup failed", logging.Err(err))
 		return xerr.NewErrCode(xerr.DatabaseQueryError)
 	}
 
 	// 邮箱列表为空，返回错误
 	if len(emails) == 0 && scope != task.ScopeSkip {
-		l.Logger.Errorf("no email addresses found for the specified scope")
+		l.Logger.Debugw("email campaign rejected", zap.String("reason", "no recipients in scope"))
 		return xerr.NewErrMsg("No email addresses found for the specified scope")
 	}
 
@@ -60,7 +61,7 @@ func (l *CreateBatchSendEmailTaskLogic) CreateBatchSendEmailTask(req *types.Crea
 		additionalEmails = tool.RemoveDuplicateElements(strings.Split(req.Additional, "\n")...)
 	}
 	if len(additionalEmails) == 0 && scope == task.ScopeSkip {
-		l.Logger.Errorf("no additional email addresses provided for skip scope")
+		l.Logger.Debugw("email campaign rejected", zap.String("reason", "no additional recipients"))
 		return xerr.NewErrMsg("No additional email addresses provided for skip scope")
 	}
 
@@ -110,19 +111,19 @@ func (l *CreateBatchSendEmailTaskLogic) CreateBatchSendEmailTask(req *types.Crea
 	}
 
 	if err = l.svcCtx.Store.Task().Insert(l.ctx, taskInfo); err != nil {
-		l.Logger.Errorw("failed to create email task", zap.String("err", err.Error()))
+		l.Logger.Debugw("email campaign task insert failed", logging.Err(err))
 		return xerr.NewErrCode(xerr.DatabaseInsertError)
 	}
 	// create task
-	l.Logger.Infof("successfully created email task with ID: %d", taskInfo.Id)
+	l.Logger.Infow("email campaign created", zap.Int64("task_id", taskInfo.Id), zap.Uint64("recipient_count", total))
 
 	t := asynq.NewTask(types2.ScheduledBatchSendEmail, []byte(strconv.FormatInt(taskInfo.Id, 10)))
-	info, err := l.svcCtx.Queue.EnqueueContext(l.ctx, t, asynq.ProcessAt(scheduledAt), asynq.Timeout(types2.BatchEmailTaskTimeout))
+	info, err := l.svcCtx.Queue.EnqueueContext(l.ctx, t, asynq.ProcessAt(scheduledAt), asynq.Timeout(types2.BatchEmailTaskTimeout), asynq.MaxRetry(3))
 	if err != nil {
-		l.Logger.Errorw("failed to enqueue email task", zap.String("err", err.Error()))
+		l.Logger.Debugw("email campaign enqueue failed", logging.Err(err))
 		return xerr.NewErrCode(xerr.QueueEnqueueError)
 	}
-	l.Logger.Infof("successfully enqueued email task with ID: %s, scheduled at: %s", info.ID, scheduledAt.Format(time.DateTime))
+	l.Logger.Infow("email campaign enqueued", zap.String("task_id", info.ID), zap.Time("scheduled_at", scheduledAt))
 	modellog.RecordAdminAction(l.ctx, l.svcCtx.Store.Log(), modellog.AdminAction{Action: "marketing.email.create", Object: "task", ObjectID: taskInfo.Id, Detail: fmt.Sprintf("recipients=%d,scope=%d", total, scope.Int8())})
 
 	return nil

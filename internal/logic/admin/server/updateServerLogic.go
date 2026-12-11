@@ -7,6 +7,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/ip"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -32,12 +33,12 @@ func (l *UpdateServerLogic) UpdateServer(req *types.UpdateServerRequest) error {
 	nodeStore := l.svcCtx.Store.Node()
 	data, err := nodeStore.FindOneServer(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("findOneServer Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("server lookup failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find server error: %v", err.Error())
 	}
 	storedProtocols, err := data.UnmarshalProtocols()
 	if err != nil {
-		l.Logger.Errorw("unmarshalProtocols Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("server protocols unmarshal failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "unmarshal protocols error: %v", err.Error())
 	}
 	data.Name = req.Name
@@ -56,7 +57,7 @@ func (l *UpdateServerLogic) UpdateServer(req *types.UpdateServerRequest) error {
 	if addressChanged || req.Country == "" {
 		result, err := ip.GetRegionByIp(req.Address)
 		if err != nil {
-			l.Logger.Warnw("getRegionByIp failed, preserving submitted location", zap.Error(err))
+			l.Logger.Warnw("get region by ip failed, preserving submitted location", zap.Error(err))
 		} else {
 			data.City = result.City
 			data.Country = result.Country
@@ -75,12 +76,12 @@ func (l *UpdateServerLogic) UpdateServer(req *types.UpdateServerRequest) error {
 		tool.DeepCopy(&protocol, item)
 
 		if err := applyGeneratedProtocolKeys(&protocol); err != nil {
-			l.Logger.Errorw("generate Protocol Key Error", zap.String("err", err.Error()))
+			l.Logger.Debugw("protocol key generation failed", logging.Err(err))
 			return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "generate protocol key error: %v", err)
 		}
 		normalized, err := node.NormalizeProtocolForStorage(protocol)
 		if err != nil {
-			l.Logger.Errorw("normalize Protocol Error", zap.String("err", err.Error()))
+			l.Logger.Debugw("protocol normalize failed", logging.Err(err))
 			return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "protocol config is invalid"), "normalize protocol error: %v", err)
 		}
 		// The admin form cannot submit cert_pin_sha256, so the stored value has
@@ -90,13 +91,13 @@ func (l *UpdateServerLogic) UpdateServer(req *types.UpdateServerRequest) error {
 	}
 	err = data.MarshalProtocols(protocols)
 	if err != nil {
-		l.Logger.Errorw("marshal Protocols Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("protocols marshal failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "protocols marshal error"), "protocols marshal error: %v", err)
 	}
 
 	err = nodeStore.UpdateServer(l.ctx, data)
 	if err != nil {
-		l.Logger.Errorw("updateServer Error", zap.String("err", err.Error()))
+		l.Logger.Debugw("server update failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update server error: %v", err.Error())
 	}
 

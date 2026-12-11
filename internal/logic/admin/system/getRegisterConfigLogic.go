@@ -31,7 +31,7 @@ func (l *GetRegisterConfigLogic) GetRegisterConfig() (*types.RegisterConfig, err
 	// get register config from database
 	configs, err := l.svcCtx.Store.System().GetRegisterConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()))
+		l.Logger.Debugw("database query error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get register config error: %v", err.Error())
 	}
 

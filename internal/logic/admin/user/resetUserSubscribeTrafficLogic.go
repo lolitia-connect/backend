@@ -29,7 +29,7 @@ func NewResetUserSubscribeTrafficLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *ResetUserSubscribeTrafficLogic) ResetUserSubscribeTraffic(req *types.ResetUserSubscribeTrafficRequest) error {
 	userSub, err := l.svcCtx.Store.User().FindOneSubscribe(l.ctx, req.UserSubscribeId)
 	if err != nil {
-		l.Logger.Errorw("findOneSubscribe error", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
+		l.Logger.Debugw("find one subscribe error", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), " FindOneSubscribe error: %v", err.Error())
 	}
 	if userSub == nil {
@@ -40,12 +40,12 @@ func (l *ResetUserSubscribeTrafficLogic) ResetUserSubscribeTraffic(req *types.Re
 	}
 	err = l.svcCtx.Store.User().ResetSubscribeCounters(l.ctx, userSub.Id)
 	if err != nil {
-		l.Logger.Errorw("updateSubscribe error", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
+		l.Logger.Debugw("update subscribe error", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), " UpdateSubscribe error: %v", err.Error())
 	}
 	// Clear subscribe cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId); err != nil {
-		l.Logger.Errorw("failed to clear subscribe cache", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSub.SubscribeId))
+		l.Logger.Debugw("failed to clear subscribe cache", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSub.SubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "failed to clear subscribe cache: %v", err.Error())
 	}
 	return nil

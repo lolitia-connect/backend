@@ -33,7 +33,7 @@ func (l *PrePurchaseOrderLogic) PrePurchaseOrder(req *types.PrePurchaseOrderRequ
 	// find subscribe plan
 	sub, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.SubscribeId)
 	if err != nil {
-		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
+		l.Logger.Debugw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 	var discount float64 = 1
@@ -73,7 +73,7 @@ func (l *PrePurchaseOrderLogic) PrePurchaseOrder(req *types.PrePurchaseOrderRequ
 	if req.Payment != 0 {
 		payment, err := l.svcCtx.Store.Payment().FindOne(l.ctx, req.Payment)
 		if err != nil {
-			l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
+			l.Logger.Debugw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment method error: %v", err.Error())
 		}
 		feeAmount, err = payment.HandlingFee(amount)

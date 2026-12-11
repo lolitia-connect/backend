@@ -39,11 +39,11 @@ func (l *AlipayNotifyLogic) AlipayNotify(r *http.Request) error {
 	}
 	var config payment.AlipayF2FConfig
 	if err := config.Unmarshal([]byte(data.Config)); err != nil {
-		l.Logger.Error("[AlipayNotify] Unmarshal config failed", zap.Any("error", err.Error()))
+		l.Logger.Errorw("unmarshal config failed", zap.Any("err", err.Error()))
 		return err
 	}
 	if err := r.ParseForm(); err != nil {
-		l.Logger.Error("[AlipayNotify] Parse form failed", zap.Any("error", err.Error()))
+		l.Logger.Errorw("parse form failed", zap.Any("err", err.Error()))
 		return err
 	}
 	client := alipay.NewClient(alipay.Config{
@@ -56,20 +56,20 @@ func (l *AlipayNotifyLogic) AlipayNotify(r *http.Request) error {
 	})
 	notify, err := client.DecodeNotification(l.ctx, r.Form)
 	if err != nil {
-		l.Logger.Error("[AlipayNotify] Decode notification failed", zap.Any("error", err.Error()))
+		l.Logger.Errorw("decode notification failed", zap.Any("err", err.Error()))
 		return err
 	}
 	if notify.Status == alipay.Success {
 		_, err := store.Order().FindOneByOrderNo(l.ctx, notify.OrderNo)
 		if err != nil {
-			l.Logger.Error("[AlipayNotify] Find order failed", zap.Any("error", err.Error()), zap.Any("orderNo", notify.OrderNo))
+			l.Logger.Errorw("find order failed", zap.Any("err", err.Error()), zap.Any("order_no", notify.OrderNo))
 			return errors.Wrapf(xerr.NewErrCode(xerr.OrderNotExist), "order not exist: %v", notify.OrderNo)
 		}
 
 		activate, err := settlePayment(l.ctx, store, data, notify.OrderNo, r.Form.Get("trade_no"), notify.Amount, "CNY")
 		if err != nil {
 			if !IsRejectedNotification(err) {
-				l.Logger.Errorw("[AlipayNotify] Order settlement failed", "error", err)
+				l.Logger.Errorw("order settlement failed", "error", err)
 			}
 			return err
 		}
@@ -77,7 +77,7 @@ func (l *AlipayNotifyLogic) AlipayNotify(r *http.Request) error {
 			return enqueueActivation(l.ctx, l.svcCtx, notify.OrderNo)
 		}
 	} else {
-		l.Logger.Debugw("[AlipayNotify] Payment not settled", "status", string(notify.Status))
+		l.Logger.Debugw("payment not settled", "status", string(notify.Status))
 	}
 	return nil
 }

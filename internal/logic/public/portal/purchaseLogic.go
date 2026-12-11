@@ -65,7 +65,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 	// find subscribe plan
 	sub, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.SubscribeId)
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 
@@ -123,7 +123,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 	// find payment method
 	paymentConfig, err := l.svcCtx.Store.Payment().FindOne(l.ctx, req.Payment)
 	if err != nil {
-		l.Logger.Error("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.PaymentMethodNotFound), "find payment method error: %v", err.Error())
 	}
 
@@ -182,7 +182,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 				return err
 			}
 		}
-		l.Logger.Infow("[Purchase] Guest order", zap.Any("order_no", orderInfo.OrderNo), zap.Any("identifier", req.Identifier))
+		l.Logger.Infow("guest order", zap.Any("order_no", orderInfo.OrderNo), zap.Any("identifier", req.Identifier))
 
 		// Decrease subscribe plan stock
 		if err := store.Subscribe().ReserveInventory(l.ctx, sub.Id); err != nil {
@@ -199,7 +199,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 		return orderaudit.InsertCreated(l.ctx, store.Log(), orderInfo, orderaudit.SourceGuest)
 	})
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Database transaction error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database transaction error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "transaction error: %v", err.Error())
 	}
 	// Deferred task
@@ -208,14 +208,14 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder Task] Marshal payload error", zap.Any("error", err.Error()), zap.Any("payload", payload))
+		l.Logger.Errorw("marshal payload error", zap.Any("err", err.Error()), zap.Any("payload", payload))
 	}
-	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(25))
+	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder Task] Enqueue task error", zap.Any("error", err.Error()), zap.Any("task", taskInfo))
+		l.Logger.Errorw("enqueue task error", zap.Any("err", err.Error()), zap.Any("task", taskInfo))
 	} else {
-		l.Logger.Infow("[CloseOrder Task] Enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Infow("enqueue task success", zap.Any("TaskID", taskInfo.ID))
 	}
 	resp = &types.PortalPurchaseResponse{OrderNo: orderInfo.OrderNo, CheckoutToken: checkoutToken}
 	return resp, nil

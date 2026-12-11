@@ -40,7 +40,7 @@ func (l *UpdateUserTicketStatusLogic) UpdateUserTicketStatus(req *types.UpdateUs
 	}
 	err := l.svcCtx.Store.Ticket().UpdateTicketStatus(l.ctx, req.Id, u.Id, *req.Status)
 	if err != nil {
-		l.Logger.Errorw("[UpdateUserTicketStatusLogic] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update ticket error: %v", err.Error())
 	}
 	return nil

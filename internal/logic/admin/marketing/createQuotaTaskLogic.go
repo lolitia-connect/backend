@@ -43,7 +43,7 @@ func (l *CreateQuotaTaskLogic) CreateQuotaTask(req *types.CreateQuotaTaskRequest
 		EndTime:     req.EndTime,
 	})
 	if err != nil {
-		l.Logger.Errorf("[CreateQuotaTask] find subscribers error: %v", err.Error())
+		l.Logger.Errorw("find subscribers error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribers error")
 	}
 	if len(subIds) == 0 {
@@ -77,16 +77,16 @@ func (l *CreateQuotaTaskLogic) CreateQuotaTask(req *types.CreateQuotaTaskRequest
 	}
 
 	if err := l.svcCtx.Store.Task().Insert(l.ctx, newTask); err != nil {
-		l.Logger.Errorf("[CreateQuotaTask] create task error: %v", err.Error())
+		l.Logger.Errorw("create task error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create task error")
 	}
 
 	// enqueue task
 	queueTask := asynq.NewTask(queueType.ForthwithQuotaTask, []byte(strconv.FormatInt(newTask.Id, 10)))
 	if _, err := l.svcCtx.Queue.EnqueueContext(l.ctx, queueTask); err != nil {
-		l.Logger.Errorf("[CreateQuotaTask] enqueue task error: %v", err.Error())
+		l.Logger.Errorw("enqueue task error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.QueueEnqueueError), "enqueue task error")
 	}
-	zap.S().Infof("[CreateQuotaTask] Successfully created task with ID: %d", newTask.Id)
+	zap.S().Infof("successfully created task with ID: %d", newTask.Id)
 	return nil
 }

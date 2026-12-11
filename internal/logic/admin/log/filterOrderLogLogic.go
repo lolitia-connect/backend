@@ -38,7 +38,7 @@ func (l *FilterOrderLogLogic) FilterOrderLog(req *types.FilterOrderLogRequest) (
 		Search:    req.Search,
 	})
 	if err != nil {
-		l.Logger.Errorf("[FilterOrderLog] failed to filter system log: %v", err.Error())
+		l.Logger.Errorw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log: %v", err.Error())
 	}
 
@@ -46,7 +46,7 @@ func (l *FilterOrderLogLogic) FilterOrderLog(req *types.FilterOrderLogRequest) (
 	for _, datum := range data {
 		var content log.OrderCreated
 		if err = content.Unmarshal([]byte(datum.Content)); err != nil {
-			l.Logger.Errorf("[FilterOrderLog] failed to unmarshal content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.OrderLog{

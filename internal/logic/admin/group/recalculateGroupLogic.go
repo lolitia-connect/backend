@@ -121,7 +121,7 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 	// 1.5 查询所有参与计算的节点组ID
 	calculationNodeGroups, err := store.Group().QueryCalculationNodeGroups(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query calculation node groups", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to query calculation node groups", zap.Any("err", err.Error()))
 		return 0, err
 	}
 
@@ -141,7 +141,7 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 
 	subscribeInfos, err := store.Subscribe().FindByIds(l.ctx, subscribeIds)
 	if err != nil {
-		l.Logger.Errorw("failed to query subscribe infos", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to query subscribe infos", zap.Any("err", err.Error()))
 		return 0, err
 	}
 
@@ -260,7 +260,7 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 		} else {
 			l.Logger.Errorw("failed to marshal user data",
 				zap.Any("node_group_id", nodeGroupId),
-				zap.Any("error", err.Error()))
+				zap.Any("err", err.Error()))
 		}
 
 		// 创建历史详情（使用 node_group_id 作为分组标识）
@@ -274,7 +274,7 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 			return 0, fmt.Errorf("write history detail for group %d: %w", nodeGroupId, err)
 		}
 
-		l.Logger.Infof("Average Group (node_group_id=%d): users=%d, nodes=%d",
+		l.Logger.Infof("average Group (node_group_id=%d): users=%d, nodes=%d",
 			nodeGroupId, userCount, nodeCount)
 	}
 
@@ -307,7 +307,7 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 	// 1.5 查询所有参与计算的节点组ID
 	calculationNodeGroups, err := store.Group().QueryCalculationNodeGroups(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query calculation node groups", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to query calculation node groups", zap.Any("err", err.Error()))
 		return 0, err
 	}
 
@@ -327,7 +327,7 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 
 	subscribeInfos, err := store.Subscribe().FindByIds(l.ctx, subscribeIds)
 	if err != nil {
-		l.Logger.Errorw("failed to query subscribe infos", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to query subscribe infos", zap.Any("err", err.Error()))
 		return 0, err
 	}
 
@@ -443,7 +443,7 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 		} else {
 			l.Logger.Errorw("failed to marshal user data",
 				zap.Any("node_group_id", nodeGroupId),
-				zap.Any("error", err.Error()))
+				zap.Any("err", err.Error()))
 		}
 
 		// 创建历史详情
@@ -457,7 +457,7 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 			return 0, fmt.Errorf("write history detail for group %d: %w", nodeGroupId, err)
 		}
 
-		l.Logger.Infof("Subscribe Group (node_group_id=%d): users=%d, nodes=%d",
+		l.Logger.Infof("subscribe Group (node_group_id=%d): users=%d, nodes=%d",
 			nodeGroupId, userCount, nodeCount)
 	}
 
@@ -477,7 +477,7 @@ func (l *RecalculateGroupLogic) executeTrafficGrouping(store repository.Store, h
 	// 1. 获取所有设置了流量区间的节点组
 	nodeGroups, err := store.Group().QueryPositiveTrafficCalculationNodeGroups(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query node groups", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to query node groups", zap.Any("err", err.Error()))
 		return 0, err
 	}
 
@@ -492,7 +492,7 @@ func (l *RecalculateGroupLogic) executeTrafficGrouping(store repository.Store, h
 	// 2. 查询所有有效且未锁定的用户订阅及其已用流量
 	userSubscribes, err := store.User().FindUnlockedSubscribesForGroupUpdate(l.ctx, 0, 1)
 	if err != nil {
-		l.Logger.Errorw("failed to query user subscribes", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to query user subscribes", zap.Any("err", err.Error()))
 		return 0, err
 	}
 
@@ -571,7 +571,7 @@ func (l *RecalculateGroupLogic) executeTrafficGrouping(store repository.Store, h
 		if err != nil {
 			l.Logger.Errorw("failed to marshal user data",
 				zap.Any("node_group_id", nodeGroupId),
-				zap.Any("error", err.Error()))
+				zap.Any("err", err.Error()))
 			continue
 		}
 

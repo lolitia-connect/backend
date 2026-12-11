@@ -29,7 +29,7 @@ func NewGetTicketListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Get
 func (l *GetTicketListLogic) GetTicketList(req *types.GetTicketListRequest) (resp *types.GetTicketListResponse, err error) {
 	total, list, err := l.svcCtx.Store.Ticket().QueryTicketList(l.ctx, int(req.Page), int(req.Size), req.UserId, req.Status, req.Search)
 	if err != nil {
-		l.Logger.Errorw("[GetTicketList] Query Database Error: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryTicketList error: %v", err)
 	}
 	resp = &types.GetTicketListResponse{

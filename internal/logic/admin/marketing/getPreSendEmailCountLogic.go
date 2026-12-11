@@ -34,7 +34,7 @@ func (l *GetPreSendEmailCountLogic) GetPreSendEmailCount(req *types.GetPreSendEm
 		RegisterEndTime:   req.RegisterEndTime,
 	})
 	if err != nil {
-		l.Logger.Errorf("[GetPreSendEmailCount] Count error: %v", err)
+		l.Logger.Errorf("count error: %v", err)
 		return nil, xerr.NewErrMsg("Failed to count emails")
 	}
 

@@ -29,13 +29,13 @@ func NewUpdateUserNotifySettingLogic(ctx context.Context, svcCtx *svc.ServiceCon
 func (l *UpdateUserNotifySettingLogic) UpdateUserNotifySetting(req *types.UpdateUserNotifySettingRequest) error {
 	userInfo, err := l.svcCtx.Store.User().FindOne(l.ctx, req.UserId)
 	if err != nil {
-		l.Logger.Errorw("[UpdateUserNotifySettingLogic] Find User Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+		l.Logger.Errorw("find User Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Find User Error")
 	}
 	tool.DeepCopy(userInfo, req)
 	err = l.svcCtx.Store.User().Update(l.ctx, userInfo)
 	if err != nil {
-		l.Logger.Errorw("[UpdateUserNotifySettingLogic] Update User Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+		l.Logger.Errorw("update User Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Update User Error")
 	}
 	return nil

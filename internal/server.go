@@ -87,7 +87,7 @@ func (m *Service) Run() error {
 	// panic so that an existing deployment with legacy case-variant rows is
 	// not taken offline by the upgrade.
 	if err := m.svc.Store.User().ValidateEmailIdentityUniqueness(context.Background()); err != nil {
-		zap.S().Errorf("email identity uniqueness check failed: %s", err.Error())
+		zap.S().Errorw("email identity uniqueness check failed", zap.String("err", err.Error()))
 	}
 
 	// get server port
@@ -161,7 +161,7 @@ func (m *Service) Stop() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(ctx); err != nil {
-		zap.S().Errorf("server shutdown error: %s", err.Error())
+		zap.S().Errorw("server shutdown error", zap.String("err", err.Error()))
 	}
 	zap.S().Info("server shutdown")
 }
@@ -181,7 +181,7 @@ func (m *Service) Restart() error {
 		m.mu.Lock()
 		m.restarting = false
 		m.mu.Unlock()
-		zap.S().Errorf("server shutdown error: %v", err.Error())
+		zap.S().Errorw("server shutdown error", zap.String("err", err.Error()))
 		return err
 	}
 	zap.S().Info("server shutdown")

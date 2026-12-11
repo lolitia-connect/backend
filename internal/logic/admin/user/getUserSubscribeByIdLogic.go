@@ -29,7 +29,7 @@ func NewGetUserSubscribeByIdLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *GetUserSubscribeByIdLogic) GetUserSubscribeById(req *types.GetUserSubscribeByIdRequest) (resp *types.UserSubscribeDetail, err error) {
 	sub, err := l.svcCtx.Store.User().FindOneUserSubscribe(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[GetUserSubscribeByIdLogic] FindOneUserSubscribe error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("findOneUserSubscribe error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneUserSubscribe error: %v", err.Error())
 	}
 	var subscribeDetails types.UserSubscribeDetail

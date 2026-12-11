@@ -11,10 +11,10 @@ import (
 
 func Invite(ctx *svc.ServiceContext) {
 	// Initialize the system configuration
-	zap.S().Debug("Register config initialization")
+	zap.S().Debug("register config initialization")
 	configs, err := ctx.Store.System().GetInviteConfig(context.Background())
 	if err != nil {
-		zap.S().Error("[Init Invite Config] Get Invite Config Error: ", zap.Any("error", err.Error()))
+		zap.S().Errorw("get Invite Config Error", zap.Any("err", err.Error()))
 		return
 	}
 	var inviteConfig config.InviteConfig

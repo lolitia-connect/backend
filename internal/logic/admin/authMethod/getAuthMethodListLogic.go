@@ -30,7 +30,7 @@ func NewGetAuthMethodListLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 func (l *GetAuthMethodListLogic) GetAuthMethodList() (resp *types.GetAuthMethodListResponse, err error) {
 	methods, err := l.svcCtx.Store.Auth().FindAll(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("find all failed", zap.Any("error", err.Error()))
+		l.Logger.Errorw("find all failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find all failed: %v", err.Error())
 	}
 	var list []types.AuthMethodConfig
@@ -39,7 +39,7 @@ func (l *GetAuthMethodListLogic) GetAuthMethodList() (resp *types.GetAuthMethodL
 		tool.DeepCopy(&item, method)
 		if method.Config != "" {
 			if err := json.Unmarshal([]byte(method.Config), &item.Config); err != nil {
-				l.Logger.Errorw("unmarshal config failed", zap.Any("config", method.Config), zap.Any("error", err.Error()))
+				l.Logger.Errorw("unmarshal config failed", zap.Any("config", method.Config), zap.Any("err", err.Error()))
 				return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal config failed: %v", err.Error())
 			}
 		}

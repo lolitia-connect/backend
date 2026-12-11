@@ -37,14 +37,14 @@ func (l *GetUserSubscribeLogsLogic) GetUserSubscribeLogs(req *types.GetUserSubsc
 	data, total, err := l.svcCtx.Store.Log().FilterSystemLog(l.ctx, filter)
 
 	if err != nil {
-		l.Logger.Errorw("[GetUserSubscribeLogs] Get User Subscribe Logs Error:", zap.Any("err", err.Error()))
+		l.Logger.Errorw("get User Subscribe Logs Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Get User Subscribe Logs Error")
 	}
 	list := make([]types.UserSubscribeLog, 0, len(data))
 	for _, item := range data {
 		var content log.Subscribe
 		if err := content.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorf("[GetUserSubscribeLogs] unmarshal subscribe log failed: %v", err)
+			l.Logger.Errorf("unmarshal subscribe log failed: %v", err)
 			continue
 		}
 		list = append(list, types.UserSubscribeLog{

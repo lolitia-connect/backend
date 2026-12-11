@@ -30,7 +30,7 @@ func NewTestEmailSendLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Tes
 func (l *TestEmailSendLogic) TestEmailSend(req *types.TestEmailSendRequest) error {
 	client, err := email.NewSender(l.svcCtx.Config.Email.Platform, l.svcCtx.Config.Email.PlatformConfig, l.svcCtx.Config.Site.SiteName)
 	if err != nil {
-		l.Logger.Errorw("new email sender err", zap.Any("error", err.Error()))
+		l.Logger.Errorw("new email sender err", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "new email sender err: %v", err.Error())
 	}
 	err = client.Send([]string{req.Email}, "Test Email Send", "this a test email send by ppanel")

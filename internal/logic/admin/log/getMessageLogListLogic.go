@@ -36,7 +36,7 @@ func (l *GetMessageLogListLogic) GetMessageLogList(req *types.GetMessageLogListR
 	})
 
 	if err != nil {
-		l.Logger.Errorf("[GetMessageLogList] failed to filter system log: %v", err.Error())
+		l.Logger.Errorw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log: %v", err.Error())
 	}
 
@@ -46,7 +46,7 @@ func (l *GetMessageLogListLogic) GetMessageLogList(req *types.GetMessageLogListR
 		var content log.Message
 		err = content.Unmarshal([]byte(datum.Content))
 		if err != nil {
-			l.Logger.Errorf("[GetMessageLogList] failed to unmarshal content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.MessageLog{

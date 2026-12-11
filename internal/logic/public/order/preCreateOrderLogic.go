@@ -46,21 +46,21 @@ func (l *PreCreateOrderLogic) PreCreateOrder(req *types.PurchaseOrderRequest) (r
 	}
 
 	if req.Quantity <= 0 {
-		l.Logger.Debugf("[PreCreateOrder] Quantity is less than or equal to 0, setting to 1")
+		l.Logger.Debugf("quantity is less than or equal to 0, setting to 1")
 		req.Quantity = 1
 	}
 
 	// find subscribe plan
 	sub, err := store.Subscribe().FindOne(l.ctx, req.SubscribeId)
 	if err != nil {
-		l.Logger.Errorw("[PreCreateOrder] Database query error", zap.Any("error", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 
 	if sub.Quota > 0 {
 		count, err := store.User().CountUserSubscribesByUserAndSubscribe(l.ctx, u.Id, req.SubscribeId)
 		if err != nil {
-			l.Logger.Errorw("[PreCreateOrder] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id), zap.Any("subscribe_id", req.SubscribeId))
+			l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id), zap.Any("subscribe_id", req.SubscribeId))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "count user subscribe error: %v", err.Error())
 		}
 		if count >= sub.Quota {
@@ -95,7 +95,7 @@ func (l *PreCreateOrderLogic) PreCreateOrder(req *types.PurchaseOrderRequest) (r
 		}
 		count, err := store.Order().CountUserCouponUsage(l.ctx, u.Id, req.Coupon)
 		if err != nil {
-			l.Logger.Errorw("[PreCreateOrder] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id), zap.Any("coupon", req.Coupon))
+			l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id), zap.Any("coupon", req.Coupon))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find coupon error: %v", err.Error())
 		}
 
@@ -113,7 +113,7 @@ func (l *PreCreateOrderLogic) PreCreateOrder(req *types.PurchaseOrderRequest) (r
 
 	walletInfo, err := store.Wallet().FindOne(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[PreCreateOrder] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find wallet error: %v", err.Error())
 	}
 	deductionAmount, amount := walletInfo.Reserve(amount)
@@ -122,7 +122,7 @@ func (l *PreCreateOrderLogic) PreCreateOrder(req *types.PurchaseOrderRequest) (r
 	if req.Payment != 0 {
 		payment, err := store.Payment().FindOne(l.ctx, req.Payment)
 		if err != nil {
-			l.Logger.Errorw("[PreCreateOrder] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+			l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment method error: %v", err.Error())
 		}
 		// Calculate the handling fee

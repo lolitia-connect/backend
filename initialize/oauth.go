@@ -6,6 +6,6 @@ import (
 )
 
 func OAuth(svc *svc.ServiceContext) {
-	zap.S().Debug("OAuth config initialization")
+	zap.S().Debug("oauth config initialized")
 
 }

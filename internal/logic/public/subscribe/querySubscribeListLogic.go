@@ -38,7 +38,7 @@ func (l *QuerySubscribeListLogic) QuerySubscribeList(req *types.QuerySubscribeLi
 		DefaultLanguage: true,
 	})
 	if err != nil {
-		l.Logger.Errorw("[QuerySubscribeListLogic] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QuerySubscribeList error: %v", err.Error())
 	}
 

@@ -48,12 +48,12 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 
 	// Validate recharge amount
 	if req.Amount <= 0 {
-		l.Logger.Debugw("[Recharge] Invalid recharge amount", zap.Any("user_id", u.Id))
+		l.Logger.Debugw("invalid recharge amount", zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "recharge amount must be greater than 0")
 	}
 
 	if req.Amount > MaxRechargeAmount {
-		l.Logger.Debugw("[Recharge] Recharge amount exceeds maximum limit",
+		l.Logger.Debugw("recharge amount exceeds maximum limit",
 			zap.Any("amount", req.Amount),
 			zap.Any("max", MaxRechargeAmount),
 			zap.Any("user_id", u.Id))
@@ -66,7 +66,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 		return nil, xerr.NewErrCode(xerr.PaymentMethodNotFound)
 	}
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
 		return nil, errors.Wrapf(err, "find payment error: %v", err.Error())
 	}
 	// Calculate the handling fee
@@ -78,7 +78,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 
 	// Validate total amount after adding fee
 	if totalAmount > MaxOrderAmount {
-		l.Logger.Debugw("[Recharge] Total amount exceeds maximum limit after fee",
+		l.Logger.Debugw("total amount exceeds maximum limit after fee",
 			zap.Any("amount", totalAmount),
 			zap.Any("max", MaxOrderAmount),
 			zap.Any("user_id", u.Id))
@@ -88,7 +88,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 	// query user is new purchase or renewal
 	isNew, err := store.Order().IsUserEligibleForNewOrder(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(err, "query user error: %v", err.Error())
 	}
 	orderInfo := order.Order{
@@ -112,7 +112,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 		return orderaudit.InsertCreated(l.ctx, txStore.Log(), &orderInfo, orderaudit.SourceUser)
 	})
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Database insert error", zap.Any("error", err.Error()), zap.Any("order", orderInfo))
+		l.Logger.Errorw("database insert error", zap.Any("err", err.Error()), zap.Any("order", orderInfo))
 		return nil, errors.Wrapf(err, "insert order error: %v", err.Error())
 	}
 	// Deferred task
@@ -121,14 +121,14 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Marshal payload error", zap.Any("error", err.Error()), zap.Any("payload", payload))
+		l.Logger.Errorw("marshal payload error", zap.Any("err", err.Error()), zap.Any("payload", payload))
 	}
-	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(25))
+	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Enqueue task error", zap.Any("error", err.Error()), zap.Any("task", task))
+		l.Logger.Errorw("enqueue task error", zap.Any("err", err.Error()), zap.Any("task", task))
 	} else {
-		l.Logger.Infow("[Recharge] Enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Infow("enqueue task success", zap.Any("TaskID", taskInfo.ID))
 	}
 	return &types.RechargeOrderResponse{
 		OrderNo: orderInfo.OrderNo,

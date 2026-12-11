@@ -28,13 +28,13 @@ func NewUpdateServerNodeConfigLogic(ctx context.Context, svcCtx *svc.ServiceCont
 func (l *UpdateServerNodeConfigLogic) UpdateServerNodeConfig(req *types.UpdateServerNodeConfigRequest) error {
 	nodeStore := l.svcCtx.Store.Node()
 	if _, err := nodeStore.FindOneServer(l.ctx, req.ServerID); err != nil {
-		l.Logger.Errorf("[UpdateServerNodeConfig] FindOneServer Error: %v", err.Error())
+		l.Logger.Errorw("findOneServer Error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find server error: %v", err)
 	}
 
 	data, allInherited, err := nodeconfig.OverrideModel(req.ServerID, req.ServerNodeConfigOverride)
 	if err != nil {
-		l.Logger.Errorf("[UpdateServerNodeConfig] OverrideModel Error: %v", err.Error())
+		l.Logger.Errorw("overrideModel Error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "server node config is invalid"), "server node config is invalid: %v", err)
 	}
 
@@ -44,7 +44,7 @@ func (l *UpdateServerNodeConfigLogic) UpdateServerNodeConfig(req *types.UpdateSe
 		err = nodeStore.ReplaceServerConfigOverride(l.ctx, data)
 	}
 	if err != nil {
-		l.Logger.Errorf("[UpdateServerNodeConfig] SaveServerConfigOverride Error: %v", err.Error())
+		l.Logger.Errorw("saveServerConfigOverride Error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update server node config error: %v", err)
 	}
 

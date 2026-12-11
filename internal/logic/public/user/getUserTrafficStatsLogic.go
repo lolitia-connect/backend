@@ -41,7 +41,7 @@ func (l *GetUserTrafficStatsLogic) GetUserTrafficStats(req *types.GetUserTraffic
 	// 将字符串 ID 转换为 int64
 	userSubscribeId, err := strconv.ParseInt(req.UserSubscribeId, 10, 64)
 	if err != nil {
-		l.Logger.Debug("[GetUserTrafficStats] Invalid subscription ID")
+		l.Logger.Debug("invalid subscription ID")
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid subscription ID")
 	}
 
@@ -49,17 +49,17 @@ func (l *GetUserTrafficStatsLogic) GetUserTrafficStats(req *types.GetUserTraffic
 	userSubscribe, err := l.svcCtx.Store.User().FindOneSubscribe(l.ctx, userSubscribeId)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			l.Logger.Debugw("[GetUserTrafficStats] User Subscribe Not Found:",
+			l.Logger.Debugw("user Subscribe Not Found",
 				zap.Any("user_subscribe_id", userSubscribeId),
 				zap.Any("user_id", u.Id))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Subscription not found")
 		}
-		l.Logger.Errorw("[GetUserTrafficStats] Query User Subscribe Error:", zap.Any("err", err.Error()))
+		l.Logger.Errorw("query User Subscribe Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Subscribe Error")
 	}
 
 	if userSubscribe.UserId != u.Id {
-		l.Logger.Warnw("[GetUserTrafficStats] User Subscribe Access Denied:",
+		l.Logger.Warnw("user Subscribe Access Denied",
 			zap.Any("user_subscribe_id", userSubscribeId),
 			zap.Any("subscribe_user_id", userSubscribe.UserId),
 			zap.Any("current_user_id", u.Id))
@@ -87,7 +87,7 @@ func (l *GetUserTrafficStatsLogic) GetUserTrafficStats(req *types.GetUserTraffic
 
 		dailyTraffic, err := l.svcCtx.Store.TrafficLog().SumByUserSubscribeAndTimeRange(l.ctx, u.Id, userSubscribeId, dayStart, dayEnd)
 		if err != nil {
-			l.Logger.Errorw("[GetUserTrafficStats] Query Daily Traffic Error:",
+			l.Logger.Errorw("query Daily Traffic Error",
 				zap.Any("date", currentDate.Format("2006-01-02")),
 				zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query Traffic Error")

@@ -231,7 +231,7 @@ func (dm *DeviceManager) AddDevice(w http.ResponseWriter, r *http.Request, sessi
 	// **Upgrade WebSocket connection**
 	conn, err := dm.upgrader.Upgrade(w, r, nil)
 	if err != nil {
-		zap.S().Infof("WebSocket upgrade failed: %v", err)
+		zap.S().Infof("webSocket upgrade failed: %v", err)
 		return
 	}
 

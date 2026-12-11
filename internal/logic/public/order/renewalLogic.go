@@ -50,13 +50,13 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if req.Quantity <= 0 {
-		l.Logger.Debugf("[Renewal] Quantity is less than or equal to 0, setting to 1")
+		l.Logger.Debugf("quantity is less than or equal to 0, setting to 1")
 		req.Quantity = 1
 	}
 
 	// Validate quantity limit
 	if req.Quantity > MaxQuantity {
-		l.Logger.Debugw("[Renewal] Quantity exceeds maximum limit", zap.Any("quantity", req.Quantity), zap.Any("max", MaxQuantity))
+		l.Logger.Debugw("quantity exceeds maximum limit", zap.Any("quantity", req.Quantity), zap.Any("max", MaxQuantity))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "quantity exceeds maximum limit of %d", MaxQuantity)
 	}
 
@@ -67,7 +67,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		return nil, xerr.NewErrCode(xerr.InvalidAccess)
 	}
 	if err != nil {
-		l.Logger.Errorw("[Renewal] User subscription lookup failed", "error", err)
+		l.Logger.Errorw("user subscription lookup failed", "error", err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user subscribe error: %v", err.Error())
 	}
 	// find subscription
@@ -82,7 +82,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		if ent.IsNotFound(err) {
 			return nil, xerr.NewErrCode(xerr.SubscribeNotAvailable)
 		}
-		l.Logger.Errorw("[Renewal] Database query error", zap.Any("error", err.Error()), zap.Any("subscribe_id", userSubscribe.SubscribeId))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSubscribe.SubscribeId))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 	// check subscribe plan status
@@ -101,7 +101,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 
 	// Validate amount to prevent overflow
 	if amount > MaxOrderAmount {
-		l.Logger.Debugw("[Renewal] Order amount exceeds maximum limit",
+		l.Logger.Debugw("order amount exceeds maximum limit",
 			zap.Any("amount", amount),
 			zap.Any("max", MaxOrderAmount),
 			zap.Any("user_id", u.Id),
@@ -131,7 +131,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		}
 		count, err := store.Order().CountUserCouponUsage(l.ctx, u.Id, req.Coupon)
 		if err != nil {
-			l.Logger.Errorw("[Renewal] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id), zap.Any("coupon", req.Coupon))
+			l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id), zap.Any("coupon", req.Coupon))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find coupon error: %v", err.Error())
 		}
 		if couponInfo.UserLimit > 0 && count >= couponInfo.UserLimit {
@@ -144,14 +144,14 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		if ent.IsNotFound(err) {
 			return nil, xerr.NewErrCode(xerr.PaymentMethodNotFound)
 		}
-		l.Logger.Errorw("[Renewal] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment error: %v", err.Error())
 	}
 	amount -= coupon
 
 	walletInfo, err := store.Wallet().FindOne(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[Renewal] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find wallet error: %v", err.Error())
 	}
 	var deductionAmount int64
@@ -169,7 +169,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 
 	// Final validation after adding fee
 	if amount > MaxOrderAmount {
-		l.Logger.Debugw("[Renewal] Final order amount exceeds maximum limit after fee",
+		l.Logger.Debugw("final order amount exceeds maximum limit after fee",
 			zap.Any("amount", amount),
 			zap.Any("max", MaxOrderAmount),
 			zap.Any("user_id", u.Id))
@@ -212,7 +212,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 			}
 			fresh.GiftAmount -= orderInfo.GiftAmount
 			if err := txStore.Wallet().UpdateBalanceFields(l.ctx, fresh); err != nil {
-				l.Logger.Errorw("[Renewal] Database update error", zap.Any("error", err.Error()), zap.Any("wallet", fresh))
+				l.Logger.Errorw("database update error", zap.Any("err", err.Error()), zap.Any("wallet", fresh))
 				return err
 			}
 			// create deduction record
@@ -233,7 +233,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 				ObjectID: u.Id,
 				Content:  string(content),
 			}); err != nil {
-				l.Logger.Errorw("[Renewal] Database insert error", zap.Any("error", err.Error()), zap.Any("deductionLog", giftLog))
+				l.Logger.Errorw("database insert error", zap.Any("err", err.Error()), zap.Any("deductionLog", giftLog))
 				return err
 			}
 		}
@@ -248,7 +248,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 	})
 	if err != nil {
 		if !xerr.IsRejection(err) {
-			l.Logger.Errorw("[Renewal] Order transaction failed", "error", err)
+			l.Logger.Errorw("order transaction failed", "error", err)
 		}
 		return nil, errors.Wrapf(err, "insert order error: %v", err.Error())
 	}
@@ -258,14 +258,14 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[Renewal] Marshal payload error", zap.Any("error", err.Error()), zap.Any("payload", payload))
+		l.Logger.Errorw("marshal payload error", zap.Any("err", err.Error()), zap.Any("payload", payload))
 	}
-	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(25))
+	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[Renewal] Enqueue task error", zap.Any("error", err.Error()), zap.Any("task", task))
+		l.Logger.Errorw("enqueue task error", zap.Any("err", err.Error()), zap.Any("task", task))
 	} else {
-		l.Logger.Infow("[Renewal] Enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Infow("enqueue task success", zap.Any("TaskID", taskInfo.ID))
 	}
 	return &types.RenewalOrderResponse{
 		OrderNo: orderInfo.OrderNo,

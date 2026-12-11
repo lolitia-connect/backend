@@ -27,7 +27,7 @@ func NewDeleteAnnouncementLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 
 func (l *DeleteAnnouncementLogic) DeleteAnnouncement(req *types.DeleteAnnouncementRequest) error {
 	if err := l.svcCtx.Store.Announcement().Delete(l.ctx, req.Id); err != nil {
-		l.Logger.Errorw("[DeleteAnnouncement] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete announcement failed: %v", err.Error())
 	}
 	return nil

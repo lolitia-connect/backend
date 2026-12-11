@@ -21,7 +21,7 @@ func QueryServerProtocolConfigHandler(svcCtx *svc.ServiceContext) app.HandlerFun
 		acceptsProtobuf := acceptsProtobuf(ctx)
 		serverID, err := strconv.ParseInt(ctx.Param("server_id"), 10, 64)
 		if err != nil {
-			zap.S().Debugf("[QueryServerProtocolConfigHandler] Parse server_id error: %v, Param: %s", err, ctx.Param("server_id"))
+			zap.S().Debugf("parse server_id error: %v, Param: %s", err, ctx.Param("server_id"))
 			writeServerText(ctx, consts.StatusBadRequest, "Invalid Params")
 			ctx.Abort()
 			return

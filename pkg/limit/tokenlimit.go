@@ -99,7 +99,7 @@ func (lim *TokenLimiter) reserveN(ctx context.Context, now time.Time, n int) boo
 		return false
 	}
 	if errorx.In(err, context.DeadlineExceeded, context.Canceled) {
-		zap.S().Error("fail to use rate limiter", zap.Any("error", err.Error()))
+		zap.S().Errorw("fail to use rate limiter", zap.Any("err", err.Error()))
 		return false
 	}
 	if err != nil {
@@ -110,7 +110,7 @@ func (lim *TokenLimiter) reserveN(ctx context.Context, now time.Time, n int) boo
 
 	code, ok := resp.(int64)
 	if !ok {
-		zap.S().Error("fail to eval redis script, use in-process limiter for rescue", zap.Any("response", resp))
+		zap.S().Errorw("fail to eval redis script, use in-process limiter for rescue", zap.Any("response", resp))
 		lim.startMonitor()
 		return lim.rescueLimiter.AllowN(now, n)
 	}

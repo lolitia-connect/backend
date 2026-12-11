@@ -37,7 +37,7 @@ func (l *QueryUserAffiliateListLogic) QueryUserAffiliateList(req *types.QueryUse
 	}
 	data, total, err := l.svcCtx.Store.User().QueryAffiliateList(l.ctx, u.Id, req.Page, req.Size)
 	if err != nil {
-		l.Logger.Errorw("Query User Affiliate List failed: %v", zap.Any("error", err.Error()))
+		l.Logger.Errorw("query User Affiliate List failed: %v", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Affiliate List failed: %v", err.Error())
 	}
 

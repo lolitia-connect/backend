@@ -84,8 +84,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 			}); err != nil {
 				l.Logger.Errorw("failed to insert login log",
 					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 			}
 		}
@@ -131,8 +130,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 		if err := bindLogic.BindDeviceToUser(req.Identifier, req.IP, req.UserAgent, userInfo.Id); err != nil {
 			l.Logger.Errorw("failed to bind device to user",
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			// Don't fail login if device binding fails, just log the error
 		}
@@ -151,7 +149,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 		userInfo.Id, sessionId, req.LoginType, sessionEpoch, req.Identifier,
 	)
 	if err != nil {
-		l.Logger.Error("[UserLogin] token generate error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("token generate error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
@@ -167,7 +165,7 @@ func (l *TelephoneLoginLogic) TelephoneLogin(req *types.TelephoneLoginRequest, r
 func (l *TelephoneLoginLogic) verifyCaptcha(req *types.TelephoneLoginRequest) error {
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Error("[TelephoneLoginLogic] GetVerifyConfig error: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("getVerifyConfig error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 

@@ -42,7 +42,7 @@ func (l *GetSubscribeLogLogic) GetSubscribeLog(req *types.GetSubscribeLogRequest
 		ObjectID: u.Id, // filter by current user id
 	})
 	if err != nil {
-		l.Logger.Errorw("[GetUserSubscribeLogs] Get User Subscribe Logs Error:", zap.Any("err", err.Error()))
+		l.Logger.Errorw("get User Subscribe Logs Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Get User Subscribe Logs Error")
 	}
 	var list []types.UserSubscribeLog
@@ -50,7 +50,7 @@ func (l *GetSubscribeLogLogic) GetSubscribeLog(req *types.GetSubscribeLogRequest
 	for _, item := range data {
 		var content log.Subscribe
 		if err = content.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorf("[GetUserSubscribeLogs] unmarshal subscribe log content failed: %v", err.Error())
+			l.Logger.Errorw("unmarshal subscribe log content failed", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.UserSubscribeLog{

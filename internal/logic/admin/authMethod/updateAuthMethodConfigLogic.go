@@ -34,7 +34,7 @@ func NewUpdateAuthMethodConfigLogic(ctx context.Context, svcCtx *svc.ServiceCont
 func (l *UpdateAuthMethodConfigLogic) UpdateAuthMethodConfig(req *types.UpdateAuthMethodConfigRequest) (resp *types.AuthMethodConfig, err error) {
 	method, err := l.svcCtx.Store.Auth().FindOneByMethod(l.ctx, req.Method)
 	if err != nil {
-		l.Logger.Errorw("find one by method failed", zap.Any("method", req.Method), zap.Any("error", err.Error()))
+		l.Logger.Errorw("find one by method failed", zap.Any("method", req.Method), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find one by method failed: %v", err.Error())
 	}
 
@@ -85,7 +85,7 @@ func (l *UpdateAuthMethodConfigLogic) UpdateAuthMethodConfig(req *types.UpdateAu
 	tool.DeepCopy(resp, method)
 	if method.Config != "" {
 		if err := json.Unmarshal([]byte(method.Config), &resp.Config); err != nil {
-			l.Logger.Errorw("unmarshal apple config failed", zap.Any("config", method.Config), zap.Any("error", err.Error()))
+			l.Logger.Errorw("unmarshal apple config failed", zap.Any("config", method.Config), zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal apple config failed: %v", err.Error())
 		}
 	}

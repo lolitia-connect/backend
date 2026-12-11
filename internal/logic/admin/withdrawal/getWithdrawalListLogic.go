@@ -35,7 +35,7 @@ func (l *GetWithdrawalListLogic) GetWithdrawalList(req *types.GetWithdrawalListR
 		Status: req.Status,
 	}, page, size)
 	if err != nil {
-		l.Logger.Errorf("Failed to query withdrawal list: %v", err)
+		l.Logger.Errorf("failed to query withdrawal list: %v", err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Failed to query withdrawal list: %v", err)
 	}
 

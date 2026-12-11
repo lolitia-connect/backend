@@ -43,7 +43,7 @@ func (l *QueryUserBalanceLogLogic) QueryUserBalanceLog() (resp *types.QueryUserB
 		ObjectID: u.Id,
 	})
 	if err != nil {
-		l.Logger.Errorw("[QueryUserBalanceLog] Query User Balance Log Error:", zap.Any("err", err.Error()))
+		l.Logger.Errorw("query User Balance Log Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Balance Log Error")
 	}
 
@@ -51,7 +51,7 @@ func (l *QueryUserBalanceLogLogic) QueryUserBalanceLog() (resp *types.QueryUserB
 	for _, datum := range data {
 		var content log.Balance
 		if err = content.Unmarshal([]byte(datum.Content)); err != nil {
-			l.Logger.Errorf("[QueryUserBalanceLog] unmarshal balance log content failed: %v", err.Error())
+			l.Logger.Errorw("unmarshal balance log content failed", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.BalanceLog{

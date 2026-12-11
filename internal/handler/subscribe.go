@@ -39,12 +39,12 @@ func SubscribeHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 			}
 			short, err := tool.FixedUniqueString(req.Token, 8, "")
 			if err != nil {
-				zap.S().Errorf("[SubscribeHandler] Generate short token failed: %v", err)
+				zap.S().Errorf("generate short token failed: %v", err)
 				ctx.String(consts.StatusInternalServerError, "Internal Server")
 				return
 			}
 			if strings.ToLower(short) != strings.ToLower(domainArr[0]) {
-				zap.S().Debugf("[SubscribeHandler] short token mismatch, short: %s, domain: %s", short, domainArr[0])
+				zap.S().Debugf("short token mismatch, short: %s, domain: %s", short, domainArr[0])
 				ctx.String(consts.StatusForbidden, "Access denied")
 				return
 			}

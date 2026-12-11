@@ -202,7 +202,7 @@ func TestHertzLoggerClassifiesConnectionTimeoutAsDebug(t *testing.T) {
 
 	NewHertzLogger().Errorf(hlog.EngineErrorFormat, "connection read timeout 192.0.2.1:1234", "192.0.2.1:1234")
 
-	if logs.FilterMessage("HERTZ: ignored expected request error").FilterLevelExact(zapcore.DebugLevel).Len() != 1 {
+	if logs.FilterMessage("hertz expected request error ignored").FilterLevelExact(zapcore.DebugLevel).Len() != 1 {
 		t.Fatalf("connection timeout was not downgraded to debug: %+v", logs.All())
 	}
 	if logs.FilterLevelExact(zapcore.ErrorLevel).Len() != 0 {

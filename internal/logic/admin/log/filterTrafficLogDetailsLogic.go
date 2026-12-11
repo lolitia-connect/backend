@@ -49,7 +49,7 @@ func (l *FilterTrafficLogDetailsLogic) FilterTrafficLogDetails(req *types.Filter
 	} else if req.Date != "" {
 		day, err := time.ParseInLocation(time.DateOnly, req.Date, time.Local)
 		if err != nil {
-			l.Logger.Errorw("[FilterTrafficLogDetails] Date Parse Error", zap.Any("error", err.Error()))
+			l.Logger.Errorw("date Parse Error", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), " date parse error: %s", err.Error())
 		}
 		start = day
@@ -70,7 +70,7 @@ func (l *FilterTrafficLogDetailsLogic) FilterTrafficLogDetails(req *types.Filter
 		Size:        req.Size,
 	})
 	if err != nil {
-		l.Logger.Errorw("[FilterTrafficLogDetails] Query Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), " database query error: %s", err.Error())
 	}
 

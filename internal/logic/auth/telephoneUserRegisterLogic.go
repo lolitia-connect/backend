@@ -74,7 +74,7 @@ func (l *TelephoneUserRegisterLogic) TelephoneUserRegister(req *types.TelephoneR
 	// Check if the user exists
 	_, err = l.svcCtx.Store.User().FindUserAuthMethodByOpenID(l.ctx, "mobile", phoneNumber)
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("FindOneByTelephone Error", zap.Any("error", err))
+		l.Logger.Errorw("findOneByTelephone Error", zap.Any("err", err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query user info failed: %v", err.Error())
 	}
 	if !ent.IsNotFound(err) {
@@ -90,7 +90,7 @@ func (l *TelephoneUserRegisterLogic) TelephoneUserRegister(req *types.TelephoneR
 		referer, err = l.svcCtx.Store.User().FindOneByReferCode(l.ctx, req.Invite)
 		if err != nil {
 			if !ent.IsNotFound(err) {
-				l.Logger.Errorw("Invitation lookup failed", "error", err)
+				l.Logger.Errorw("invitation lookup failed", "error", err)
 			}
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InviteCodeError), "invite code is invalid")
 		}
@@ -144,8 +144,7 @@ func (l *TelephoneUserRegisterLogic) TelephoneUserRegister(req *types.TelephoneR
 		if err := bindLogic.BindDeviceToUser(req.Identifier, req.IP, req.UserAgent, userInfo.Id); err != nil {
 			l.Logger.Errorw("failed to bind device to user",
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			// Don't fail register if device binding fails, just log the error
 		}
@@ -162,7 +161,7 @@ func (l *TelephoneUserRegisterLogic) TelephoneUserRegister(req *types.TelephoneR
 		userInfo.Id, sessionId, req.LoginType, "", req.Identifier,
 	)
 	if err != nil {
-		l.Logger.Error("[UserLogin] token generate error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("token generate error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
@@ -189,8 +188,7 @@ func (l *TelephoneUserRegisterLogic) TelephoneUserRegister(req *types.TelephoneR
 			}); err != nil {
 				l.Logger.Errorw("failed to insert login log",
 					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 			}
 
@@ -211,8 +209,7 @@ func (l *TelephoneUserRegisterLogic) TelephoneUserRegister(req *types.TelephoneR
 			}); err != nil {
 				l.Logger.Errorw("failed to insert login log",
 					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()))
+					zap.Any("err", err.Error()))
 			}
 		}
 	}()
@@ -251,7 +248,7 @@ func (l *TelephoneUserRegisterLogic) activeTrial(store repository.Store, uid int
 func (l *TelephoneUserRegisterLogic) verifyCaptcha(req *types.TelephoneRegisterRequest) error {
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Error("[TelephoneUserRegisterLogic] GetVerifyConfig error: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("getVerifyConfig error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 

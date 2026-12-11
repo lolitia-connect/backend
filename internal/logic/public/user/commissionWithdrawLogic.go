@@ -48,7 +48,7 @@ func (l *CommissionWithdrawLogic) CommissionWithdraw(req *types.CommissionWithdr
 	b, err := logInfo.Marshal()
 
 	if err != nil {
-		l.Logger.Errorf("Failed to marshal commission log for user %d: %v", u.Id, err)
+		l.Logger.Errorf("failed to marshal commission log for user %d: %v", u.Id, err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Failed to marshal commission log for user %d: %v", u.Id, err)
 	}
 
@@ -64,7 +64,7 @@ func (l *CommissionWithdrawLogic) CommissionWithdraw(req *types.CommissionWithdr
 		}
 		walletInfo.Commission -= req.Amount
 		if err = store.Wallet().UpdateCommission(l.ctx, walletInfo); err != nil {
-			l.Logger.Errorf("Failed to update user %d commission balance: %v", u.Id, err)
+			l.Logger.Errorf("failed to update user %d commission balance: %v", u.Id, err)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Failed to update user %d commission balance: %v", u.Id, err)
 		}
 
@@ -75,7 +75,7 @@ func (l *CommissionWithdrawLogic) CommissionWithdraw(req *types.CommissionWithdr
 			Content:   string(b),
 			CreatedAt: time.Now(),
 		}); err != nil {
-			l.Logger.Errorf("Failed to create commission log for user %d: %v", u.Id, err)
+			l.Logger.Errorf("failed to create commission log for user %d: %v", u.Id, err)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Failed to create commission log for user %d: %v", u.Id, err)
 		}
 
@@ -86,7 +86,7 @@ func (l *CommissionWithdrawLogic) CommissionWithdraw(req *types.CommissionWithdr
 			Status:  0,
 			Reason:  "",
 		}); err != nil {
-			l.Logger.Errorf("Failed to create withdrawal log for user %d: %v", u.Id, err)
+			l.Logger.Errorf("failed to create withdrawal log for user %d: %v", u.Id, err)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Failed to create withdrawal log for user %d: %v", u.Id, err)
 		}
 		return nil

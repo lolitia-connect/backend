@@ -34,7 +34,7 @@ func (l *KickOfflineByUserDeviceLogic) KickOfflineByUserDevice(req *types.KickOf
 	device.Online = false
 	err = l.svcCtx.Store.User().UpdateDevice(l.ctx, device)
 	if err != nil {
-		l.Logger.Error("[KickOfflineByUserDeviceLogic] Update Device Error:", zap.Any("err", err.Error()))
+		l.Logger.Errorw("update Device Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update Device error: %v", err.Error())
 	}
 

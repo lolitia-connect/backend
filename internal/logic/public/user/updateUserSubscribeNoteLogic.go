@@ -37,24 +37,24 @@ func (l *UpdateUserSubscribeNoteLogic) UpdateUserSubscribeNote(req *types.Update
 
 	userSub, err := l.svcCtx.Store.User().FindOneUserSubscribe(l.ctx, req.UserSubscribeId)
 	if err != nil {
-		l.Logger.Errorw("FindOneUserSubscribe failed:", zap.Any("error", err.Error()))
+		l.Logger.Errorw("findOneUserSubscribe failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneUserSubscribe failed: %v", err.Error())
 	}
 
 	if userSub == nil || userSub.UserId != u.Id {
-		l.Logger.Errorw("UserSubscribeId does not belong to the current user")
+		l.Logger.Errorw("userSubscribeId does not belong to the current user")
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "UserSubscribeId does not belong to the current user")
 	}
 
 	err = l.svcCtx.Store.User().UpdateSubscribeNote(l.ctx, userSub.Id, u.Id, req.Note)
 	if err != nil {
-		l.Logger.Errorw("UpdateSubscribe failed:", zap.Any("error", err.Error()))
+		l.Logger.Errorw("updateSubscribe failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "UpdateSubscribe failed: %v", err.Error())
 	}
 
 	// Clear subscription cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId); err != nil {
-		l.Logger.Errorw("ClearSubscribeCache failed", zap.Any("error", err.Error()), zap.Any("subscribeId", userSub.SubscribeId))
+		l.Logger.Errorw("clearSubscribeCache failed", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSub.SubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "ClearSubscribeCache failed: %v", err.Error())
 	}
 

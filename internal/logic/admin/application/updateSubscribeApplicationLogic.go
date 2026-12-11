@@ -30,14 +30,14 @@ func NewUpdateSubscribeApplicationLogic(ctx context.Context, svcCtx *svc.Service
 func (l *UpdateSubscribeApplicationLogic) UpdateSubscribeApplication(req *types.UpdateSubscribeApplicationRequest) (resp *types.SubscribeApplication, err error) {
 	data, err := l.svcCtx.Store.Client().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorf("Failed to find subscribe application with ID %d: %v", req.Id, err)
+		l.Logger.Errorf("failed to find subscribe application with ID %d: %v", req.Id, err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Failed to find subscribe application with ID %d", req.Id)
 	}
 	var link client.DownloadLink
 	tool.DeepCopy(&link, req.DownloadLink)
 	linkData, err := link.Marshal()
 	if err != nil {
-		l.Logger.Errorf("Failed to marshal download link: %v", err)
+		l.Logger.Errorf("failed to marshal download link: %v", err)
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), " Failed to marshal download link")
 	}
 
@@ -56,7 +56,7 @@ func (l *UpdateSubscribeApplicationLogic) UpdateSubscribeApplication(req *types.
 	data.DownloadLink = string(linkData)
 	err = l.svcCtx.Store.Client().Update(l.ctx, data)
 	if err != nil {
-		l.Logger.Errorf("Failed to update subscribe application with ID %d: %v", req.Id, err)
+		l.Logger.Errorf("failed to update subscribe application with ID %d: %v", req.Id, err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Failed to update subscribe application with ID %d", req.Id)
 	}
 	resp = &types.SubscribeApplication{}

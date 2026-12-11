@@ -23,7 +23,7 @@ func NewDeviceManager(srv *ServiceContext) *device.DeviceManager {
 		oneDevice, err := srv.Store.User().FindOneDeviceByIdentifier(ctx, deviceID)
 		if err != nil {
 			if !ent.IsNotFound(err) {
-				zap.S().Errorw("failed to find device", zap.Any("error", err.Error()), zap.Any("device_id", deviceID))
+				zap.S().Errorw("failed to find device", zap.Any("err", err.Error()), zap.Any("device_id", deviceID))
 			}
 			return
 		}
@@ -32,7 +32,7 @@ func NewDeviceManager(srv *ServiceContext) *device.DeviceManager {
 		oneDevice.Online = false
 		err = srv.Store.User().UpdateDevice(ctx, oneDevice)
 		if err != nil {
-			zap.S().Errorw("[DeviceManager] failed to update device", zap.Any("error", err.Error()), zap.Any("device_id", deviceID))
+			zap.S().Errorw("failed to update device", zap.Any("err", err.Error()), zap.Any("device_id", deviceID))
 		}
 
 		//当前时间为设备离线时间
@@ -59,7 +59,7 @@ func NewDeviceManager(srv *ServiceContext) *device.DeviceManager {
 		}
 
 		if err := srv.Store.User().InsertDeviceOnlineRecord(ctx, &deviceOnlineRecord); err != nil {
-			zap.S().Errorw("[DeviceOnlineRecord] failed to DeviceOnlineRecord", zap.Any("error", err.Error()), zap.Any("device_id", deviceID))
+			zap.S().Errorw("failed to DeviceOnlineRecord", zap.Any("err", err.Error()), zap.Any("device_id", deviceID))
 		}
 	}
 
@@ -68,14 +68,14 @@ func NewDeviceManager(srv *ServiceContext) *device.DeviceManager {
 		oneDevice, err := srv.Store.User().FindOneDeviceByIdentifier(ctx, deviceID)
 		if err != nil {
 			if !ent.IsNotFound(err) {
-				zap.S().Errorw("failed to find device", zap.Any("error", err.Error()), zap.Any("device_id", deviceID))
+				zap.S().Errorw("failed to find device", zap.Any("err", err.Error()), zap.Any("device_id", deviceID))
 			}
 			return
 		}
 		oneDevice.Online = true
 		err = srv.Store.User().UpdateDevice(ctx, oneDevice)
 		if err != nil {
-			zap.S().Errorw("[DeviceManager] failed to update device", zap.Any("error", err.Error()), zap.Any("device_id", deviceID))
+			zap.S().Errorw("failed to update device", zap.Any("err", err.Error()), zap.Any("device_id", deviceID))
 			return
 		}
 	}

@@ -12,6 +12,7 @@ import (
 	"github.com/perfect-panel/server/queue/types"
 )
 
+
 type Service struct {
 	svc     *svc.ServiceContext
 	server  *asynq.Scheduler
@@ -40,62 +41,47 @@ func (m *Service) Run() error {
 		m.mu.Unlock()
 		return nil
 	}
-	zap.S().Infof("start scheduler service")
+	logger := logging.NamedLogger(logging.ModuleScheduler)
+	logger.Info("scheduler service starting")
 	if _, err := m.server.Register("@every 30s", asynq.NewTask(types.SchedulerFlushTraffic, nil), asynq.MaxRetry(3)); err != nil {
 		m.mu.Unlock()
 		return err
 	}
-	// schedule check subscription task: every 60 seconds
-	checkTask := asynq.NewTask(types.SchedulerCheckSubscription, nil)
-	if _, err := m.server.Register("@every 60s", checkTask); err != nil {
-		zap.S().Errorf("register check subscription task failed: %s", err.Error())
+	// Schedule the periodic jobs. Registration failures are configuration bugs
+	// that must surface once at startup, not on every tick.
+	registrations := []struct {
+		spec  string
+		task  *asynq.Task
+		opts  []asynq.Option
+		label string
+	}{
+		// every 60 seconds
+		{"@every 60s", asynq.NewTask(types.SchedulerCheckSubscription, nil), nil, types.SchedulerCheckSubscription},
+		// every day at 00:30
+		{"30 0 * * *", asynq.NewTask(types.SchedulerResetTraffic, nil), nil, types.SchedulerResetTraffic},
+		// every day at 00:00
+		{"0 0 * * *", asynq.NewTask(types.SchedulerTrafficStat, nil), []asynq.Option{asynq.MaxRetry(3)}, types.SchedulerTrafficStat},
+		// every day at 01:00
+		{"0 1 * * *", asynq.NewTask(types.SchedulerExchangeRate, nil), []asynq.Option{asynq.MaxRetry(3)}, types.SchedulerExchangeRate},
+		// every hour
+		{"@every 6h", asynq.NewTask(types.SchedulerRecalculateGroup, nil), []asynq.Option{asynq.MaxRetry(2)}, types.SchedulerRecalculateGroup},
+		// Every 5 seconds: this is both the retry path for a failed publish and
+		// the recovery path for events written while the queue was unavailable,
+		// so the next tick is the retry and the task itself must not retry.
+		{"@every 5s", asynq.NewTask(types.PublishOrderEvents, nil), []asynq.Option{asynq.MaxRetry(0)}, types.PublishOrderEvents},
+		// Every minute; the next pass is the retry.
+		{"@every 1m", asynq.NewTask(types.RecoverStripeOrders, nil), []asynq.Option{asynq.Unique(time.Minute), asynq.MaxRetry(0)}, types.RecoverStripeOrders},
+		// every day at 03:30
+		{"30 3 * * *", asynq.NewTask(types.CleanupOrderEvents, nil), []asynq.Option{asynq.MaxRetry(2)}, types.CleanupOrderEvents},
 	}
-	//// schedule total server data task: every 5 minutes
-	//totalServerDataTask := asynq.NewTask(types.SchedulerTotalServerData, nil)
-	//if _, err := m.server.Register("@every 180s", totalServerDataTask); err != nil {
-	//	zap.S().Errorf("register total server data task failed: %s", err.Error())
-	//}
-	// schedule reset traffic task: every day at 00:30
-	resetTrafficTask := asynq.NewTask(types.SchedulerResetTraffic, nil)
-	if _, err := m.server.Register("30 0 * * *", resetTrafficTask); err != nil {
-		zap.S().Errorf("register reset traffic task failed: %s", err.Error())
-	}
-
-	// schedule traffic stat task: every day at 00:00
-	trafficStatTask := asynq.NewTask(types.SchedulerTrafficStat, nil)
-	if _, err := m.server.Register("0 0 * * *", trafficStatTask, asynq.MaxRetry(3)); err != nil {
-		zap.S().Errorf("register traffic stat task failed: %s", err.Error())
-	}
-
-	// schedule update exchange rate task: every day at 01:00
-	rateTask := asynq.NewTask(types.SchedulerExchangeRate, nil)
-	if _, err := m.server.Register("0 1 * * *", rateTask, asynq.MaxRetry(3)); err != nil {
-		zap.S().Errorf("register update exchange rate task failed: %s", err.Error())
-	}
-
-	// schedule recalculate group task: every hour
-	recalculateGroupTask := asynq.NewTask(types.SchedulerRecalculateGroup, nil)
-	if _, err := m.server.Register("@every 6h", recalculateGroupTask, asynq.MaxRetry(2)); err != nil {
-		zap.S().Errorf("register recalculate group task failed: %s", err.Error())
-	}
-
-	// schedule order event publisher: every 5 seconds. This is both the retry
-	// path for a failed publish and the recovery path for events written while
-	// the queue was unavailable, so it runs far more often than any other task.
-	publishOrderEventsTask := asynq.NewTask(types.PublishOrderEvents, nil)
-	if _, err := m.server.Register("@every 5s", publishOrderEventsTask, asynq.MaxRetry(3)); err != nil {
-		zap.S().Errorf("register publish order events task failed: %s", err.Error())
-	}
-
-	if _, err := m.server.Register("@every 1m", asynq.NewTask(types.RecoverStripeOrders, nil), asynq.Unique(time.Minute)); err != nil {
-		m.mu.Unlock()
-		return err
-	}
-
-	// schedule order event cleanup: every day at 03:30
-	cleanupOrderEventsTask := asynq.NewTask(types.CleanupOrderEvents, nil)
-	if _, err := m.server.Register("30 3 * * *", cleanupOrderEventsTask, asynq.MaxRetry(2)); err != nil {
-		zap.S().Errorf("register cleanup order events task failed: %s", err.Error())
+	for _, registration := range registrations {
+		if _, err := m.server.Register(registration.spec, registration.task, registration.opts...); err != nil {
+			logger.Error("scheduler task registration failed",
+				zap.String("task_type", registration.label),
+				zap.String("cron", registration.spec),
+				logging.Err(err),
+			)
+		}
 	}
 
 	err := m.server.Start()
@@ -114,7 +100,7 @@ func (m *Service) Stop() {
 		return
 	}
 	m.stopped = true
-	zap.S().Info("stop scheduler service")
+	logging.NamedLogger(logging.ModuleScheduler).Info("scheduler service stopping")
 	m.server.Shutdown()
 	close(m.done)
 }

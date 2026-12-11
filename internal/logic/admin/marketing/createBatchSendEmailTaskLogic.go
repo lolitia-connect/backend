@@ -41,13 +41,13 @@ func (l *CreateBatchSendEmailTaskLogic) CreateBatchSendEmailTask(req *types.Crea
 		RegisterEndTime:   req.RegisterEndTime,
 	})
 	if err != nil {
-		l.Logger.Errorf("[CreateBatchSendEmailTask] Failed to fetch email addresses: %v", err.Error())
+		l.Logger.Errorw("failed to fetch email addresses", zap.String("err", err.Error()))
 		return xerr.NewErrCode(xerr.DatabaseQueryError)
 	}
 
 	// 邮箱列表为空，返回错误
 	if len(emails) == 0 && scope != task.ScopeSkip {
-		l.Logger.Errorf("[CreateBatchSendEmailTask] No email addresses found for the specified scope")
+		l.Logger.Errorf("no email addresses found for the specified scope")
 		return xerr.NewErrMsg("No email addresses found for the specified scope")
 	}
 
@@ -60,7 +60,7 @@ func (l *CreateBatchSendEmailTaskLogic) CreateBatchSendEmailTask(req *types.Crea
 		additionalEmails = tool.RemoveDuplicateElements(strings.Split(req.Additional, "\n")...)
 	}
 	if len(additionalEmails) == 0 && scope == task.ScopeSkip {
-		l.Logger.Errorf("[CreateBatchSendEmailTask] No additional email addresses provided for skip scope")
+		l.Logger.Errorf("no additional email addresses provided for skip scope")
 		return xerr.NewErrMsg("No additional email addresses provided for skip scope")
 	}
 
@@ -110,19 +110,19 @@ func (l *CreateBatchSendEmailTaskLogic) CreateBatchSendEmailTask(req *types.Crea
 	}
 
 	if err = l.svcCtx.Store.Task().Insert(l.ctx, taskInfo); err != nil {
-		l.Logger.Errorf("[CreateBatchSendEmailTask] Failed to create email task: %v", err.Error())
+		l.Logger.Errorw("failed to create email task", zap.String("err", err.Error()))
 		return xerr.NewErrCode(xerr.DatabaseInsertError)
 	}
 	// create task
-	l.Logger.Infof("[CreateBatchSendEmailTask] Successfully created email task with ID: %d", taskInfo.Id)
+	l.Logger.Infof("successfully created email task with ID: %d", taskInfo.Id)
 
 	t := asynq.NewTask(types2.ScheduledBatchSendEmail, []byte(strconv.FormatInt(taskInfo.Id, 10)))
 	info, err := l.svcCtx.Queue.EnqueueContext(l.ctx, t, asynq.ProcessAt(scheduledAt), asynq.Timeout(types2.BatchEmailTaskTimeout))
 	if err != nil {
-		l.Logger.Errorf("[CreateBatchSendEmailTask] Failed to enqueue email task: %v", err.Error())
+		l.Logger.Errorw("failed to enqueue email task", zap.String("err", err.Error()))
 		return xerr.NewErrCode(xerr.QueueEnqueueError)
 	}
-	l.Logger.Infof("[CreateBatchSendEmailTask] Successfully enqueued email task with ID: %s, scheduled at: %s", info.ID, scheduledAt.Format(time.DateTime))
+	l.Logger.Infof("successfully enqueued email task with ID: %s, scheduled at: %s", info.ID, scheduledAt.Format(time.DateTime))
 	modellog.RecordAdminAction(l.ctx, l.svcCtx.Store.Log(), modellog.AdminAction{Action: "marketing.email.create", Object: "task", ObjectID: taskInfo.Id, Detail: fmt.Sprintf("recipients=%d,scope=%d", total, scope.Int8())})
 
 	return nil

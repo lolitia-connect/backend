@@ -29,7 +29,7 @@ func NewToggleUserSubscribeStatusLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *ToggleUserSubscribeStatusLogic) ToggleUserSubscribeStatus(req *types.ToggleUserSubscribeStatusRequest) error {
 	userSub, err := l.svcCtx.Store.User().FindOneSubscribe(l.ctx, req.UserSubscribeId)
 	if err != nil {
-		l.Logger.Errorw("FindOneSubscribe error", zap.Any("error", err.Error()), zap.Any("userSubscribeId", req.UserSubscribeId))
+		l.Logger.Errorw("findOneSubscribe error", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), " FindOneSubscribe error: %v", err.Error())
 	}
 
@@ -46,13 +46,13 @@ func (l *ToggleUserSubscribeStatusLogic) ToggleUserSubscribeStatus(req *types.To
 	case 5: // stopped
 		userSub.Status = 1 // set status to active
 	default:
-		l.Logger.Errorw("invalid user subscribe status", zap.Any("userSubscribeId", req.UserSubscribeId), zap.Any("status", userSub.Status))
+		l.Logger.Errorw("invalid user subscribe status", zap.Any("user_subscribe_id", req.UserSubscribeId), zap.Any("status", userSub.Status))
 		return errors.Wrapf(xerr.NewErrCodeMsg(xerr.ERROR, "invalid subscribe status"), "invalid user subscribe status: %d", userSub.Status)
 	}
 
 	changed, err := l.svcCtx.Store.User().CompareSubscribeStatus(l.ctx, userSub.Id, previous, userSub.Status)
 	if err != nil {
-		l.Logger.Errorw("UpdateSubscribe error", zap.Any("error", err.Error()), zap.Any("userSubscribeId", req.UserSubscribeId))
+		l.Logger.Errorw("updateSubscribe error", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), " UpdateSubscribe error: %v", err.Error())
 	}
 	if !changed {
@@ -61,7 +61,7 @@ func (l *ToggleUserSubscribeStatusLogic) ToggleUserSubscribeStatus(req *types.To
 
 	// Clear subscribe cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId); err != nil {
-		l.Logger.Errorw("failed to clear subscribe cache", zap.Any("error", err.Error()), zap.Any("subscribeId", userSub.SubscribeId))
+		l.Logger.Errorw("failed to clear subscribe cache", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSub.SubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "failed to clear subscribe cache: %v", err.Error())
 	}
 

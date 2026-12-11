@@ -58,7 +58,7 @@ func (l *UserRegisterLogic) UserRegister(req *types.UserRegisterRequest) (resp *
 		referer, err = l.svcCtx.Store.User().FindOneByReferCode(l.ctx, req.Invite)
 		if err != nil {
 			if !ent.IsNotFound(err) {
-				l.Logger.Errorw("Invitation lookup failed", "error", err)
+				l.Logger.Errorw("invitation lookup failed", "error", err)
 			}
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InviteCodeError), "invite code is invalid")
 		}
@@ -80,7 +80,7 @@ func (l *UserRegisterLogic) UserRegister(req *types.UserRegisterRequest) (resp *
 	// Check if the user exists
 	u, err := l.svcCtx.Store.User().FindOneByEmail(l.ctx, req.Email)
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("FindOneByEmail Error", zap.Any("error", err))
+		l.Logger.Errorw("findOneByEmail Error", zap.Any("err", err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query user info failed: %v", err.Error())
 	} else if err == nil && u.DeletedAt == nil {
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.UserExist), "user email exist: %v", req.Email)
@@ -144,8 +144,7 @@ func (l *UserRegisterLogic) UserRegister(req *types.UserRegisterRequest) (resp *
 		if err := bindLogic.BindDeviceToUser(req.Identifier, req.IP, req.UserAgent, userInfo.Id); err != nil {
 			l.Logger.Errorw("failed to bind device to user",
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			// Don't fail register if device binding fails, just log the error
 		}
@@ -162,7 +161,7 @@ func (l *UserRegisterLogic) UserRegister(req *types.UserRegisterRequest) (resp *
 		userInfo.Id, sessionId, req.LoginType, "", req.Identifier,
 	)
 	if err != nil {
-		l.Logger.Error("[UserLogin] token generate error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("token generate error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
 	// Set session id
@@ -191,8 +190,7 @@ func (l *UserRegisterLogic) UserRegister(req *types.UserRegisterRequest) (resp *
 			}); err != nil {
 				l.Logger.Errorw("failed to insert login log",
 					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 			}
 
@@ -214,8 +212,7 @@ func (l *UserRegisterLogic) UserRegister(req *types.UserRegisterRequest) (resp *
 			}); err != nil {
 				l.Logger.Errorw("failed to insert login log",
 					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()))
+					zap.Any("err", err.Error()))
 			}
 		}
 	}()
@@ -253,7 +250,7 @@ func (l *UserRegisterLogic) activeTrial(store repository.Store, uid int64) (*use
 func (l *UserRegisterLogic) verifyCaptcha(req *types.UserRegisterRequest) error {
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Error("[UserRegisterLogic] GetVerifyConfig error: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("getVerifyConfig error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 

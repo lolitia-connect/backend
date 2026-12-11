@@ -14,7 +14,7 @@ func Currency(ctx *svc.ServiceContext) {
 	// Retrieve system currency configuration
 	currency, err := ctx.Store.System().GetCurrencyConfig(context.Background())
 	if err != nil {
-		zap.S().Errorf("[INIT] Failed to get currency configuration: %v", err.Error())
+		zap.S().Errorw("failed to get currency configuration", zap.String("err", err.Error()))
 		panic(fmt.Sprintf("[INIT] Failed to get currency configuration: %v", err.Error()))
 	}
 	// Parse currency configuration
@@ -30,5 +30,5 @@ func Currency(ctx *svc.ServiceContext) {
 		Symbol:    configs.CurrencySymbol,
 		AccessKey: configs.AccessKey,
 	}
-	zap.S().Infof("[INIT] Currency configuration: %v", ctx.Config.Currency)
+	zap.S().Infof("currency configuration: %v", ctx.Config.Currency)
 }

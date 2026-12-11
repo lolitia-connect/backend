@@ -28,7 +28,7 @@ func NewDeleteSubscribeApplicationLogic(ctx context.Context, svcCtx *svc.Service
 func (l *DeleteSubscribeApplicationLogic) DeleteSubscribeApplication(req *types.DeleteSubscribeApplicationRequest) error {
 	err := l.svcCtx.Store.Client().Delete(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorf("Failed to delete subscribe application with ID %d: %v", req.Id, err)
+		l.Logger.Errorf("failed to delete subscribe application with ID %d: %v", req.Id, err)
 		return errors.Wrap(xerr.NewErrCode(xerr.DatabaseDeletedError), err.Error())
 	}
 	return nil

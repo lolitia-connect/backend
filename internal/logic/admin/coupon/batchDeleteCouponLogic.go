@@ -33,7 +33,7 @@ func (l *BatchDeleteCouponLogic) BatchDeleteCoupon(req *types.BatchDeleteCouponR
 	}
 	err = l.svcCtx.Store.Coupon().BatchDelete(l.ctx, ids)
 	if err != nil {
-		l.Logger.Errorw("[BatchDeleteCoupon] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "batch delete coupon error: %v", err.Error())
 	}
 	return nil

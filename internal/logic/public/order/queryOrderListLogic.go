@@ -37,7 +37,7 @@ func (l *QueryOrderListLogic) QueryOrderList(req *types.QueryOrderListRequest) (
 	}
 	total, data, err := l.svcCtx.Store.Order().QueryOrderListByPage(l.ctx, req.Page, req.Size, 0, u.Id, 0, "")
 	if err != nil {
-		l.Logger.Errorw("[QueryOrderListLogic] Query order list failed", zap.Any("error", err.Error()))
+		l.Logger.Errorw("query order list failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query order list failed")
 	}
 	resp = &types.QueryOrderListResponse{

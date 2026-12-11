@@ -35,9 +35,7 @@ func (l *BindDeviceLogic) BindDeviceToUser(identifier, ip, userAgent string, cur
 	}
 
 	l.Logger.Infow("binding device to user",
-		zap.Any("identifier", identifier),
 		zap.Any("user_id", currentUserId),
-		zap.Any("ip", ip),
 	)
 
 	// Check if device exists
@@ -48,8 +46,7 @@ func (l *BindDeviceLogic) BindDeviceToUser(identifier, ip, userAgent string, cur
 			return l.createDeviceForUser(identifier, ip, userAgent, currentUserId)
 		}
 		l.Logger.Errorw("failed to query device",
-			zap.Any("identifier", identifier),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query device failed: %v", err.Error())
 	}
@@ -58,15 +55,13 @@ func (l *BindDeviceLogic) BindDeviceToUser(identifier, ip, userAgent string, cur
 	if deviceInfo.UserId == currentUserId {
 		// Already bound to current user, just update IP and UserAgent
 		l.Logger.Infow("device already bound to current user, updating info",
-			zap.Any("identifier", identifier),
 			zap.Any("user_id", currentUserId),
 		)
 		deviceInfo.Ip = ip
 		deviceInfo.UserAgent = userAgent
 		if err := l.svcCtx.Store.User().UpdateDevice(l.ctx, deviceInfo); err != nil {
 			l.Logger.Errorw("failed to update device",
-				zap.Any("identifier", identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update device failed: %v", err.Error())
 		}
@@ -75,7 +70,6 @@ func (l *BindDeviceLogic) BindDeviceToUser(identifier, ip, userAgent string, cur
 
 	// Device is bound to another user, need to disable old user and rebind
 	l.Logger.Infow("device bound to another user, rebinding",
-		zap.Any("identifier", identifier),
 		zap.Any("old_user_id", deviceInfo.UserId),
 		zap.Any("new_user_id", currentUserId),
 	)
@@ -85,7 +79,6 @@ func (l *BindDeviceLogic) BindDeviceToUser(identifier, ip, userAgent string, cur
 
 func (l *BindDeviceLogic) createDeviceForUser(identifier, ip, userAgent string, userId int64) error {
 	l.Logger.Infow("creating new device for user",
-		zap.Any("identifier", identifier),
 		zap.Any("user_id", userId),
 	)
 
@@ -105,8 +98,7 @@ func (l *BindDeviceLogic) createDeviceForUser(identifier, ip, userAgent string, 
 			}
 			l.Logger.Errorw("failed to create device auth method",
 				zap.Any("user_id", userId),
-				zap.Any("identifier", identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create device auth method failed: %v", err)
 		}
@@ -124,8 +116,7 @@ func (l *BindDeviceLogic) createDeviceForUser(identifier, ip, userAgent string, 
 		if err := store.User().InsertDevice(l.ctx, deviceInfo); err != nil {
 			l.Logger.Errorw("failed to create device",
 				zap.Any("user_id", userId),
-				zap.Any("identifier", identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create device failed: %v", err)
 		}
@@ -138,15 +129,13 @@ func (l *BindDeviceLogic) createDeviceForUser(identifier, ip, userAgent string, 
 	// the device record — re-read it and route to the appropriate path.
 	if ent.IsConstraintError(err) {
 		l.Logger.Infow("device concurrently created, retrying as existing device",
-			zap.Any("identifier", identifier),
 			zap.Any("user_id", userId),
 		)
 
 		deviceInfo, findErr := l.svcCtx.Store.User().FindOneDeviceByIdentifier(l.ctx, identifier)
 		if findErr != nil {
 			l.Logger.Errorw("failed to find device after concurrent creation",
-				zap.Any("identifier", identifier),
-				zap.Any("error", findErr.Error()),
+				zap.Any("err", findErr.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find device after concurrent creation failed: %v", findErr)
 		}
@@ -157,8 +146,7 @@ func (l *BindDeviceLogic) createDeviceForUser(identifier, ip, userAgent string, 
 			deviceInfo.UserAgent = userAgent
 			if err := l.svcCtx.Store.User().UpdateDevice(l.ctx, deviceInfo); err != nil {
 				l.Logger.Errorw("failed to update device",
-					zap.Any("identifier", identifier),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 				return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update device failed: %v", err)
 			}
@@ -171,15 +159,13 @@ func (l *BindDeviceLogic) createDeviceForUser(identifier, ip, userAgent string, 
 
 	if err != nil {
 		l.Logger.Errorw("device creation failed",
-			zap.Any("identifier", identifier),
 			zap.Any("user_id", userId),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return err
 	}
 
 	l.Logger.Infow("device created successfully",
-		zap.Any("identifier", identifier),
 		zap.Any("user_id", userId),
 	)
 
@@ -195,7 +181,7 @@ func (l *BindDeviceLogic) rebindDeviceToNewUser(deviceInfo *user.Device, ip, use
 		if err != nil {
 			l.Logger.Errorw("failed to query auth methods for old user",
 				zap.Any("old_user_id", oldUserId),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query auth methods failed: %v", err)
 		}
@@ -213,7 +199,7 @@ func (l *BindDeviceLogic) rebindDeviceToNewUser(deviceInfo *user.Device, ip, use
 			if err != nil {
 				l.Logger.Errorw("failed to query old user subscribes",
 					zap.Any("old_user_id", oldUserId),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 				return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query old user subscribes failed: %v", err)
 			}
@@ -226,7 +212,7 @@ func (l *BindDeviceLogic) rebindDeviceToNewUser(deviceInfo *user.Device, ip, use
 			if err != nil {
 				l.Logger.Errorw("failed to find old user",
 					zap.Any("old_user_id", oldUserId),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 				return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find old user failed: %v", err)
 			}
@@ -234,7 +220,7 @@ func (l *BindDeviceLogic) rebindDeviceToNewUser(deviceInfo *user.Device, ip, use
 			if err := store.User().Update(l.ctx, oldUser); err != nil {
 				l.Logger.Errorw("failed to disable old user",
 					zap.Any("old_user_id", oldUserId),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 				return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "disable old user failed: %v", err)
 			}
@@ -243,8 +229,7 @@ func (l *BindDeviceLogic) rebindDeviceToNewUser(deviceInfo *user.Device, ip, use
 		// Update device auth method to new user
 		if err := store.User().UpdateUserAuthMethodOwner(l.ctx, "device", deviceInfo.Identifier, newUserId); err != nil {
 			l.Logger.Errorw("failed to update device auth method",
-				zap.Any("identifier", deviceInfo.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update device auth method failed: %v", err)
 		}
@@ -257,8 +242,7 @@ func (l *BindDeviceLogic) rebindDeviceToNewUser(deviceInfo *user.Device, ip, use
 
 		if err := store.User().UpdateDevice(l.ctx, deviceInfo); err != nil {
 			l.Logger.Errorw("failed to update device",
-				zap.Any("identifier", deviceInfo.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update device failed: %v", err)
 		}
@@ -267,16 +251,14 @@ func (l *BindDeviceLogic) rebindDeviceToNewUser(deviceInfo *user.Device, ip, use
 
 	if err != nil {
 		l.Logger.Errorw("device rebinding failed",
-			zap.Any("identifier", deviceInfo.Identifier),
 			zap.Any("old_user_id", oldUserId),
 			zap.Any("new_user_id", newUserId),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return err
 	}
 
 	l.Logger.Infow("device rebound successfully",
-		zap.Any("identifier", deviceInfo.Identifier),
 		zap.Any("old_user_id", oldUserId),
 		zap.Any("new_user_id", newUserId),
 	)

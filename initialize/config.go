@@ -239,7 +239,7 @@ func (state *setupState) handleInitConfig(c *hertzx.Context) {
 	}
 	// migrate database
 	if err = state.migrate(dbClient); err != nil {
-		zap.S().Errorf("[Init Database] Migrate failed: %v", err.Error())
+		zap.S().Errorw("migrate failed", zap.String("err", err.Error()))
 		c.JSON(http.StatusInternalServerError, hertzx.H{
 			"code": 500,
 			"msg":  "Database migration failed. Configuration was saved; fix the database and restart to resume installation. A new administrator password will be printed once on successful bootstrap.",
@@ -251,7 +251,7 @@ func (state *setupState) handleInitConfig(c *hertzx.Context) {
 
 	// create admin user
 	if err = state.createAdmin(c.Request.Context(), request.AdminEmail, request.AdminPassword, db, driver); err != nil {
-		zap.S().Errorf("[Init Database] Create admin user failed: %v", err.Error())
+		zap.S().Errorw("create admin user failed", zap.String("err", err.Error()))
 		c.JSON(http.StatusInternalServerError, hertzx.H{
 			"code": 500,
 			"msg":  "Admin user creation failed. Configuration was saved; restart to resume installation. A new administrator password will be printed once on successful bootstrap.",

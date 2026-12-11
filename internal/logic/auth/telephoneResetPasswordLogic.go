@@ -56,7 +56,7 @@ func (l *TelephoneResetPasswordLogic) TelephoneResetPassword(req *types.Telephon
 
 	authMethods, err := l.svcCtx.Store.User().FindUserAuthMethodByOpenID(l.ctx, "mobile", phoneNumber)
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("FindOneByTelephone Error", zap.Any("error", err))
+		l.Logger.Errorw("findOneByTelephone Error", zap.Any("err", err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query user info failed: %v", err.Error())
 	}
 	if authMethods == nil || authMethods.UserId == 0 {
@@ -66,7 +66,7 @@ func (l *TelephoneResetPasswordLogic) TelephoneResetPassword(req *types.Telephon
 	// Check if the user exists
 	userInfo, err := l.svcCtx.Store.User().FindOne(l.ctx, authMethods.UserId)
 	if err != nil {
-		l.Logger.Errorw("FindOneByTelephone Error", zap.Any("error", err))
+		l.Logger.Errorw("findOneByTelephone Error", zap.Any("err", err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query user info failed: %v", err.Error())
 	}
 
@@ -89,8 +89,7 @@ func (l *TelephoneResetPasswordLogic) TelephoneResetPassword(req *types.Telephon
 		if err := bindLogic.BindDeviceToUser(req.Identifier, req.IP, req.UserAgent, userInfo.Id); err != nil {
 			l.Logger.Errorw("failed to bind device to user",
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			// Don't fail register if device binding fails, just log the error
 		}
@@ -107,7 +106,7 @@ func (l *TelephoneResetPasswordLogic) TelephoneResetPassword(req *types.Telephon
 		userInfo.Id, sessionId, req.LoginType, sessionEpoch, req.Identifier,
 	)
 	if err != nil {
-		l.Logger.Errorw("[UserLogin] token generate error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("token generate error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
@@ -133,8 +132,7 @@ func (l *TelephoneResetPasswordLogic) TelephoneResetPassword(req *types.Telephon
 			}); err != nil {
 				l.Logger.Errorw("failed to insert login log",
 					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 			}
 		}

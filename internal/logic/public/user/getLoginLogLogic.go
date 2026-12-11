@@ -42,7 +42,7 @@ func (l *GetLoginLogLogic) GetLoginLog(req *types.GetLoginLogRequest) (resp *typ
 		ObjectID: u.Id,
 	})
 	if err != nil {
-		l.Logger.Errorw("find login log failed:", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Errorw("find login log failed", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find login log failed: %v", err.Error())
 	}
 	list := make([]types.UserLoginLog, 0)
@@ -50,7 +50,7 @@ func (l *GetLoginLogLogic) GetLoginLog(req *types.GetLoginLogRequest) (resp *typ
 	for _, datum := range data {
 		var content log.Login
 		if err = content.Unmarshal([]byte(datum.Content)); err != nil {
-			l.Logger.Errorf("[GetUserLoginLogs] unmarshal login log content failed: %v", err.Error())
+			l.Logger.Errorw("unmarshal login log content failed", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.UserLoginLog{

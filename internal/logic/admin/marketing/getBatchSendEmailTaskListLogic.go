@@ -51,12 +51,12 @@ func (l *GetBatchSendEmailTaskListLogic) GetBatchSendEmailTaskList(req *types.Ge
 	for _, t := range tasks {
 		var scopeInfo task.EmailScope
 		if err = scopeInfo.Unmarshal([]byte(t.Scope)); err != nil {
-			l.Logger.Errorf("[GetBatchSendEmailTaskList] failed to unmarshal email task scope: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal email task scope", zap.String("err", err.Error()))
 			continue
 		}
 		var contentInfo task.EmailContent
 		if err = contentInfo.Unmarshal([]byte(t.Content)); err != nil {
-			l.Logger.Errorf("[GetBatchSendEmailTaskList] failed to unmarshal email task content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal email task content", zap.String("err", err.Error()))
 			continue
 		}
 

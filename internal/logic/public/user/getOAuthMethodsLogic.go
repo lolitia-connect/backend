@@ -37,7 +37,7 @@ func (l *GetOAuthMethodsLogic) GetOAuthMethods() (resp *types.GetOAuthMethodsRes
 	}
 	methods, err := l.svcCtx.Store.User().FindUserAuthMethods(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("find user auth methods failed:", zap.Any("error", err.Error()))
+		l.Logger.Errorw("find user auth methods failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user auth methods failed: %v", err.Error())
 	}
 	list := make([]types.UserAuthMethod, 0)

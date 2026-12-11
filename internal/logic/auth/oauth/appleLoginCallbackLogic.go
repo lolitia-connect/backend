@@ -31,7 +31,7 @@ func (l *AppleLoginCallbackLogic) AppleLoginCallback(req *types.AppleLoginCallba
 	state, err := oauthstate.Read(l.ctx, l.svcCtx.Redis, "apple", req.State)
 	if err != nil {
 		if !oauthstate.IsRejected(err) {
-			l.Logger.Errorw("Apple state lookup failed", "error", err)
+			l.Logger.Errorw("apple state lookup failed", "error", err)
 		}
 		http.Redirect(w, r, l.svcCtx.Config.Site.Host, http.StatusTemporaryRedirect)
 		return nil

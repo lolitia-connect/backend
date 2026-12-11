@@ -56,7 +56,7 @@ func (l *BindTelegramLogic) BindTelegram() (resp *types.BindTelegramResponse, er
 	if err := l.svcCtx.Redis.Set(l.ctx, key, u.Id, telegramBindTokenTTL).Err(); err != nil {
 		l.Logger.Errorw("bind telegram failed: cannot store bind token",
 			zap.Any("user_id", u.Id),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "store telegram bind token failed: %v", err)
 	}

@@ -40,7 +40,7 @@ func (l *QueryQuotaTaskListLogic) QueryQuotaTaskList(req *types.QueryQuotaTaskLi
 		Status: req.Status,
 	})
 	if err != nil {
-		l.Logger.Errorf("[QueryQuotaTaskList] failed to get quota tasks: %v", err)
+		l.Logger.Errorf("failed to get quota tasks: %v", err)
 		return nil, err
 	}
 
@@ -48,12 +48,12 @@ func (l *QueryQuotaTaskListLogic) QueryQuotaTaskList(req *types.QueryQuotaTaskLi
 	for _, item := range data {
 		var scopeInfo task.QuotaScope
 		if err = scopeInfo.Unmarshal([]byte(item.Scope)); err != nil {
-			l.Logger.Errorf("[QueryQuotaTaskList] failed to unmarshal quota task scope: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal quota task scope", zap.String("err", err.Error()))
 			continue
 		}
 		var contentInfo task.QuotaContent
 		if err = contentInfo.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorf("[QueryQuotaTaskList] failed to unmarshal quota task content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal quota task content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.QuotaTask{

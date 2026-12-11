@@ -32,7 +32,7 @@ func (l *CreateSubscribeApplicationLogic) CreateSubscribeApplication(req *types.
 	tool.DeepCopy(&link, req.DownloadLink)
 	linkData, err := link.Marshal()
 	if err != nil {
-		l.Logger.Errorf("Failed to marshal download link: %v", err)
+		l.Logger.Errorf("failed to marshal download link: %v", err)
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), " Failed to marshal download link")
 	}
 	data := &client.SubscribeApplication{
@@ -53,7 +53,7 @@ func (l *CreateSubscribeApplicationLogic) CreateSubscribeApplication(req *types.
 
 	err = l.svcCtx.Store.Client().Insert(l.ctx, data)
 	if err != nil {
-		l.Logger.Errorf("Failed to create subscribe application: %v", err)
+		l.Logger.Errorf("failed to create subscribe application: %v", err)
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.DatabaseInsertError), "Failed to create subscribe application")
 	}
 

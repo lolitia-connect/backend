@@ -33,7 +33,7 @@ func (l *GetUserTicketDetailsLogic) GetUserTicketDetails(req *types.GetUserTicke
 
 	data, err := l.svcCtx.Store.Ticket().QueryTicketDetail(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[GetUserTicketDetailsLogic] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get ticket detail failed: %v", err.Error())
 	}
 	// check access

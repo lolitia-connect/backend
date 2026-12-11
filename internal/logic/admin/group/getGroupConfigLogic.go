@@ -29,13 +29,13 @@ func (l *GetGroupConfigLogic) GetGroupConfig(req *types.GetGroupConfigRequest) (
 	// 读取基础配置
 	enabledConfig, err := l.svcCtx.Store.System().FindByCategoryKey(l.ctx, "group", "enabled")
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("failed to get group enabled config", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to get group enabled config", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
 	modeConfig, err := l.svcCtx.Store.System().FindByCategoryKey(l.ctx, "group", "mode")
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("failed to get group mode config", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to get group mode config", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
@@ -76,7 +76,7 @@ func (l *GetGroupConfigLogic) GetGroupConfig(req *types.GetGroupConfigRequest) (
 	// 获取重算状态
 	state, err := NewGetRecalculationStatusLogic(l.ctx, l.svcCtx).GetRecalculationStatus()
 	if err != nil {
-		l.Logger.Errorw("failed to get recalculation state", zap.Any("error", err.Error()))
+		l.Logger.Errorw("failed to get recalculation state", zap.Any("err", err.Error()))
 		// 继续执行，不影响配置获取
 		state = &types.RecalculationState{
 			State:    "idle",

@@ -95,14 +95,14 @@ func (l *SendSmsCodeLogic) SendSmsCode(req *types.SendSmsCodeRequest) (resp *typ
 	// Marshal the payload
 	val, _ := json.Marshal(payload)
 	if err = l.svcCtx.Redis.Set(l.ctx, cacheKey, string(val), time.Second*time.Duration(l.svcCtx.Config.VerifyCode.ExpireTime)).Err(); err != nil {
-		l.Logger.Errorw("[SendSmsCode]: Redis Error", zap.Any("error", err.Error()), zap.Any("cacheKey", cacheKey))
+		l.Logger.Errorw("redis Error", zap.Any("err", err.Error()), zap.Any("cacheKey", cacheKey))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to set verification code")
 	}
 
 	// Marshal the task payload
 	payloadValue, err := json.Marshal(taskPayload)
 	if err != nil {
-		l.Logger.Errorw("[SendSmsCode]: Marshal Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("marshal Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to marshal task payload")
 	}
 	// Create a queue task
@@ -110,10 +110,10 @@ func (l *SendSmsCodeLogic) SendSmsCode(req *types.SendSmsCodeRequest) (resp *typ
 	// Enqueue the task
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task)
 	if err != nil {
-		l.Logger.Errorw("[SendSmsCode]: Enqueue Error", zap.Any("error", err.Error()), zap.Any("payload", string(payloadValue)))
+		l.Logger.Errorw("enqueue Error", zap.Any("err", err.Error()), zap.Any("payload", string(payloadValue)))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to enqueue task")
 	}
-	l.Logger.Infow("[SendSmsCode]: Enqueue Success", zap.Any("taskID", taskInfo.ID), zap.Any("payload", string(payloadValue)))
+	l.Logger.Infow("enqueue Success", zap.Any("task_id", taskInfo.ID), zap.Any("payload", string(payloadValue)))
 	if l.svcCtx.Config.Model == constant.DevMode {
 		return &types.SendCodeResponse{
 			Code:   taskPayload.Content,

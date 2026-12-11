@@ -25,7 +25,7 @@ func upgradePasswordAfterLogin(ctx context.Context, svcCtx *svc.ServiceContext, 
 	if err != nil {
 		logger.Errorw("failed to upgrade password hash",
 			zap.Int64("user_id", userInfo.Id),
-			zap.String("error", err.Error()),
+			zap.String("err", err.Error()),
 		)
 		return
 	}

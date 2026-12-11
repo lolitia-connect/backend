@@ -43,7 +43,7 @@ func (l *FilterSubscribeLogLogic) FilterSubscribeLog(req *types.FilterSubscribeL
 
 	data, total, err := l.svcCtx.Store.Log().FilterSystemLog(l.ctx, params)
 	if err != nil {
-		l.Logger.Errorf("[FilterSubscribeLog] failed to filter system log: %v", err.Error())
+		l.Logger.Errorw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log")
 	}
 
@@ -52,7 +52,7 @@ func (l *FilterSubscribeLogLogic) FilterSubscribeLog(req *types.FilterSubscribeL
 		var content log.Subscribe
 		err = content.Unmarshal([]byte(datum.Content))
 		if err != nil {
-			l.Logger.Errorf("[FilterSubscribeLog] failed to unmarshal content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.SubscribeLog{

@@ -34,7 +34,7 @@ func (l *GetRedemptionRecordListLogic) GetRedemptionRecordList(req *types.GetRed
 		req.CodeId,
 	)
 	if err != nil {
-		l.Logger.Errorw("[GetRedemptionRecordList] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get redemption record list error: %v", err.Error())
 	}
 

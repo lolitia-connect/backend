@@ -53,7 +53,7 @@ func (l *DeviceWsConnectLogic) DeviceWsConnect(c *hertzx.Context) error {
 	}
 	oneDevice, err := l.svcCtx.Store.User().FindOneDeviceByIdentifier(l.ctx, identifier)
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorf("DeviceWsConnectLogic DeviceWsConnect FindOneDeviceByIdentifier err: %v", err)
+		l.Logger.Errorf("deviceWsConnectLogic DeviceWsConnect FindOneDeviceByIdentifier err: %v", err)
 		return errors.Wrap(xerr.NewErrCode(xerr.DatabaseQueryError), err.Error())
 	}
 
@@ -71,7 +71,7 @@ func (l *DeviceWsConnectLogic) DeviceWsConnect(c *hertzx.Context) error {
 		}
 		err := l.svcCtx.Store.User().InsertDevice(l.ctx, &device)
 		if err != nil {
-			l.Logger.Errorf("DeviceWsConnectLogic DeviceWsConnect InsertDevice err: %v", err)
+			l.Logger.Errorf("deviceWsConnectLogic DeviceWsConnect InsertDevice err: %v", err)
 			return errors.Wrap(xerr.NewErrCode(xerr.DatabaseInsertError), err.Error())
 		}
 	}

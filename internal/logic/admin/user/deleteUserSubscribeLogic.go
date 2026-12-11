@@ -30,7 +30,7 @@ func (l *DeleteUserSubscribeLogic) DeleteUserSubscribe(req *types.DeleteUserSubs
 	// find user subscribe by ID
 	userSubscribe, err := l.svcCtx.Store.User().FindOneSubscribe(l.ctx, req.UserSubscribeId)
 	if err != nil {
-		l.Logger.Errorw("failed to find user subscribe", zap.Any("error", err.Error()), zap.Any("userSubscribeId", req.UserSubscribeId))
+		l.Logger.Errorw("failed to find user subscribe", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to find user subscribe: %v", err.Error())
 	}
 	if userSubscribe == nil {
@@ -42,16 +42,16 @@ func (l *DeleteUserSubscribeLogic) DeleteUserSubscribe(req *types.DeleteUserSubs
 
 	err = l.svcCtx.Store.User().DeleteSubscribeById(l.ctx, req.UserSubscribeId)
 	if err != nil {
-		l.Logger.Errorw("failed to delete user subscribe", zap.Any("error", err.Error()), zap.Any("userSubscribeId", req.UserSubscribeId))
+		l.Logger.Errorw("failed to delete user subscribe", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "failed to delete user subscribe: %v", err.Error())
 	}
 	// Clear subscribe cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSubscribe.SubscribeId); err != nil {
-		l.Logger.Errorw("failed to clear subscribe cache", zap.Any("error", err.Error()), zap.Any("subscribeId", userSubscribe.SubscribeId))
+		l.Logger.Errorw("failed to clear subscribe cache", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSubscribe.SubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "failed to clear subscribe cache: %v", err.Error())
 	}
 	if err = l.svcCtx.Store.Node().ClearServerAllCache(l.ctx); err != nil {
-		l.Logger.Errorf("ClearServerAllCache error: %v", err.Error())
+		l.Logger.Errorw("clearServerAllCache error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "failed to clear server cache: %v", err.Error())
 	}
 	return nil

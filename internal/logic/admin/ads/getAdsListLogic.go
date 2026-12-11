@@ -30,7 +30,7 @@ func NewGetAdsListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetAds
 func (l *GetAdsListLogic) GetAdsList(req *types.GetAdsListRequest) (resp *types.GetAdsListResponse, err error) {
 	total, data, err := l.svcCtx.Store.Ads().GetAdsListByPage(l.ctx, req.Page, req.Size, model.Filter{Status: req.Status, Search: req.Search})
 	if err != nil {
-		l.Logger.Errorw("get ads list error", zap.Any("error", err.Error()), zap.Any("req", req))
+		l.Logger.Errorw("get ads list error", zap.Any("err", err.Error()), zap.Any("req", req))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get ads list error: %v", err.Error())
 	}
 	resp = &types.GetAdsListResponse{

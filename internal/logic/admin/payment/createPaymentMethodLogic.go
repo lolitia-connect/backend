@@ -57,7 +57,7 @@ func (l *CreatePaymentMethodLogic) CreatePaymentMethod(req *types.CreatePaymentM
 		if exchangeRate == 0 && l.svcCtx.Config.Currency.AccessKey != "" {
 			rate, err := exchangeRateAPI.GetExchangeRete(l.svcCtx.Config.Currency.Unit, strings.ToUpper(req.CurrencyUnit), l.svcCtx.Config.Currency.AccessKey, 1)
 			if err != nil {
-				l.Logger.Errorw("[CreatePaymentMethod] auto-calculate exchange rate error", zap.Any("error", err.Error()))
+				l.Logger.Errorw("auto-calculate exchange rate error", zap.Any("err", err.Error()))
 				// Fall back to provided rate or 1:1
 				if req.ExchangeRate == 0 {
 					exchangeRate = 1
@@ -91,11 +91,11 @@ func (l *CreatePaymentMethodLogic) CreatePaymentMethod(req *types.CreatePaymentM
 		if payment.ParsePlatform(req.Platform) == payment.Stripe {
 			var cfg paymentModel.StripeConfig
 			if err = cfg.Unmarshal([]byte(paymentMethod.Config)); err != nil {
-				l.Logger.Errorf("[CreatePaymentMethod] unmarshal stripe config error: %s", err.Error())
+				l.Logger.Errorw("unmarshal stripe config error", zap.String("err", err.Error()))
 				return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal stripe config error: %s", err.Error())
 			}
 			if cfg.SecretKey == "" {
-				l.Logger.Error("[CreatePaymentMethod] stripe secret key is empty")
+				l.Logger.Error("stripe secret key is empty")
 				return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "stripe secret key is empty")
 			}
 
@@ -110,7 +110,7 @@ func (l *CreatePaymentMethodLogic) CreatePaymentMethod(req *types.CreatePaymentM
 			}
 			endpoint, err := client.CreateWebhookEndpoint(url)
 			if err != nil {
-				l.Logger.Errorw("[CreatePaymentMethod] create stripe webhook endpoint error", zap.Any("error", err.Error()))
+				l.Logger.Errorw("create stripe webhook endpoint error", zap.Any("err", err.Error()))
 				return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "create stripe webhook endpoint error: %s", err.Error())
 			}
 			cfg.WebhookSecret = endpoint.Secret

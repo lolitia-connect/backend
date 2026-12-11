@@ -29,7 +29,7 @@ func NewCreateAdsLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CreateA
 
 func (l *CreateAdsLogic) CreateAds(req *types.CreateAdsRequest) error {
 	if err := l.svcCtx.Store.Ads().Insert(l.ctx, &model.Ads{Title: req.Title, Type: req.Type, Content: req.Content, Description: req.Description, TargetURL: req.TargetURL, StartTime: time.UnixMilli(req.StartTime), EndTime: time.UnixMilli(req.EndTime), Status: req.Status}); err != nil {
-		l.Logger.Errorw("insert ads error: %v", zap.Any("error", err.Error()), zap.Any("req", req))
+		l.Logger.Errorw("insert ads error: %v", zap.Any("err", err.Error()), zap.Any("req", req))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "insert ads error: %v", err.Error())
 	}
 	return nil

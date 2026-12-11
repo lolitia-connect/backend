@@ -29,7 +29,7 @@ func NewGetSubscribeGroupListLogic(ctx context.Context, svcCtx *svc.ServiceConte
 func (l *GetSubscribeGroupListLogic) GetSubscribeGroupList() (resp *types.GetSubscribeGroupListResponse, err error) {
 	total, list, err := l.svcCtx.Store.Subscribe().QueryGroupList(l.ctx)
 	if err != nil {
-		l.Logger.Error("[GetSubscribeGroupListLogic] get subscribe group list failed: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("get subscribe group list failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get subscribe group list failed: %v", err.Error())
 	}
 	groupList := make([]types.SubscribeGroup, 0)

@@ -151,17 +151,49 @@ func TestWebhookReplacementPublishesOnlyAfterProviderConfirmation(t *testing.T) 
 	require.Nil(t, service.TelegramBot)
 }
 
-func TestTelegramTransportErrorsAreWarnings(t *testing.T) {
+// A single transport hiccup is normal long-poll traffic and stays quiet; the
+// streak threshold is what turns it into a warning.
+func TestTelegramTransportErrorsAreDebugUntilThreshold(t *testing.T) {
 	core, logs := observer.New(zapcore.DebugLevel)
 	restore := zap.ReplaceGlobals(zap.New(core))
 	defer restore()
+	telegramTransportHealthy()
 
 	logTelegramTransportError(errors.New("network unavailable"))
 
 	require.Equal(t, 1, logs.Len())
-	require.Equal(t, zapcore.WarnLevel, logs.All()[0].Level)
-	require.Equal(t, "[Telegram Bot] update transport error", logs.All()[0].Message)
-	require.Equal(t, "network unavailable", logs.All()[0].ContextMap()["error"])
+	require.Equal(t, zapcore.DebugLevel, logs.All()[0].Level)
+	require.Equal(t, "telegram update transport error", logs.All()[0].Message)
+	require.Equal(t, "network unavailable", logs.All()[0].ContextMap()["err"])
+
+	for i := 0; i < telegramTransportWarnThreshold; i++ {
+		logTelegramTransportError(context.DeadlineExceeded)
+	}
+	entries := logs.All()
+	last := entries[len(entries)-1]
+	require.Equal(t, zapcore.WarnLevel, last.Level)
+	require.Equal(t, "telegram long poll timing out repeatedly", last.Message)
+	require.Equal(t, telegramTransportWarnThreshold+1, int(last.ContextMap()["consecutive_failures"].(int64)))
+
+	// A successful poll resets the streak, so the next hiccup is quiet again.
+	telegramTransportHealthy()
+	before := logs.Len()
+	logTelegramTransportError(context.DeadlineExceeded)
+	require.Equal(t, before+1, logs.Len())
+	require.Equal(t, zapcore.DebugLevel, logs.All()[before].Level)
+}
+
+func TestTelegramAuthenticationFailuresAreErrors(t *testing.T) {
+	core, logs := observer.New(zapcore.DebugLevel)
+	restore := zap.ReplaceGlobals(zap.New(core))
+	defer restore()
+	telegramTransportHealthy()
+
+	logTelegramTransportError(errors.New("telegram: 401 unauthorized"))
+
+	require.Equal(t, 1, logs.Len())
+	require.Equal(t, zapcore.ErrorLevel, logs.All()[0].Level)
+	require.Equal(t, "telegram bot authentication failed", logs.All()[0].Message)
 }
 
 func boolPtr(value bool) *bool { return &value }

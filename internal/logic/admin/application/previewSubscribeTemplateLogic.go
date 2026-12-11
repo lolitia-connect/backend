@@ -38,13 +38,13 @@ func (l *PreviewSubscribeTemplateLogic) PreviewSubscribeTemplate(req *types.Prev
 		Enabled: &enable,
 	})
 	if err != nil {
-		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] FindAllServer error: %v", err.Error())
+		l.Logger.Errorw("findAllServer error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindAllServer error: %v", err.Error())
 	}
 
 	data, err := l.svcCtx.Store.Client().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] FindOne error: %v", err.Error())
+		l.Logger.Errorw("findOne error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneClient error: %v", err.Error())
 	}
 
@@ -52,11 +52,11 @@ func (l *PreviewSubscribeTemplateLogic) PreviewSubscribeTemplate(req *types.Prev
 	// client receives when its subscription URL carries no params of its own.
 	defaultParams, err := data.DefaultParamValues()
 	if err != nil {
-		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] Ignoring malformed default params %q: %v", data.DefaultParams, err)
+		l.Logger.Errorf("ignoring malformed default params %q: %v", data.DefaultParams, err)
 	}
 	resources, err := subscribe.ResourcesForApplication(l.ctx, l.svcCtx.Store, data)
 	if err != nil {
-		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] Resolve subscription resources error: %v", err.Error())
+		l.Logger.Errorw("resolve subscription resources error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Resolve subscription resources error: %v", err.Error())
 	}
 
@@ -77,12 +77,12 @@ func (l *PreviewSubscribeTemplateLogic) PreviewSubscribeTemplate(req *types.Prev
 	// Get client config
 	a, err := sub.Client()
 	if err != nil {
-		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] Client error: %v", err.Error())
+		l.Logger.Errorw("client error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrMsg(err.Error()), "Client error: %v", err.Error())
 	}
 	bytes, err := a.Build()
 	if err != nil {
-		l.Logger.Errorf("[PreviewSubscribeTemplateLogic] Build error: %v", err.Error())
+		l.Logger.Errorw("build error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrMsg(err.Error()), "Build error: %v", err.Error())
 	}
 	return &types.PreviewSubscribeTemplateResponse{

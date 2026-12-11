@@ -29,7 +29,7 @@ func NewQueryQuotaTaskStatusLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *QueryQuotaTaskStatusLogic) QueryQuotaTaskStatus(req *types.QueryQuotaTaskStatusRequest) (resp *types.QueryQuotaTaskStatusResponse, err error) {
 	data, err := l.svcCtx.Store.Task().FindOneByType(l.ctx, req.Id, task.TypeQuota)
 	if err != nil {
-		l.Logger.Errorf("[QueryQuotaTaskStatus] failed to get quota task: %v", err.Error())
+		l.Logger.Errorw("failed to get quota task", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), " failed to get quota task: %v", err.Error())
 	}
 	return &types.QueryQuotaTaskStatusResponse{

@@ -47,7 +47,7 @@ func convert(client *resty.Client, from, to, access string, amount float64) (flo
 		return 0, err
 	}
 	if !result.Success {
-		zap.S().Info("Exchange Rate Response: ", resp.String())
+		zap.S().Info("exchange Rate Response", resp.String())
 		return 0, errors.New("exchange rate failed")
 	}
 	return result.Result, nil

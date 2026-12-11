@@ -39,7 +39,7 @@ func (l *UnbindOAuthLogic) UnbindOAuth(req *types.UnbindOAuthRequest) error {
 	}
 	err := l.svcCtx.Store.User().DeleteUserAuthMethods(l.ctx, u.Id, req.Method)
 	if err != nil {
-		l.Logger.Errorw("delete user auth methods failed:", zap.Any("error", err.Error()))
+		l.Logger.Errorw("delete user auth methods failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete user auth methods failed: %v", err.Error())
 	}
 

@@ -47,7 +47,7 @@ func (l *EPayNotifyLogic) EPayNotify(req *types.EPayNotifyRequest) error {
 	// Find payment config
 	data, ok := l.ctx.Value(constant.CtxKeyPayment).(*payment.Payment)
 	if !ok || data == nil {
-		l.Logger.Error("[EPayNotify] Payment not found in context")
+		l.Logger.Error("payment not found in context")
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "payment config not found")
 	}
 
@@ -59,7 +59,7 @@ func (l *EPayNotifyLogic) EPayNotify(req *types.EPayNotifyRequest) error {
 		}
 		config.Pid, config.Url, config.Key, config.Type = crypto.AccountID, crypto.Endpoint, crypto.SecretKey, crypto.Type
 	} else if err := json.Unmarshal([]byte(data.Config), &config); err != nil {
-		l.Logger.Errorw("[EPayNotify] Unmarshal config failed", zap.Any("error", err.Error()))
+		l.Logger.Errorw("unmarshal config failed", zap.Any("err", err.Error()))
 		return err
 	}
 

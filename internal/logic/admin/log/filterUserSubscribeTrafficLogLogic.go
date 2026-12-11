@@ -57,7 +57,7 @@ func (l *FilterUserSubscribeTrafficLogLogic) FilterUserSubscribeTrafficLog(req *
 
 		userTraffic, err := l.svcCtx.Store.TrafficLog().QueryUserTrafficRanking(l.ctx, start, end)
 		if err != nil {
-			l.Logger.Errorw("[FilterUserSubscribeTrafficLog] Query Database Error", zap.Any("error", err.Error()))
+			l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
 			return nil, err
 		}
 
@@ -96,7 +96,7 @@ func (l *FilterUserSubscribeTrafficLogLogic) FilterUserSubscribeTrafficLog(req *
 		})
 
 		if err != nil {
-			l.Logger.Errorw("[FilterUserSubscribeTrafficLog] Query Database Error", zap.Any("error", err.Error()))
+			l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[FilterUserSubscribeTrafficLog] Query Database Error")
 		}
 
@@ -107,7 +107,7 @@ func (l *FilterUserSubscribeTrafficLogLogic) FilterUserSubscribeTrafficLog(req *
 			var item log.UserTraffic
 			err = item.Unmarshal([]byte(datum.Content))
 			if err != nil {
-				l.Logger.Errorw("[FilterUserSubscribeTrafficLog] Unmarshal Content Error", zap.Any("error", err.Error()))
+				l.Logger.Errorw("unmarshal Content Error", zap.Any("err", err.Error()))
 				continue
 			}
 			pageData = append(pageData, types.UserSubscribeTrafficLog{
@@ -136,14 +136,14 @@ func (l *FilterUserSubscribeTrafficLogLogic) FilterUserSubscribeTrafficLog(req *
 		ContentInt64: contentFilters,
 	})
 	if err != nil {
-		l.Logger.Errorw("[FilterUserSubscribeTrafficLog] Query Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("query Database Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[FilterUserSubscribeTrafficLog] Query Database Error")
 	}
 	for _, datum := range data {
 		var item log.UserTraffic
 		err = item.Unmarshal([]byte(datum.Content))
 		if err != nil {
-			l.Logger.Errorw("[FilterUserSubscribeTrafficLog] Unmarshal Content Error", zap.Any("error", err.Error()))
+			l.Logger.Errorw("unmarshal Content Error", zap.Any("err", err.Error()))
 			continue
 		}
 		list = append(list, types.UserSubscribeTrafficLog{

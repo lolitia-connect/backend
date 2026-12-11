@@ -29,7 +29,7 @@ func NewUpdateVerifyConfigLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 func (l *UpdateVerifyConfigLogic) UpdateVerifyConfig(req *types.VerifyConfig) error {
 	err := updateConfigFields(l.ctx, l.svcCtx, "verify", convertedConfigFields(*req), config.VerifyConfigKey, config.GlobalConfigKey)
 	if err != nil {
-		l.Logger.Errorw("[UpdateVerifyConfigLogic] update verify config error: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("update verify config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update verify config error: %v", err)
 	}
 	// Update the config

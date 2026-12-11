@@ -28,25 +28,25 @@ func NewGetServerNodeConfigLogic(ctx context.Context, svcCtx *svc.ServiceContext
 func (l *GetServerNodeConfigLogic) GetServerNodeConfig(req *types.GetServerNodeConfigRequest) (*types.GetServerNodeConfigResponse, error) {
 	nodeStore := l.svcCtx.Store.Node()
 	if _, err := nodeStore.FindOneServer(l.ctx, req.ServerID); err != nil {
-		l.Logger.Errorf("[GetServerNodeConfig] FindOneServer Error: %v", err.Error())
+		l.Logger.Errorw("findOneServer Error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find server error: %v", err)
 	}
 
 	override, err := nodeStore.FindServerConfigOverride(l.ctx, req.ServerID)
 	if err != nil {
-		l.Logger.Errorf("[GetServerNodeConfig] FindServerConfigOverride Error: %v", err.Error())
+		l.Logger.Errorw("findServerConfigOverride Error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find server node config error: %v", err)
 	}
 
 	global := nodeconfig.GlobalValues(l.svcCtx.Config.Node)
 	effective := nodeconfig.CloneValues(global)
 	if err := nodeconfig.ApplyOverride(&effective, override); err != nil {
-		l.Logger.Errorf("[GetServerNodeConfig] ApplyOverride Error: %v", err.Error())
+		l.Logger.Errorw("applyOverride Error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "apply server node config override error: %v", err)
 	}
 	overrideResp, err := nodeconfig.OverrideResponse(override)
 	if err != nil {
-		l.Logger.Errorf("[GetServerNodeConfig] OverrideResponse Error: %v", err.Error())
+		l.Logger.Errorw("overrideResponse Error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "parse server node config override error: %v", err)
 	}
 

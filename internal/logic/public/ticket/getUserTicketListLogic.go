@@ -35,10 +35,10 @@ func (l *GetUserTicketListLogic) GetUserTicketList(req *types.GetUserTicketListR
 	if !ok {
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
-	l.Logger.Debugf("Current user: %v", u.Id)
+	l.Logger.Debugf("current user: %v", u.Id)
 	total, list, err := l.svcCtx.Store.Ticket().QueryTicketList(l.ctx, req.Page, req.Size, u.Id, req.Status, req.Search)
 	if err != nil {
-		l.Logger.Errorw("[GetUserTicketListLogic] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryTicketList error: %v", err)
 	}
 	resp = &types.GetUserTicketListResponse{

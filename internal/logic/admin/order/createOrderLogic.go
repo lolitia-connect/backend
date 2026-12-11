@@ -38,7 +38,7 @@ func (l *CreateOrderLogic) CreateOrder(req *types.CreateOrderRequest) error {
 	store := l.svcCtx.Store
 	paymentMethod, err := store.Payment().FindOne(l.ctx, req.PaymentId)
 	if err != nil {
-		l.Logger.Error("[CreateOrder] PaymentMethod Not Found", zap.Any("error", err.Error()))
+		l.Logger.Errorw("paymentMethod Not Found", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.PaymentMethodNotFound), "PaymentMethod not found: %v", err.Error())
 	}
 
@@ -107,7 +107,7 @@ func (l *CreateOrderLogic) CreateOrder(req *types.CreateOrderRequest) error {
 		return orderaudit.InsertCreated(l.ctx, txStore.Log(), orderInfo, orderaudit.SourceAdmin)
 	})
 	if err != nil {
-		l.Logger.Error("[CreateOrder] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Insert error: %v", err.Error())
 	}
 	return nil

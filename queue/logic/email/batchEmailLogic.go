@@ -11,6 +11,7 @@ import (
 	taskmodel "github.com/perfect-panel/server/internal/model/task"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/email"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tasklock"
 	queue "github.com/perfect-panel/server/queue/types"
 	"go.uber.org/zap"
@@ -33,27 +34,22 @@ func NewBatchEmailLogic(svcCtx *svc.ServiceContext) *BatchEmailLogic {
 }
 
 func (l *BatchEmailLogic) ProcessTask(ctx context.Context, task *asynq.Task) error {
+	logger := logging.Sugar(logging.ModuleEmail)
 	// 解析任务负载
 	payload := task.Payload()
 	if len(payload) == 0 {
-		zap.S().Error("[BatchEmailLogic] ProcessTask failed: empty payload")
+		logger.Warn("email campaign payload is empty")
 		return asynq.SkipRetry
 	}
 	// 转换获取任务id
 	taskID, err := strconv.ParseInt(string(payload), 10, 64)
 	if err != nil || taskID <= 0 {
-		zap.S().Error("[BatchEmailLogic] ProcessTask failed: invalid task ID",
-			zap.Any("error", err),
-			zap.Any("payload", string(payload)),
-		)
+		logger.Warnw("email campaign task id invalid", logging.Err(err))
 		return asynq.SkipRetry
 	}
 	taskInfo, err := l.svcCtx.Store.Task().FindOneByType(ctx, taskID, taskmodel.TypeEmail)
 	if err != nil {
-		zap.S().Error("[BatchEmailLogic] ProcessTask failed",
-			zap.Any("error", err.Error()),
-			zap.Any("taskID", taskID),
-		)
+		logger.Debugw("email campaign lookup failed", zap.Int64("task_id", taskID), logging.Err(err))
 		return err
 	}
 
@@ -61,22 +57,21 @@ func (l *BatchEmailLogic) ProcessTask(ctx context.Context, task *asynq.Task) err
 		return asynq.SkipRetry
 	}
 	if taskInfo.Status != 0 && taskInfo.Status != 1 {
-		zap.S().Info("[BatchEmailLogic] ProcessTask skipped: task already processed",
-			zap.Any("taskID", taskID),
-			zap.Any("status", taskInfo.Status),
+		logger.Debugw("email campaign skipped",
+			zap.Int64("task_id", taskID),
+			zap.Int8("status", taskInfo.Status),
 		)
 		return nil
 	}
 
 	sender, err := email.NewSender(l.svcCtx.Config.Email.Platform, l.svcCtx.Config.Email.PlatformConfig, l.svcCtx.Config.Site.SiteName)
 	if err != nil {
-		zap.S().Error("[BatchEmailLogic] NewSender failed", zap.Any("error", err.Error()))
-		return err
+		logger.Warnw("email sender unavailable", zap.String("platform", l.svcCtx.Config.Email.Platform), logging.Err(err))
+		return fmt.Errorf("create email sender: %w", asynq.SkipRetry)
 	}
 	manager := email.NewWorkerManager(l.svcCtx.Store.Task(), sender)
 	if manager == nil {
-		zap.S().Error("[BatchEmailLogic] ProcessTask failed: worker manager is nil")
-		return asynq.SkipRetry
+		return fmt.Errorf("email campaign worker manager unavailable: %w", asynq.SkipRetry)
 	}
 
 	lock, held, err := tasklock.Acquire(ctx, l.svcCtx.Redis, fmt.Sprintf("task:email:campaign:%d", taskID), time.Minute)

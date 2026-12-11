@@ -30,7 +30,7 @@ func (l *GetSiteConfigLogic) GetSiteConfig() (resp *types.SiteConfig, err error)
 	// get site config from db
 	siteConfigs, err := l.svcCtx.Store.System().GetSiteConfig(l.ctx)
 	if err != nil {
-		l.Logger.Error("[GetSiteConfig] Database query error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get site config failed: %v", err.Error())
 	}
 	// reflect to response

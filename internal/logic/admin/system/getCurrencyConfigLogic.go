@@ -29,7 +29,7 @@ func NewGetCurrencyConfigLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 func (l *GetCurrencyConfigLogic) GetCurrencyConfig() (resp *types.CurrencyConfig, err error) {
 	configs, err := l.svcCtx.Store.System().GetCurrencyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("[GetCurrencyConfigLogic] GetCurrencyConfig error: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("getCurrencyConfig error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetCurrencyConfig error: %v", err.Error())
 	}
 	resp = &types.CurrencyConfig{}

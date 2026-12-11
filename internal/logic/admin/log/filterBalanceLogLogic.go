@@ -38,7 +38,7 @@ func (l *FilterBalanceLogLogic) FilterBalanceLog(req *types.FilterBalanceLogRequ
 	})
 
 	if err != nil {
-		l.Logger.Errorw("[FilterBalanceLog] Query User Balance Log Error:", zap.Any("error", err.Error()))
+		l.Logger.Errorw("query User Balance Log Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Balance Log Error")
 	}
 
@@ -46,7 +46,7 @@ func (l *FilterBalanceLogLogic) FilterBalanceLog(req *types.FilterBalanceLogRequ
 	for _, datum := range data {
 		var content log.Balance
 		if err = content.Unmarshal([]byte(datum.Content)); err != nil {
-			l.Logger.Errorf("[QueryUserBalanceLog] unmarshal balance log content failed: %v", err.Error())
+			l.Logger.Errorw("unmarshal balance log content failed", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.BalanceLog{

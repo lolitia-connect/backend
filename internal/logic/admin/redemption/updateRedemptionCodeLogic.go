@@ -28,7 +28,7 @@ func NewUpdateRedemptionCodeLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *UpdateRedemptionCodeLogic) UpdateRedemptionCode(req *types.UpdateRedemptionCodeRequest) error {
 	redemptionCode, err := l.svcCtx.Store.RedemptionCode().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[UpdateRedemptionCode] Find Redemption Code Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("find Redemption Code Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption code error: %v", err.Error())
 	}
 
@@ -36,7 +36,7 @@ func (l *UpdateRedemptionCodeLogic) UpdateRedemptionCode(req *types.UpdateRedemp
 	if req.TotalCount != 0 {
 		// Total count cannot be less than used count
 		if req.TotalCount < redemptionCode.UsedCount {
-			l.Logger.Debugw("[UpdateRedemptionCode] Total count cannot be less than used count",
+			l.Logger.Debugw("total count cannot be less than used count",
 				zap.Any("total_count", req.TotalCount),
 				zap.Any("used_count", redemptionCode.UsedCount))
 			return errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams),
@@ -57,7 +57,7 @@ func (l *UpdateRedemptionCodeLogic) UpdateRedemptionCode(req *types.UpdateRedemp
 
 	err = l.svcCtx.Store.RedemptionCode().Update(l.ctx, redemptionCode)
 	if err != nil {
-		l.Logger.Errorw("[UpdateRedemptionCode] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update redemption code error: %v", err.Error())
 	}
 

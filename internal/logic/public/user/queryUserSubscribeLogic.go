@@ -40,7 +40,7 @@ func (l *QueryUserSubscribeLogic) QueryUserSubscribe() (resp *types.QueryUserSub
 	}
 	data, err := l.svcCtx.Store.User().QueryUserSubscribe(l.ctx, u.Id, 0, 1, 2, 3)
 	if err != nil {
-		l.Logger.Errorw("[QueryUserSubscribeLogic] Query User Subscribe Error:", zap.Any("err", err.Error()))
+		l.Logger.Errorw("query User Subscribe Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Subscribe Error")
 	}
 

@@ -111,24 +111,24 @@ func (l *QueryServerTotalDataLogic) QueryServerTotalData() (resp *types.ServerTo
 	wg.Wait()
 
 	if userErr != nil {
-		zap.S().Errorf("[QueryServerTotalData] Query user traffic failed: %v", userErr.Error())
+		zap.S().Errorw("query user traffic failed", zap.String("err", userErr.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query user traffic failed: %v", userErr.Error())
 	}
 	if serverErr != nil {
-		zap.S().Errorf("[QueryServerTotalData] Query server traffic failed: %v", serverErr.Error())
+		zap.S().Errorw("query server traffic failed", zap.String("err", serverErr.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query server traffic failed: %v", serverErr.Error())
 	}
 	if trafficErr != nil {
-		zap.S().Errorf("[QueryServerTotalData] Sum today traffic failed: %v", trafficErr.Error())
+		zap.S().Errorw("sum today traffic failed", zap.String("err", trafficErr.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Sum today traffic failed: %v", trafficErr.Error())
 	}
 	// Yesterday's rankings are supplementary; log failures but still return
 	// today's data so the dashboard keeps rendering.
 	if userYErr != nil {
-		l.Logger.Errorw("[QueryServerTotalData] Query yesterday user traffic failed", zap.Any("error", userYErr.Error()))
+		l.Logger.Errorw("query yesterday user traffic failed", zap.Any("err", userYErr.Error()))
 	}
 	if serverYErr != nil {
-		l.Logger.Errorw("[QueryServerTotalData] Query yesterday server traffic failed", zap.Any("error", serverYErr.Error()))
+		l.Logger.Errorw("query yesterday server traffic failed", zap.Any("err", serverYErr.Error()))
 	}
 
 	// Build user traffic rankings (ordering preserved from the store query)
@@ -167,7 +167,7 @@ func (l *QueryServerTotalDataLogic) QueryServerTotalData() (resp *types.ServerTo
 	if len(serverIDs) > 0 {
 		servers, err := nodeStore.QueryServerList(l.ctx, serverIDs)
 		if err != nil {
-			l.Logger.Errorw("[QueryServerTotalDataLogic] Batch fetch servers error", zap.Any("error", err.Error()))
+			l.Logger.Errorw("batch fetch servers error", zap.Any("err", err.Error()))
 		}
 		for _, s := range servers {
 			serverMap[s.Id] = s.Name
@@ -197,14 +197,14 @@ func (l *QueryServerTotalDataLogic) QueryServerTotalData() (resp *types.ServerTo
 	// Query online user count
 	onlineUsers, err := l.svcCtx.Store.Node().OnlineUserSubscribeGlobal(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("[QueryServerTotalDataLogic] OnlineUserSubscribeGlobal error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("onlineUserSubscribeGlobal error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "OnlineUserSubscribeGlobal error: %v", err)
 	}
 
 	// Query online/offline server count
 	onlineServers, offlineServers, err := nodeStore.CountServersByReportStatus(l.ctx, now.Add(-5*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[QueryServerTotalDataLogic] Count online servers error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("count online servers error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Count online servers error: %v", err)
 	}
 
@@ -225,14 +225,14 @@ func (l *QueryServerTotalDataLogic) QueryServerTotalData() (resp *types.ServerTo
 
 		dailyLogs, err := logStore.FindByDatesType(l.ctx, dates, log.TypeTrafficStat.Uint8())
 		if err != nil {
-			l.Logger.Errorw("[QueryServerTotalDataLogic] Batch query daily traffic stats error", zap.Any("error", err.Error()))
+			l.Logger.Errorw("batch query daily traffic stats error", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Batch query daily traffic stats error: %v", err)
 		}
 
 		for _, logInfo := range dailyLogs {
 			var stat log.TrafficStat
 			if err := stat.Unmarshal([]byte(logInfo.Content)); err != nil {
-				l.Logger.Errorw("[QueryServerTotalDataLogic] Unmarshal daily traffic stat error", zap.Any("error", err.Error()), zap.Any("date", logInfo.Date))
+				l.Logger.Errorw("unmarshal daily traffic stat error", zap.Any("err", err.Error()), zap.Any("date", logInfo.Date))
 				continue
 			}
 			monthlyUpload += stat.Upload

@@ -31,7 +31,7 @@ func (l *CreateTicketFollowLogic) CreateTicketFollow(req *types.CreateTicketFoll
 	// find ticket
 	_, err = l.svcCtx.Store.Ticket().FindOne(l.ctx, req.TicketId)
 	if err != nil {
-		l.Logger.Errorw("[CreateTicketFollow] FindOne error", zap.Any("error", err.Error()), zap.Any("ticketId", req.TicketId))
+		l.Logger.Errorw("findOne error", zap.Any("err", err.Error()), zap.Any("ticketId", req.TicketId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find ticket failed: %v", err.Error())
 	}
 	err = l.svcCtx.Store.Ticket().Reply(l.ctx, &ticket.Follow{

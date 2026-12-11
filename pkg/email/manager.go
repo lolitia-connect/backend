@@ -40,7 +40,7 @@ func NewWorkerManager(tasks task.Model, sender Sender) *WorkerManager {
 func (m *WorkerManager) AddWorker(id int64) {
 	go func() {
 		if err := m.RunWorker(context.Background(), id, m.tasks, m.sender); err != nil {
-			zap.S().Errorw("Batch Send Email", "task_id", id, "error", err)
+			zap.S().Errorw("batch Send Email", "task_id", id, "error", err)
 		}
 	}()
 }
@@ -78,7 +78,7 @@ func (m *WorkerManager) GetWorker(id int64) *Worker {
 	if worker, exists := m.workers[id]; exists {
 		return worker
 	} else {
-		zap.S().Error("Batch Send Email",
+		zap.S().Errorw("batch Send Email",
 			zap.Any("message", "Worker not found"),
 			zap.Any("task_id", id),
 		)
@@ -94,12 +94,12 @@ func (m *WorkerManager) RemoveWorker(id int64) {
 		if cancelFunc, ok := m.cancels[id]; ok {
 			cancelFunc() // 调用取消函数
 		}
-		zap.S().Info("Batch Send Email",
+		zap.S().Infow("batch Send Email",
 			zap.Any("message", "Removed worker"),
 			zap.Any("task_id", id),
 		)
 	} else {
-		zap.S().Error("Batch Send Email",
+		zap.S().Errorw("batch Send Email",
 			zap.Any("message", "Worker not found for removal"),
 			zap.Any("task_id", id),
 		)

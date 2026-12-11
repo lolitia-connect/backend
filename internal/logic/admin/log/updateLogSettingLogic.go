@@ -117,7 +117,7 @@ func (l *UpdateLogSettingLogic) UpdateLogSetting(req *types.LogSetting) error {
 		return store.Log().Insert(l.ctx, entry)
 	})
 	if err != nil {
-		l.Logger.Errorw("[UpdateLogSetting] update log setting error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("update log setting error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), " update log setting error: %v", err)
 	}
 

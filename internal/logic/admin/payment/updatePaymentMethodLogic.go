@@ -41,7 +41,7 @@ func (l *UpdatePaymentMethodLogic) UpdatePaymentMethod(req *types.UpdatePaymentM
 	paymentStore := l.svcCtx.Store.Payment()
 	method, err := paymentStore.FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("find payment method error", zap.Any("id", req.Id), zap.Any("error", err.Error()))
+		l.Logger.Errorw("find payment method error", zap.Any("id", req.Id), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment method error: %s", err.Error())
 	}
 	if req.Sort == nil {
@@ -115,7 +115,7 @@ func (l *UpdatePaymentMethodLogic) UpdatePaymentMethod(req *types.UpdatePaymentM
 		if req.ExchangeRate == 0 && l.svcCtx.Config.Currency.AccessKey != "" {
 			rate, rateErr := exchangeRateAPI.GetExchangeRete(l.svcCtx.Config.Currency.Unit, strings.ToUpper(req.CurrencyUnit), l.svcCtx.Config.Currency.AccessKey, 1)
 			if rateErr != nil {
-				l.Logger.Errorw("[UpdatePaymentMethod] auto-calculate exchange rate error", zap.Any("error", rateErr.Error()))
+				l.Logger.Errorw("auto-calculate exchange rate error", zap.Any("err", rateErr.Error()))
 				if method.ExchangeRate == 0 {
 					method.ExchangeRate = 1
 				}
@@ -130,7 +130,7 @@ func (l *UpdatePaymentMethodLogic) UpdatePaymentMethod(req *types.UpdatePaymentM
 		if newWebhook != nil {
 			_ = newWebhook.DeleteWebhookEndpoint(context.WithoutCancel(l.ctx), nextStripe.WebhookID)
 		}
-		l.Logger.Errorw("update payment method error", zap.Any("id", req.Id), zap.Any("error", err.Error()))
+		l.Logger.Errorw("update payment method error", zap.Any("id", req.Id), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update payment method error: %s", err.Error())
 	}
 	if previousStripe.WebhookID != "" && previousStripe.WebhookID != nextStripe.WebhookID {

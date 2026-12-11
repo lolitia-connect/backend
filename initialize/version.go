@@ -3,6 +3,8 @@ package initialize
 import (
 	"context"
 	"errors"
+	"fmt"
+	"os"
 	"time"
 
 	"github.com/google/uuid"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/perfect-panel/server/initialize/migrate"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/orm"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/uuidx"
@@ -26,13 +29,13 @@ func Migrate(ctx *svc.ServiceContext) {
 	defer migration.Close()
 	if err := migration.Up(); err != nil {
 		if errors.Is(err, migrate.NoChange) {
-			zap.S().Info("[Migrate] database not change")
+			zap.S().Info("database schema unchanged")
 		} else {
-			zap.S().Errorf("[Migrate] Up error: %v", err.Error())
+			zap.S().Errorw("database migration failed", logging.Err(err))
 			panic(err)
 		}
 	} else {
-		zap.S().Info("[Migrate] Database change, took " + time.Since(now).String())
+		zap.S().Infow("database schema migrated", logging.DurationMS(time.Since(now)))
 	}
 	// if not found admin user
 	generatedPassword := ""
@@ -54,7 +57,7 @@ func Migrate(ctx *svc.ServiceContext) {
 				ReferCode: uuidx.UserInviteCode(time.Now().Unix()),
 			}
 			if err := store.User().Insert(context.Background(), admin); err != nil {
-				zap.S().Errorf("[Migrate] CreateAdminUser error: %v", err.Error())
+				zap.S().Errorw("createAdminUser error", zap.String("err", err.Error()))
 				return err
 			}
 			if err := store.User().InsertUserAuthMethods(context.Background(), &user.AuthMethods{
@@ -63,10 +66,10 @@ func Migrate(ctx *svc.ServiceContext) {
 				AuthIdentifier: ctx.Config.Administrator.Email,
 				Verified:       true,
 			}); err != nil {
-				zap.S().Errorf("[Migrate] CreateAdminUser error: %v", err.Error())
+				zap.S().Errorw("createAdminUser error", zap.String("err", err.Error()))
 				return err
 			}
-			zap.S().Info("[Migrate] Create admin user success")
+			zap.S().Info("create admin user success")
 		}
 		return nil
 	})
@@ -74,6 +77,9 @@ func Migrate(ctx *svc.ServiceContext) {
 		panic(err)
 	}
 	if generatedPassword != "" {
-		zap.S().Warnf("Initial administrator %s password: %s", ctx.Config.Administrator.Email, generatedPassword)
+		// The password must not reach a log sink (file or Sentry), but the
+		// operator still needs it once to sign in. Print it to the console only.
+		fmt.Fprintf(os.Stderr, "initial administrator %s password: %s\n", ctx.Config.Administrator.Email, generatedPassword)
+		zap.S().Warn("initial administrator password was generated, read it from the console output")
 	}
 }

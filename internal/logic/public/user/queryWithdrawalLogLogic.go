@@ -41,7 +41,7 @@ func (l *QueryWithdrawalLogLogic) QueryWithdrawalLog(req *types.QueryWithdrawalL
 	userID := u.Id
 	list, total, err := l.svcCtx.Store.User().QueryWithdrawalPageList(l.ctx, &user.WithdrawalFilter{UserId: &userID}, page, size)
 	if err != nil {
-		l.Logger.Errorf("Failed to query withdrawal log for user %d: %v", u.Id, err)
+		l.Logger.Errorf("failed to query withdrawal log for user %d: %v", u.Id, err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Failed to query withdrawal log for user %d: %v", u.Id, err)
 	}
 

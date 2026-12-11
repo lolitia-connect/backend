@@ -64,7 +64,7 @@ func (l *CreateRedemptionCodeLogic) generateUniqueCode(codes redemption.Redempti
 func (l *CreateRedemptionCodeLogic) CreateRedemptionCode(req *types.CreateRedemptionCodeRequest) error {
 	// Check if subscribe plan is valid
 	if req.SubscribePlan == 0 {
-		l.Logger.Debugw("[CreateRedemptionCode] Subscribe plan cannot be empty")
+		l.Logger.Debugw("subscribe plan cannot be empty")
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "subscribe plan cannot be empty")
 	}
 
@@ -72,16 +72,16 @@ func (l *CreateRedemptionCodeLogic) CreateRedemptionCode(req *types.CreateRedemp
 	_, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.SubscribePlan)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			l.Logger.Debugw("[CreateRedemptionCode] Subscribe plan not found", zap.Any("subscribe_plan", req.SubscribePlan))
+			l.Logger.Debugw("subscribe plan not found", zap.Any("subscribe_plan", req.SubscribePlan))
 			return errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "subscribe plan not found")
 		}
-		l.Logger.Errorw("[CreateRedemptionCode] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("database Error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe plan error: %v", err.Error())
 	}
 
 	// Validate batch count
 	if req.BatchCount < 1 {
-		l.Logger.Debug("[CreateRedemptionCode] Batch count must be at least 1")
+		l.Logger.Debug("batch count must be at least 1")
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "batch count must be at least 1")
 	}
 
@@ -106,10 +106,10 @@ func (l *CreateRedemptionCodeLogic) CreateRedemptionCode(req *types.CreateRedemp
 		return nil
 	})
 	if err != nil {
-		l.Logger.Errorw("[CreateRedemptionCode] Batch creation failed", zap.Error(err))
+		l.Logger.Errorw("batch creation failed", zap.Error(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create redemption codes: %v", err)
 	}
-	l.Logger.Infow("[CreateRedemptionCode] Successfully created redemption codes", "count", req.BatchCount)
+	l.Logger.Infow("successfully created redemption codes", "count", req.BatchCount)
 
 	return nil
 }

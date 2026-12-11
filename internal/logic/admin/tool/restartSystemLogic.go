@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -16,20 +17,20 @@ type RestartSystemLogic struct {
 // Restart System
 func NewRestartSystemLogic(ctx context.Context, svcCtx *svc.ServiceContext) *RestartSystemLogic {
 	return &RestartSystemLogic{
-		Logger: zap.S(),
+		Logger: logging.Sugar(logging.ModuleServer),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
 }
 
 func (l *RestartSystemLogic) RestartSystem() error {
-	l.Logger.Info("[RestartSystem]", zap.Any("info", "Restarting system"))
+	l.Logger.Info("system restart requested")
 	go func() {
-		err := l.svcCtx.Restart()
-		if err != nil {
-			l.Logger.Errorw("[RestartSystem]", zap.Any("error", err.Error()))
+		if err := l.svcCtx.Restart(); err != nil {
+			l.Logger.Errorw("system restart failed", logging.Err(err))
+			return
 		}
-		l.Logger.Info("[RestartSystem]", zap.Any("info", "System restarted"))
+		l.Logger.Info("system restarted")
 	}()
 	return nil
 }

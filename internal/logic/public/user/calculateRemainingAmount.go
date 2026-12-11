@@ -10,6 +10,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/constant"
 	"github.com/perfect-panel/server/pkg/deduction"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 )
@@ -18,7 +19,10 @@ func CalculateRemainingAmount(ctx context.Context, svcCtx *svc.ServiceContext, u
 	// Find User Subscribe
 	userSubscribe, err := svcCtx.Store.User().FindOneUserSubscribe(ctx, userSubscribeId)
 	if err != nil {
-		zap.S().Error("[func CalculateRemainingAmount(ctx context.Context, svcCtx *svc.ServiceContext, userSubscribeId int64) (int64, error) {\n] FindOneUserSubscribe", zap.Any("err", err.Error()), zap.Any("id", userSubscribeId))
+		logging.Sugar(logging.ModuleUser).Warnw("remaining amount subscription lookup failed",
+			zap.Int64("user_subscribe_id", userSubscribeId),
+			logging.Err(err),
+		)
 		return 0, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneUserSubscribe failed, id: %d", userSubscribeId)
 	}
 	actor, ok := ctx.Value(constant.CtxKeyUser).(*user.User)
@@ -47,7 +51,7 @@ func CalculateRemainingAmount(ctx context.Context, svcCtx *svc.ServiceContext, u
 	// Find Order Details
 	orderDetails, err := svcCtx.Store.Order().FindOneDetails(ctx, userSubscribe.OrderId)
 	if err != nil {
-		zap.S().Error("[PreUnsubscribe] FindOneDetails", zap.Any("err", err.Error()), zap.Any("id", userSubscribe.OrderId))
+		zap.S().Errorw("findOneDetails", zap.Any("err", err.Error()), zap.Any("id", userSubscribe.OrderId))
 		return 0, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneDetails failed, id: %d", userSubscribe.OrderId)
 	}
 	if orderDetails == nil || orderDetails.UserId != actor.Id {

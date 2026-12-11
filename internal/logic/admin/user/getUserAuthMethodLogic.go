@@ -29,7 +29,7 @@ func NewGetUserAuthMethodLogic(ctx context.Context, svcCtx *svc.ServiceContext) 
 func (l *GetUserAuthMethodLogic) GetUserAuthMethod(req *types.GetUserAuthMethodRequest) (resp *types.GetUserAuthMethodResponse, err error) {
 	methods, err := l.svcCtx.Store.User().FindUserAuthMethods(l.ctx, req.UserId)
 	if err != nil {
-		l.Logger.Errorw("[GetUserAuthMethodLogic] Get User Auth Method Error:", zap.Any("err", err.Error()))
+		l.Logger.Errorw("get User Auth Method Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Get User Auth Method Error")
 	}
 	list := make([]types.UserAuthMethod, 0)

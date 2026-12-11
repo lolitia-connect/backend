@@ -50,7 +50,7 @@ func (l *UnsubscribeLogic) Unsubscribe(req *types.UnsubscribeRequest) error {
 		return xerr.NewErrCode(xerr.InvalidAccess)
 	}
 	if err != nil {
-		l.Logger.Errorw("FindOneSubscribe failed", zap.Any("error", err.Error()), zap.Any("reqId", req.Id))
+		l.Logger.Errorw("findOneSubscribe failed", zap.Any("err", err.Error()), zap.Any("reqId", req.Id))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneSubscribe failed: %v", err.Error())
 	}
 	if userSub == nil || userSub.UserId != u.Id {
@@ -63,7 +63,7 @@ func (l *UnsubscribeLogic) Unsubscribe(req *types.UnsubscribeRequest) error {
 	activate := []uint8{0, 1, 2}
 
 	if !tool.Contains(activate, userSub.Status) {
-		l.Logger.Debugw("Subscription status invalid for cancellation", zap.Any("userSubscribeId", userSub.Id), zap.Any("status", userSub.Status))
+		l.Logger.Debugw("subscription status invalid for cancellation", zap.Any("user_subscribe_id", userSub.Id), zap.Any("status", userSub.Status))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Subscription status invalid for cancellation")
 	}
 
@@ -199,13 +199,13 @@ func (l *UnsubscribeLogic) Unsubscribe(req *types.UnsubscribeRequest) error {
 	})
 
 	if err != nil {
-		l.Logger.Errorw("Unsubscribe transaction failed", zap.Any("error", err.Error()), zap.Any("userId", u.Id), zap.Any("reqId", req.Id))
+		l.Logger.Errorw("unsubscribe transaction failed", zap.Any("err", err.Error()), zap.Any("user_id", u.Id), zap.Any("reqId", req.Id))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Unsubscribe transaction failed: %v", err.Error())
 	}
 
 	// Clear subscription cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId); err != nil {
-		l.Logger.Errorw("ClearSubscribeCache failed", zap.Any("error", err.Error()), zap.Any("subscribeId", userSub.SubscribeId))
+		l.Logger.Errorw("clearSubscribeCache failed", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSub.SubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "ClearSubscribeCache failed: %v", err.Error())
 	}
 

@@ -38,7 +38,7 @@ func (l *FilterEmailLogLogic) FilterEmailLog(req *types.FilterLogParams) (resp *
 	})
 
 	if err != nil {
-		l.Logger.Errorf("[FilterEmailLog] failed to filter system log: %v", err.Error())
+		l.Logger.Errorw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log: %v", err.Error())
 	}
 
@@ -48,7 +48,7 @@ func (l *FilterEmailLogLogic) FilterEmailLog(req *types.FilterLogParams) (resp *
 		var content log.Message
 		err = content.Unmarshal([]byte(datum.Content))
 		if err != nil {
-			l.Logger.Errorf("[FilterEmailLog] failed to unmarshal content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.MessageLog{

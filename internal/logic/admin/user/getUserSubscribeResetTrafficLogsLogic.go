@@ -34,7 +34,7 @@ func (l *GetUserSubscribeResetTrafficLogsLogic) GetUserSubscribeResetTrafficLogs
 		ObjectID: req.UserSubscribeId,
 	})
 	if err != nil {
-		l.Logger.Errorf("[ResetSubscribeTrafficLog] failed to filter system log: %v", err)
+		l.Logger.Errorf("failed to filter system log: %v", err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FilterSystemLog failed, err: %v", err)
 	}
 
@@ -43,7 +43,7 @@ func (l *GetUserSubscribeResetTrafficLogsLogic) GetUserSubscribeResetTrafficLogs
 	for _, item := range data {
 		var content log.ResetSubscribe
 		if err = content.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorf("[ResetSubscribeTrafficLog] failed to unmarshal log: %v", err)
+			l.Logger.Errorf("failed to unmarshal log: %v", err)
 			continue
 		}
 		list = append(list, types.ResetSubscribeTrafficLog{

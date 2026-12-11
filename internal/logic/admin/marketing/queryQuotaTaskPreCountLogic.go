@@ -38,7 +38,7 @@ func (l *QueryQuotaTaskPreCountLogic) QueryQuotaTaskPreCount(req *types.QueryQuo
 		EndTime:     req.EndTime,
 	})
 	if err != nil {
-		l.Logger.Errorf("[QueryQuotaTaskPreCount] count error: %v", err.Error())
+		l.Logger.Errorw("count error", zap.String("err", err.Error()))
 		return nil, err
 	}
 

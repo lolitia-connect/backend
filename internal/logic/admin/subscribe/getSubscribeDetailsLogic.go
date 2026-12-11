@@ -7,6 +7,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -31,7 +32,7 @@ func NewGetSubscribeDetailsLogic(ctx context.Context, svcCtx *svc.ServiceContext
 func (l *GetSubscribeDetailsLogic) GetSubscribeDetails(req *types.GetSubscribeDetailsRequest) (resp *types.Subscribe, err error) {
 	sub, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Error("[GetSubscribeDetailsLogic] get subscribe details failed: ", zap.Any("error", err.Error()))
+		l.Logger.Errorw("get subscribe details failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get subscribe details failed: %v", err.Error())
 	}
 	resp = &types.Subscribe{}
@@ -39,7 +40,7 @@ func (l *GetSubscribeDetailsLogic) GetSubscribeDetails(req *types.GetSubscribeDe
 	if sub.Discount != "" {
 		err = json.Unmarshal([]byte(sub.Discount), &resp.Discount)
 		if err != nil {
-			l.Logger.Error("[GetSubscribeDetailsLogic] JSON unmarshal failed: ", zap.Any("error", err.Error()), zap.Any("discount", sub.Discount))
+			l.Logger.Warnw("subscribe discount unmarshal failed", logging.Err(err))
 		}
 	}
 	resp.Nodes = types.StringInt64Slice(tool.StringToInt64Slice(sub.Nodes))

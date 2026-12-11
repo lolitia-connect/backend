@@ -34,12 +34,12 @@ func (l *ResetAllSubscribeTokenLogic) ResetAllSubscribeToken() (resp *types.Rese
 		// select all active and Finished subscriptions
 		list, err := store.User().FindUserSubscribesByStatus(l.ctx, 1, 2)
 		if err != nil {
-			zap.S().Errorf("[ResetAllSubscribeToken] Failed to fetch subscribe list: %v", err.Error())
+			zap.S().Errorw("failed to fetch subscribe list", zap.String("err", err.Error()))
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Failed to fetch subscribe list: %v", err.Error())
 		}
 		for _, sub := range list {
 			if updateErr := store.User().RotateSubscribeCredentials(l.ctx, sub.Id, sub.UserId, uuidx.SubscribeToken(""), uuid.NewString()); updateErr != nil {
-				zap.S().Errorf("[ResetAllSubscribeToken] Failed to update subscribe token for ID %d: %v", sub.Id, updateErr.Error())
+				zap.S().Errorf("failed to update subscribe token for ID %d: %v", sub.Id, updateErr.Error())
 				return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Failed to update subscribe token for ID %d: %v", sub.Id, updateErr.Error())
 			}
 		}

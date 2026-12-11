@@ -108,12 +108,12 @@ func (adapter *Adapter) Proxies(servers []*node.Node) ([]Proxy, error) {
 
 	for _, item := range servers {
 		if item.Server == nil {
-			zap.S().Errorf("[Adapter] Server is nil for node ID: %d", item.Id)
+			zap.S().Errorf("server is nil for node ID: %d", item.Id)
 			continue
 		}
 		protocols, err := item.Server.UnmarshalProtocols()
 		if err != nil {
-			zap.S().Errorf("[Adapter] Unmarshal Protocols error: %s; server id : %d", err.Error(), item.ServerId)
+			zap.S().Errorf("unmarshal Protocols error: %s; server id : %d", err.Error(), item.ServerId)
 			continue
 		}
 		for _, protocol := range protocols {

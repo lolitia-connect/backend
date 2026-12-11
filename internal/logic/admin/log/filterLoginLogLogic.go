@@ -39,7 +39,7 @@ func (l *FilterLoginLogLogic) FilterLoginLog(req *types.FilterLoginLogRequest) (
 	})
 
 	if err != nil {
-		l.Logger.Errorf("[FilterLoginLog] failed to filter system log: %v", err.Error())
+		l.Logger.Errorw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log: %v", err.Error())
 	}
 	var list []types.LoginLog
@@ -47,7 +47,7 @@ func (l *FilterLoginLogLogic) FilterLoginLog(req *types.FilterLoginLogRequest) (
 		var item log.Login
 		err = item.Unmarshal([]byte(datum.Content))
 		if err != nil {
-			l.Logger.Errorf("[FilterLoginLog] failed to unmarshal content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.LoginLog{

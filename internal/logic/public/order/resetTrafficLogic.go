@@ -52,7 +52,7 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 		return nil, xerr.NewErrCode(xerr.InvalidAccess)
 	}
 	if err != nil {
-		l.Logger.Errorw("[ResetTraffic] Database query error", zap.Any("error", err.Error()), zap.Any("UserSubscribeID", req.UserSubscribeID))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("UserSubscribeID", req.UserSubscribeID))
 		return nil, errors.Wrapf(err, "find user subscribe error: %v", err.Error())
 	}
 	if userSubscribe == nil || userSubscribe.UserId != u.Id {
@@ -62,7 +62,7 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 		return nil, user.ErrProviderManaged
 	}
 	if userSubscribe.Subscribe == nil {
-		l.Logger.Errorw("[ResetTraffic] subscribe not found", zap.Any("UserSubscribeID", req.UserSubscribeID))
+		l.Logger.Errorw("subscribe not found", zap.Any("UserSubscribeID", req.UserSubscribeID))
 		return nil, errors.New("subscribe not found")
 	}
 	// Check if traffic is unlimited — reset is meaningless
@@ -72,7 +72,7 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 	amount := userSubscribe.Subscribe.Replacement
 	walletInfo, err := store.Wallet().FindOne(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[ResetTraffic] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find wallet error: %v", err.Error())
 	}
 	var deductionAmount int64
@@ -86,7 +86,7 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 		return nil, xerr.NewErrCode(xerr.PaymentMethodNotFound)
 	}
 	if err != nil {
-		l.Logger.Errorw("[ResetTraffic] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("payment", req.Payment))
 		return nil, errors.Wrapf(err, "find payment error: %v", err.Error())
 	}
 	feeAmount, err := payment.HandlingFee(amount)
@@ -126,7 +126,7 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 			}
 			fresh.GiftAmount -= orderInfo.GiftAmount
 			if err := txStore.Wallet().UpdateBalanceFields(l.ctx, fresh); err != nil {
-				l.Logger.Errorw("[ResetTraffic] Database update error", zap.Any("error", err.Error()), zap.Any("wallet", fresh))
+				l.Logger.Errorw("database update error", zap.Any("err", err.Error()), zap.Any("wallet", fresh))
 				return err
 			}
 			// create deduction record
@@ -147,7 +147,7 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 				ObjectID: u.Id,
 				Content:  string(content),
 			}); err != nil {
-				l.Logger.Errorw("[ResetTraffic] Database insert error", zap.Any("error", err.Error()), zap.Any("deductionLog", content))
+				l.Logger.Errorw("database insert error", zap.Any("err", err.Error()), zap.Any("deductionLog", content))
 				return err
 			}
 		}
@@ -159,7 +159,7 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 	})
 	if err != nil {
 		if !xerr.IsRejection(err) {
-			l.Logger.Errorw("[ResetTraffic] Order transaction failed", "error", err)
+			l.Logger.Errorw("order transaction failed", "error", err)
 		}
 		return nil, errors.Wrapf(err, "insert order error: %v", err.Error())
 	}
@@ -169,14 +169,14 @@ func (l *ResetTrafficLogic) ResetTraffic(req *types.ResetTrafficOrderRequest) (r
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[ResetTraffic] Marshal payload error", zap.Any("error", err.Error()), zap.Any("payload", payload))
+		l.Logger.Errorw("marshal payload error", zap.Any("err", err.Error()), zap.Any("payload", payload))
 	}
-	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(25))
+	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[ResetTraffic] Enqueue task error", zap.Any("error", err.Error()), zap.Any("task", task))
+		l.Logger.Errorw("enqueue task error", zap.Any("err", err.Error()), zap.Any("task", task))
 	} else {
-		l.Logger.Infow("[ResetTraffic] Enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Infow("enqueue task success", zap.Any("TaskID", taskInfo.ID))
 	}
 	return &types.ResetTrafficOrderResponse{
 		OrderNo: orderInfo.OrderNo,

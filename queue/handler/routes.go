@@ -3,6 +3,7 @@ package handler
 import (
 	"github.com/hibiken/asynq"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	groupLogic "github.com/perfect-panel/server/queue/logic/group"
 	orderLogic "github.com/perfect-panel/server/queue/logic/order"
 	smslogic "github.com/perfect-panel/server/queue/logic/sms"
@@ -12,51 +13,60 @@ import (
 	"github.com/perfect-panel/server/queue/types"
 
 	emailLogic "github.com/perfect-panel/server/queue/logic/email"
+	"go.uber.org/zap"
 )
 
+// RegisterHandlers wires every task type to its handler. The registration is
+// logged once per task type at debug level: this runs at startup and the list is
+// static, so it is diagnostic detail rather than an operational event.
 func RegisterHandlers(mux *asynq.ServeMux, serverCtx *svc.ServiceContext) {
+	logger := logging.NamedLogger(logging.ModuleAsynq)
+	handle := func(taskType string, handler asynq.Handler) {
+		mux.Handle(taskType, handler)
+		logger.Debug("task handler registered", zap.String("task_type", taskType))
+	}
 	// Send email task
-	mux.Handle(types.ForthwithSendEmail, emailLogic.NewSendEmailLogic(serverCtx))
+	handle(types.ForthwithSendEmail, emailLogic.NewSendEmailLogic(serverCtx))
 	// Send sms task
-	mux.Handle(types.ForthwithSendSms, smslogic.NewSendSmsLogic(serverCtx))
+	handle(types.ForthwithSendSms, smslogic.NewSendSmsLogic(serverCtx))
 	// Defer close order task
-	mux.Handle(types.DeferCloseOrder, orderLogic.NewDeferCloseOrderLogic(serverCtx))
+	handle(types.DeferCloseOrder, orderLogic.NewDeferCloseOrderLogic(serverCtx))
 	// Forthwith activate order task
-	mux.Handle(types.ForthwithActivateOrder, orderLogic.NewActivateOrderLogic(serverCtx))
-	mux.Handle(types.RecoverStripeOrders, orderLogic.RecoverStripeOrders(serverCtx))
+	handle(types.ForthwithActivateOrder, orderLogic.NewActivateOrderLogic(serverCtx))
+	handle(types.RecoverStripeOrders, orderLogic.RecoverStripeOrders(serverCtx))
 	// Publish committed order events to Redis
-	mux.Handle(types.PublishOrderEvents, orderLogic.NewPublishOrderEventsLogic(serverCtx))
+	handle(types.PublishOrderEvents, orderLogic.NewPublishOrderEventsLogic(serverCtx))
 	// Remove order events past the replay retention window
-	mux.Handle(types.CleanupOrderEvents, orderLogic.NewCleanupOrderEventsLogic(serverCtx))
+	handle(types.CleanupOrderEvents, orderLogic.NewCleanupOrderEventsLogic(serverCtx))
 
 	// Forthwith traffic statistics
-	mux.Handle(types.ForthwithTrafficStatistics, traffic.NewTrafficStatisticsLogic(serverCtx))
-	mux.Handle(types.SchedulerFlushTraffic, traffic.NewFlushTrafficLogic(serverCtx))
+	handle(types.ForthwithTrafficStatistics, traffic.NewTrafficStatisticsLogic(serverCtx))
+	handle(types.SchedulerFlushTraffic, traffic.NewFlushTrafficLogic(serverCtx))
 
 	// Schedule check subscription
-	mux.Handle(types.SchedulerCheckSubscription, subscription.NewCheckSubscriptionLogic(serverCtx))
+	handle(types.SchedulerCheckSubscription, subscription.NewCheckSubscriptionLogic(serverCtx))
 
 	// Schedule total server data
-	mux.Handle(types.SchedulerTotalServerData, traffic.NewServerDataLogic(serverCtx))
+	handle(types.SchedulerTotalServerData, traffic.NewServerDataLogic(serverCtx))
 
 	// Schedule reset traffic
-	mux.Handle(types.SchedulerResetTraffic, traffic.NewResetTrafficLogic(serverCtx))
+	handle(types.SchedulerResetTraffic, traffic.NewResetTrafficLogic(serverCtx))
 
 	// ScheduledBatchSendEmail
-	mux.Handle(types.ScheduledBatchSendEmail, emailLogic.NewBatchEmailLogic(serverCtx))
+	handle(types.ScheduledBatchSendEmail, emailLogic.NewBatchEmailLogic(serverCtx))
 
 	// ScheduledTrafficStat
-	mux.Handle(types.SchedulerTrafficStat, traffic.NewStatLogic(serverCtx))
-	mux.Handle(types.CleanupTrafficLogs, traffic.NewCleanupTrafficLogsLogic(serverCtx))
+	handle(types.SchedulerTrafficStat, traffic.NewStatLogic(serverCtx))
+	handle(types.CleanupTrafficLogs, traffic.NewCleanupTrafficLogsLogic(serverCtx))
 
 	// ForthwithQuotaTask
-	mux.Handle(types.ForthwithQuotaTask, task.NewQuotaTaskLogic(serverCtx))
+	handle(types.ForthwithQuotaTask, task.NewQuotaTaskLogic(serverCtx))
 
 	// SchedulerExchangeRate
-	mux.Handle(types.SchedulerExchangeRate, task.NewRateLogic(serverCtx))
+	handle(types.SchedulerExchangeRate, task.NewRateLogic(serverCtx))
 
 	// SchedulerRecalculateGroup
 	groupHandler := groupLogic.NewRecalculateGroupLogic(serverCtx)
-	mux.Handle(types.SchedulerRecalculateGroup, groupHandler)
-	mux.Handle(types.OrderRecalculateGroup, groupHandler)
+	handle(types.SchedulerRecalculateGroup, groupHandler)
+	handle(types.OrderRecalculateGroup, groupHandler)
 }

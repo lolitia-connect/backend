@@ -62,8 +62,7 @@ func (l *DeviceLoginLogic) DeviceLogin(req *types.DeviceLoginRequest) (resp *typ
 			}); err != nil {
 				l.Logger.Errorw("failed to insert login log",
 					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()),
+					zap.Any("err", err.Error()),
 				)
 			}
 		}
@@ -83,8 +82,7 @@ func (l *DeviceLoginLogic) DeviceLogin(req *types.DeviceLoginRequest) (resp *typ
 			}
 		} else {
 			l.Logger.Errorw("query device failed",
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query device failed: %v", err.Error())
 		}
@@ -94,7 +92,7 @@ func (l *DeviceLoginLogic) DeviceLogin(req *types.DeviceLoginRequest) (resp *typ
 		if err != nil {
 			l.Logger.Errorw("query user failed",
 				zap.Any("user_id", deviceInfo.UserId),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query user failed: %v", err.Error())
 		}
@@ -115,7 +113,7 @@ func (l *DeviceLoginLogic) DeviceLogin(req *types.DeviceLoginRequest) (resp *typ
 	if err != nil {
 		l.Logger.Errorw("token generate error",
 			zap.Any("user_id", userInfo.Id),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
@@ -125,7 +123,7 @@ func (l *DeviceLoginLogic) DeviceLogin(req *types.DeviceLoginRequest) (resp *typ
 	if err = l.svcCtx.Redis.Set(l.ctx, sessionIdCacheKey, userInfo.Id, time.Duration(l.svcCtx.Config.JwtAuth.AccessExpire)*time.Second).Err(); err != nil {
 		l.Logger.Errorw("set session id error",
 			zap.Any("user_id", userInfo.Id),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "set session id error: %v", err.Error())
 	}
@@ -136,7 +134,7 @@ func (l *DeviceLoginLogic) DeviceLogin(req *types.DeviceLoginRequest) (resp *typ
 	if err = l.svcCtx.Redis.Set(l.ctx, deviceCacheKey, sessionId, time.Duration(l.svcCtx.Config.JwtAuth.AccessExpire)*time.Second).Err(); err != nil {
 		l.Logger.Errorw("set device id error",
 			zap.Any("user_id", userInfo.Id),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "set device id error: %v", err.Error())
 	}
@@ -149,8 +147,6 @@ func (l *DeviceLoginLogic) DeviceLogin(req *types.DeviceLoginRequest) (resp *typ
 
 func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) (*user.User, error) {
 	l.Logger.Infow("device not found, creating new user and device",
-		zap.Any("identifier", req.Identifier),
-		zap.Any("ip", req.IP),
 	)
 
 	var userInfo *user.User
@@ -163,7 +159,7 @@ func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) 
 		}
 		if err := store.User().Insert(l.ctx, userInfo); err != nil {
 			l.Logger.Errorw("failed to create user",
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create user failed: %v", err)
 		}
@@ -173,7 +169,7 @@ func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) 
 		if err := store.User().Update(l.ctx, userInfo); err != nil {
 			l.Logger.Errorw("failed to update refer code",
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update refer code failed: %v", err)
 		}
@@ -188,8 +184,7 @@ func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) 
 		if err := store.User().InsertUserAuthMethods(l.ctx, authMethod); err != nil {
 			l.Logger.Errorw("failed to create device auth method",
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create device auth method failed: %v", err)
 		}
@@ -207,8 +202,7 @@ func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) 
 		if err := store.User().InsertDevice(l.ctx, deviceInfo); err != nil {
 			l.Logger.Errorw("failed to insert device",
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "insert device failed: %v", err)
 		}
@@ -227,8 +221,7 @@ func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) 
 
 	if err != nil {
 		l.Logger.Errorw("device registration failed",
-			zap.Any("identifier", req.Identifier),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, err
 	}
@@ -238,19 +231,18 @@ func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) 
 	if l.svcCtx.Config.Register.EnableTrial && trialSubscribe != nil {
 		// Clear subscription cache
 		if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, trialSubscribe.SubscribeId); err != nil {
-			l.Logger.Errorw("ClearSubscribeCache failed", zap.Any("error", err.Error()), zap.Any("subscribeId", trialSubscribe.SubscribeId))
+			l.Logger.Errorw("clearSubscribeCache failed", zap.Any("err", err.Error()), zap.Any("subscribe_id", trialSubscribe.SubscribeId))
 			// Don't return error, just log it
 		}
 		// Clear all server cache
 		if err = l.svcCtx.Store.Node().ClearServerAllCache(l.ctx); err != nil {
-			l.Logger.Errorf("ClearServerAllCache error: %v", err.Error())
+			l.Logger.Errorw("clearServerAllCache error", zap.String("err", err.Error()))
 			// Don't return error, just log it
 		}
 	}
 
 	l.Logger.Infow("device registration completed successfully",
 		zap.Any("user_id", userInfo.Id),
-		zap.Any("identifier", req.Identifier),
 		zap.Any("refer_code", userInfo.ReferCode),
 	)
 
@@ -272,8 +264,7 @@ func (l *DeviceLoginLogic) registerUserAndDevice(req *types.DeviceLoginRequest) 
 	}); err != nil {
 		l.Logger.Errorw("failed to insert register log",
 			zap.Any("user_id", userInfo.Id),
-			zap.Any("ip", req.IP),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 	}
 
@@ -286,7 +277,7 @@ func (l *DeviceLoginLogic) activeTrial(store repository.Store, userId int64) (*u
 		l.Logger.Errorw("failed to find trial subscription template",
 			zap.Any("user_id", userId),
 			zap.Any("trial_subscribe_id", l.svcCtx.Config.Register.TrialSubscribe),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, err
 	}
@@ -318,7 +309,7 @@ func (l *DeviceLoginLogic) activeTrial(store repository.Store, userId int64) (*u
 	if err := store.User().InsertSubscribe(l.ctx, userSub); err != nil {
 		l.Logger.Errorw("failed to insert trial subscription",
 			zap.Any("user_id", userId),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, err
 	}

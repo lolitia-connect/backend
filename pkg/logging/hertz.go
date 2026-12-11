@@ -68,7 +68,7 @@ func (HertzLogger) Errorf(format string, v ...interface{}) {
 	// Hertz passes err.Error() here, after discarding the parser's error type.
 	if (format == "HERTZ: "+hlog.EngineErrorFormat || format == hlog.EngineErrorFormat) && len(v) == 2 {
 		if reason, ok := v[0].(string); ok && isExpectedRequestError(reason) {
-			zap.S().Debug("HERTZ: ignored expected request error")
+			zap.S().Debug("hertz expected request error ignored")
 			return
 		}
 	}

@@ -47,7 +47,7 @@ func (l *OAuthRegisterLogic) OAuthRegister(req *types.OAuthRegisterRequest, ip, 
 	identity, err := loadPendingOAuth(l.ctx, l.svcCtx.Redis, req.OAuthToken)
 	if err != nil || identity == nil {
 		if err != nil && !errors.Is(err, redis.Nil) {
-			l.Logger.Errorw("Pending OAuth registration lookup failed", "request_id", requestID, "error", err)
+			l.Logger.Errorw("pending OAuth registration lookup failed", "request_id", requestID, "error", err)
 		}
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "oauth registration session expired")
 	}

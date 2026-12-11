@@ -46,12 +46,12 @@ func (l *CreateServerLogic) CreateServer(req *types.CreateServerRequest) error {
 		tool.DeepCopy(&protocol, item)
 
 		if err := applyGeneratedProtocolKeys(&protocol); err != nil {
-			l.Logger.Errorf("[CreateServer] Generate Protocol Key Error: %v", err.Error())
+			l.Logger.Errorw("generate Protocol Key Error", zap.String("err", err.Error()))
 			return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "generate protocol key error: %v", err)
 		}
 		normalized, err := node.NormalizeProtocolForStorage(protocol)
 		if err != nil {
-			l.Logger.Errorf("[CreateServer] Normalize Protocol Error: %v", err.Error())
+			l.Logger.Errorw("normalize Protocol Error", zap.String("err", err.Error()))
 			return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "protocol config is invalid"), "normalize protocol error: %v", err)
 		}
 		protocols = append(protocols, normalized)
@@ -59,14 +59,14 @@ func (l *CreateServerLogic) CreateServer(req *types.CreateServerRequest) error {
 
 	err := data.MarshalProtocols(protocols)
 	if err != nil {
-		l.Logger.Errorf("[CreateServer] Marshal Protocols Error: %v", err.Error())
+		l.Logger.Errorw("marshal Protocols Error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "protocols marshal error"), "protocols marshal error: %v", err)
 	}
 	if data.City == "" && data.Country == "" {
 		// query server ip location
 		result, err := ip.GetRegionByIp(req.Address)
 		if err != nil {
-			l.Logger.Warnw("[CreateServer] GetRegionByIp failed, preserving submitted location", zap.Error(err))
+			l.Logger.Warnw("getRegionByIp failed, preserving submitted location", zap.Error(err))
 		} else {
 			data.City = result.City
 			data.Country = result.Country
@@ -78,7 +78,7 @@ func (l *CreateServerLogic) CreateServer(req *types.CreateServerRequest) error {
 	}
 	err = l.svcCtx.Store.Node().InsertServer(l.ctx, &data)
 	if err != nil {
-		l.Logger.Errorf("[CreateServer] Insert Server error: %v", err.Error())
+		l.Logger.Errorw("insert Server error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "insert server error: %v", err)
 	}
 	return nil

@@ -558,6 +558,6 @@ func (l *Logic) invalidate(serverID int64) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), 10*time.Second)
 	defer cancel()
 	if err := l.svc.Store.Node().ClearServerCache(ctx, serverID); err != nil {
-		zap.S().Warnw("Nekoproxy node saved but cache invalidation failed", "server_id", serverID, "error", err)
+		zap.S().Warnw("nekoproxy node saved but cache invalidation failed", "server_id", serverID, "error", err)
 	}
 }

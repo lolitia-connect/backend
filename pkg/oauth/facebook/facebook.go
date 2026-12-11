@@ -71,13 +71,13 @@ func (c *Client) GetUserInfo(token string) (*UserInfo, error) {
 	client := c.Config.Client(ctx, &oauth2.Token{AccessToken: token})
 	resp, err := client.Get(userInfoURL + "?" + query.Encode())
 	if err != nil {
-		zap.S().Error("[Facebook OAuth 2.0] Get User Info", zap.Any("error", err.Error()))
+		zap.S().Errorw("get User Info", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		zap.S().Error("[Facebook OAuth 2.0] Get User Info unexpected status", zap.Any("status", resp.StatusCode))
+		zap.S().Errorw("get User Info unexpected status", zap.Any("status", resp.StatusCode))
 		return nil, fmt.Errorf("facebook graph api returned status %d", resp.StatusCode)
 	}
 
@@ -92,7 +92,7 @@ func (c *Client) GetUserInfo(token string) (*UserInfo, error) {
 		} `json:"picture"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
-		zap.S().Error("[Facebook OAuth 2.0] Decode User Info", zap.Any("error", err.Error()))
+		zap.S().Errorw("decode User Info", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	if raw.ID == "" {

@@ -45,13 +45,13 @@ func (l *UpdateUserBasicInfoLogic) updateAccount(store repository.Store, req *ty
 	// as zero values.
 	walletInfo, err := store.Wallet().FindOneForUpdate(l.ctx, req.UserId)
 	if err != nil {
-		l.Logger.Errorw("[UpdateUserBasicInfoLogic] Find Wallet Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+		l.Logger.Errorw("find Wallet Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Find Wallet Error")
 	}
 
 	userInfo, err := store.User().FindOne(l.ctx, req.UserId)
 	if err != nil {
-		l.Logger.Errorw("[UpdateUserBasicInfoLogic] Find User Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+		l.Logger.Errorw("find User Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Find User Error")
 	}
 	isDemo := strings.ToLower(os.Getenv("PPANEL_MODE")) == "demo"
@@ -79,7 +79,7 @@ func (l *UpdateUserBasicInfoLogic) updateAccount(store repository.Store, req *ty
 			Content:  string(content),
 		})
 		if err != nil {
-			l.Logger.Errorw("[UpdateUserBasicInfoLogic] Insert Balance Log Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+			l.Logger.Errorw("insert Balance Log Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Insert Balance Log Error")
 		}
 	}
@@ -109,7 +109,7 @@ func (l *UpdateUserBasicInfoLogic) updateAccount(store repository.Store, req *ty
 				Content:  string(content),
 			})
 			if err != nil {
-				l.Logger.Errorw("[UpdateUserBasicInfoLogic] Insert Balance Log Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+				l.Logger.Errorw("insert Balance Log Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 				return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Insert Balance Log Error")
 			}
 		}
@@ -131,7 +131,7 @@ func (l *UpdateUserBasicInfoLogic) updateAccount(store repository.Store, req *ty
 			Content:  string(content),
 		})
 		if err != nil {
-			l.Logger.Errorw("[UpdateUserBasicInfoLogic] Insert Commission Log Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+			l.Logger.Errorw("insert Commission Log Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Insert Commission Log Error")
 		}
 	}
@@ -158,7 +158,7 @@ func (l *UpdateUserBasicInfoLogic) updateAccount(store repository.Store, req *ty
 
 	err = store.User().Update(l.ctx, userInfo)
 	if err != nil {
-		l.Logger.Errorw("[UpdateUserBasicInfoLogic] Update User Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+		l.Logger.Errorw("update User Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Update User Error")
 	}
 
@@ -172,21 +172,21 @@ func (l *UpdateUserBasicInfoLogic) updateAccount(store repository.Store, req *ty
 	if walletInfo.Id == 0 {
 		walletInfo.Commission = req.Commission
 		if err = store.Wallet().Insert(l.ctx, walletInfo); err != nil {
-			l.Logger.Errorw("[UpdateUserBasicInfoLogic] Insert Wallet Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+			l.Logger.Errorw("insert Wallet Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "Insert Wallet Error")
 		}
 		return nil
 	}
 	if balanceChanged {
 		if err = store.Wallet().UpdateBalanceFields(l.ctx, walletInfo); err != nil {
-			l.Logger.Errorw("[UpdateUserBasicInfoLogic] Update Wallet Balance Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+			l.Logger.Errorw("update Wallet Balance Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Update Wallet Balance Error")
 		}
 	}
 	if commissionChanged {
 		walletInfo.Commission = req.Commission
 		if err = store.Wallet().UpdateCommission(l.ctx, walletInfo); err != nil {
-			l.Logger.Errorw("[UpdateUserBasicInfoLogic] Update Wallet Commission Error:", zap.Any("err", err.Error()), zap.Any("userId", req.UserId))
+			l.Logger.Errorw("update Wallet Commission Error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "Update Wallet Commission Error")
 		}
 	}

@@ -48,7 +48,7 @@ func (c *Client) GetUserInfo(token string) (*UserInfo, error) {
 	client := c.Config.Client(context.Background(), &oauth2.Token{AccessToken: token})
 	resp, err := client.Get("https://www.googleapis.com/oauth2/v2/userinfo")
 	if err != nil {
-		zap.S().Error("[Google OAuth 2.0] Get User Info", zap.Any("error", err.Error()))
+		zap.S().Errorw("get User Info", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	defer resp.Body.Close()
@@ -58,7 +58,7 @@ func (c *Client) GetUserInfo(token string) (*UserInfo, error) {
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		zap.S().Error("[Google OAuth 2.0] Read response body", zap.Any("error", err.Error()))
+		zap.S().Errorw("read response body", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
@@ -70,7 +70,7 @@ func (c *Client) GetUserInfo(token string) (*UserInfo, error) {
 		VerifiedEmail interface{} `json:"verified_email"`
 	}
 	if err := json.Unmarshal(body, &raw); err != nil {
-		zap.S().Error("[Google OAuth 2.0] Decode User Info", zap.Any("error", err.Error()))
+		zap.S().Errorw("decode User Info", zap.Any("err", err.Error()))
 		return nil, err
 	}
 

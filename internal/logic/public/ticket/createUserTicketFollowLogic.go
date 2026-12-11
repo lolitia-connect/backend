@@ -38,12 +38,12 @@ func (l *CreateUserTicketFollowLogic) CreateUserTicketFollow(req *types.CreateUs
 	// query ticket
 	t, err := l.svcCtx.Store.Ticket().FindOne(l.ctx, req.TicketId)
 	if err != nil {
-		l.Logger.Errorw("[CreateUserTicketFollow] Database query error", zap.Any("error", err.Error()), zap.Any("request", req))
+		l.Logger.Errorw("database query error", zap.Any("err", err.Error()), zap.Any("request", req))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query ticket failed: %v", err.Error())
 	}
 	// check access
 	if u.Id != t.UserId {
-		l.Logger.Warnw("[CreateUserTicketFollow] Invalid access", zap.Any("user_id", u.Id))
+		l.Logger.Warnw("invalid access", zap.Any("user_id", u.Id))
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "invalid access")
 	}
 	data := &ticket.Follow{

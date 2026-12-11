@@ -34,7 +34,7 @@ func (l *QueryIPLocationLogic) QueryIPLocation(req *types.QueryIPLocationRequest
 	ip := net.ParseIP(req.IP)
 	record, err := l.svcCtx.GeoIP.DB.City(ip)
 	if err != nil {
-		l.Logger.Errorf("Failed to query IP location: %v", err)
+		l.Logger.Errorf("failed to query IP location: %v", err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Failed to query IP location")
 	}
 

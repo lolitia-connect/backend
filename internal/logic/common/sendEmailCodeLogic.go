@@ -107,14 +107,14 @@ func (l *SendEmailCodeLogic) SendEmailCode(req *types.SendCodeRequest) (resp *ty
 	// Marshal the payload
 	val, _ := json.Marshal(payload)
 	if err = l.svcCtx.Redis.Set(l.ctx, cacheKey, string(val), time.Second*IntervalTime*5).Err(); err != nil {
-		l.Logger.Errorw("[SendEmailCode]: Redis Error", zap.Any("error", err.Error()), zap.Any("cacheKey", cacheKey))
+		l.Logger.Errorw("redis Error", zap.Any("err", err.Error()), zap.Any("cacheKey", cacheKey))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to set verification code")
 	}
 
 	// Marshal the task payload
 	payloadBuy, err := json.Marshal(taskPayload)
 	if err != nil {
-		l.Logger.Errorw("[SendEmailCode]: Marshal Error", zap.Any("error", err.Error()))
+		l.Logger.Errorw("marshal Error", zap.Any("err", err.Error()))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to marshal task payload")
 	}
 	// Create a queue task
@@ -122,10 +122,10 @@ func (l *SendEmailCodeLogic) SendEmailCode(req *types.SendCodeRequest) (resp *ty
 	// Enqueue the task
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task)
 	if err != nil {
-		l.Logger.Errorw("[SendEmailCode]: Enqueue Error", zap.Any("error", err.Error()), zap.Any("payload", string(payloadBuy)))
+		l.Logger.Errorw("enqueue Error", zap.Any("err", err.Error()), zap.Any("payload", string(payloadBuy)))
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.ERROR), "Failed to enqueue task")
 	}
-	l.Logger.Infow("[SendEmailCode]: Enqueue Success", zap.Any("taskID", taskInfo.ID), zap.Any("payload", string(payloadBuy)))
+	l.Logger.Infow("enqueue Success", zap.Any("task_id", taskInfo.ID), zap.Any("payload", string(payloadBuy)))
 	if l.svcCtx.Config.Model == constant.DevMode {
 		return &types.SendCodeResponse{
 			Code:   payload.Code,

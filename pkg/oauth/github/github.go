@@ -61,19 +61,19 @@ func (c *Client) GetUserInfo(token string) (*UserInfo, error) {
 
 	resp, err := client.Get("https://api.github.com/user")
 	if err != nil {
-		zap.S().Error("[GitHub OAuth 2.0] Get User Info", zap.Any("error", err.Error()))
+		zap.S().Errorw("get User Info", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		zap.S().Error("[GitHub OAuth 2.0] Get User Info unexpected status", zap.Any("status", resp.StatusCode))
+		zap.S().Errorw("get User Info unexpected status", zap.Any("status", resp.StatusCode))
 		return nil, fmt.Errorf("github api returned status %d", resp.StatusCode)
 	}
 
 	var userInfo UserInfo
 	if err := json.NewDecoder(resp.Body).Decode(&userInfo); err != nil {
-		zap.S().Error("[GitHub OAuth 2.0] Decode User Info", zap.Any("error", err.Error()))
+		zap.S().Errorw("decode User Info", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
@@ -81,7 +81,7 @@ func (c *Client) GetUserInfo(token string) (*UserInfo, error) {
 	if userInfo.Email == "" {
 		email, err := c.GetPrimaryEmail(token)
 		if err != nil {
-			zap.S().Error("[GitHub OAuth 2.0] Get Primary Email", zap.Any("error", err.Error()))
+			zap.S().Errorw("get Primary Email", zap.Any("err", err.Error()))
 		} else {
 			userInfo.Email = email
 		}
@@ -99,7 +99,7 @@ func (c *Client) GetPrimaryEmail(token string) (string, error) {
 
 	resp, err := client.Get("https://api.github.com/user/emails")
 	if err != nil {
-		zap.S().Error("[GitHub OAuth 2.0] Get Emails", zap.Any("error", err.Error()))
+		zap.S().Errorw("get Emails", zap.Any("err", err.Error()))
 		return "", err
 	}
 	defer resp.Body.Close()
@@ -110,7 +110,7 @@ func (c *Client) GetPrimaryEmail(token string) (string, error) {
 
 	var emails []EmailInfo
 	if err := json.NewDecoder(resp.Body).Decode(&emails); err != nil {
-		zap.S().Error("[GitHub OAuth 2.0] Decode Emails", zap.Any("error", err.Error()))
+		zap.S().Errorw("decode Emails", zap.Any("err", err.Error()))
 		return "", err
 	}
 

@@ -44,7 +44,7 @@ func StartAgent(c Config) {
 	if c.Disabled {
 		return
 	}
-	zap.S().Info("Starting agent")
+	zap.S().Info("starting agent")
 	lock.Lock()
 	defer lock.Unlock()
 
@@ -118,7 +118,7 @@ func createExporter(c Config) (sdktrace.SpanExporter, error) {
 	case kindFile:
 		f, err := os.OpenFile(c.Endpoint, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0666)
 		if err != nil {
-			return nil, fmt.Errorf("file exporter endpoint error: %s", err.Error())
+			return nil, fmt.Errorf("file exporter endpoint error: %w", err)
 		}
 		return stdouttrace.New(stdouttrace.WithWriter(f))
 	default:
@@ -182,7 +182,7 @@ func startAgent(c Config) error {
 	tp = sdktrace.NewTracerProvider(opts...)
 	otel.SetTracerProvider(tp)
 	otel.SetErrorHandler(otel.ErrorHandlerFunc(func(err error) {
-		zap.S().Errorf("[otel] error: %v", err)
+		zap.S().Errorf("error: %v", err)
 	}))
 
 	return nil

@@ -29,7 +29,7 @@ func NewGetSubscribeApplicationListLogic(ctx context.Context, svcCtx *svc.Servic
 func (l *GetSubscribeApplicationListLogic) GetSubscribeApplicationList(req *types.GetSubscribeApplicationListRequest) (resp *types.GetSubscribeApplicationListResponse, err error) {
 	data, err := l.svcCtx.Store.Client().List(l.ctx)
 	if err != nil {
-		l.Logger.Errorf("Failed to get subscribe application list: %v", err)
+		l.Logger.Errorf("failed to get subscribe application list: %v", err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Failed to get subscribe application list")
 	}
 	var list []types.SubscribeApplication

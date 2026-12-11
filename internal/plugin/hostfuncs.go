@@ -12,6 +12,7 @@ import (
 	"time"
 
 	pluginv1 "github.com/perfect-panel/server/api/plugin/v1"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/tetratelabs/wazero/api"
 	"go.uber.org/zap"
 	"google.golang.org/protobuf/types/known/structpb"
@@ -25,18 +26,22 @@ import (
 func wrapHostLog(pluginName string) api.GoModuleFunc {
 	return MakeHostFunc(pluginName,
 		func(ctx context.Context, name string, req *pluginv1.LogRequest) (*pluginv1.BoolResult, error) {
-			msg := fmt.Sprintf("[plugin:%s] %s", name, req.Message)
+			// Plugin text is forwarded verbatim as a field: it must never become
+			// part of the message, which has to stay a static template.
+			logger := logging.NamedLogger(logging.ModulePlugin)
+			fields := []zap.Field{
+				zap.String("plugin", name),
+				zap.String("message", logging.Clamp(req.Message)),
+			}
 			switch req.Level {
-			case "info":
-				zap.S().Info(msg)
 			case "warn":
-				zap.S().Infof("WARN %s", msg) // logger 无 Warn 级别，用 Info 替代
+				logger.Warn("plugin log", fields...)
 			case "error":
-				zap.S().Error(msg)
+				logger.Error("plugin log", fields...)
 			case "debug":
-				zap.S().Debug(msg)
+				logger.Debug("plugin log", fields...)
 			default:
-				zap.S().Info(msg)
+				logger.Info("plugin log", fields...)
 			}
 			return &pluginv1.BoolResult{Success: true}, nil
 		},

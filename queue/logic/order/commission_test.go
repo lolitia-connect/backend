@@ -323,8 +323,10 @@ func TestAppleOrderCannotEnterLocalFulfillment(t *testing.T) {
 	}
 	logic := NewActivateOrderLogic(&svc.ServiceContext{Store: store})
 	task := asynq.NewTask("test", []byte(`{"order_no":"apple"}`))
-	if err := logic.ProcessTask(context.Background(), task); !errors.Is(err, user.ErrProviderManaged) {
-		t.Fatalf("Apple fulfillment error = %v, want ErrProviderManaged", err)
+	// The local task acknowledges a provider-managed order instead of retrying:
+	// the app store owns fulfilment and a retry cannot change that.
+	if err := logic.ProcessTask(context.Background(), task); err != nil {
+		t.Fatalf("Apple fulfillment error = %v, want nil", err)
 	}
 	if store.wallets.rows[7].Balance != 10 || store.wallets.rows[7].GiftAmount != 20 || store.orders.rows["apple"].Status != order.StatusPaid || len(store.logs.rows) != 0 || store.plans.restored != 0 || store.coupons.released != 0 {
 		t.Fatal("provider order changed local wallet, order, inventory, coupon, or audit log")

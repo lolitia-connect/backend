@@ -8,6 +8,7 @@ import (
 	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -33,14 +34,14 @@ func (l *GetGroupHistoryDetailLogic) GetGroupHistoryDetail(req *types.GetGroupHi
 		if ent.IsNotFound(err) {
 			return nil, errors.New("group history not found")
 		}
-		zap.S().Errorf("failed to find group history: %v", err)
+		zap.S().Debugw("group history lookup failed", logging.Err(err))
 		return nil, err
 	}
 
 	// 查询分组历史详情
 	details, err := l.svcCtx.Store.Group().QueryGroupHistoryDetails(l.ctx, req.Id)
 	if err != nil {
-		zap.S().Errorf("failed to find group history details: %v", err)
+		zap.S().Debugw("group history detail query failed", logging.Err(err))
 		return nil, err
 	}
 

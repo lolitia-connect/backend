@@ -34,7 +34,7 @@ func (l *CreateUserSubscribeLogic) CreateUserSubscribe(req *types.CreateUserSubs
 	// validate user
 	subs, err := l.svcCtx.Store.User().QueryUserSubscribe(l.ctx, req.UserId)
 	if err != nil {
-		l.Logger.Errorw("QueryUserSubscribe error", zap.Any("error", err.Error()), zap.Any("userId", req.UserId))
+		l.Logger.Debugw("query user subscribe error", zap.Any("err", err.Error()), zap.Any("user_id", req.UserId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryUserSubscribe error: %v", err.Error())
 	}
 	if len(subs) >= 1 && l.svcCtx.Config.Subscribe.SingleModel {
@@ -42,7 +42,7 @@ func (l *CreateUserSubscribeLogic) CreateUserSubscribe(req *types.CreateUserSubs
 	}
 	sub, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.SubscribeId)
 	if err != nil {
-		l.Logger.Errorw("FindOne error", zap.Any("error", err.Error()), zap.Any("subscribeId", req.SubscribeId))
+		l.Logger.Debugw("find one error", zap.Any("err", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOne error: %v", err.Error())
 	}
 	userSub := user.Subscribe{
@@ -60,13 +60,13 @@ func (l *CreateUserSubscribeLogic) CreateUserSubscribe(req *types.CreateUserSubs
 		Status:           1,
 	}
 	if err = l.svcCtx.Store.User().InsertSubscribe(l.ctx, &userSub); err != nil {
-		l.Logger.Errorw("InsertSubscribe error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("insert subscribe error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "InsertSubscribe error: %v", err.Error())
 	}
 
 	err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId)
 	if err != nil {
-		zap.S().Errorw("ClearSubscribe error", zap.Any("error", err.Error()))
+		zap.S().Debugw("clear subscribe error", zap.Any("err", err.Error()))
 	}
 
 	return nil

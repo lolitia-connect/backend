@@ -33,13 +33,13 @@ func (l *GetUserTicketDetailsLogic) GetUserTicketDetails(req *types.GetUserTicke
 
 	data, err := l.svcCtx.Store.Ticket().QueryTicketDetail(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[GetUserTicketDetailsLogic] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get ticket detail failed: %v", err.Error())
 	}
 	// check access
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if data.UserId != u.Id {

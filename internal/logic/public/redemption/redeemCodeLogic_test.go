@@ -22,6 +22,7 @@ import (
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 	"go.uber.org/zap/zaptest/observer"
 	_ "modernc.org/sqlite"
 )
@@ -160,21 +161,21 @@ func TestUnavailablePlanAndFailedPlanLookup(t *testing.T) {
 	ctx := context.WithValue(context.Background(), constant.CtxKeyUser, &user.User{Id: 7})
 	plan := client.Subscribe.Create().SetSell(false).SaveX(ctx)
 	code := client.RedemptionCode.Create().SetCode("test-redemption").SetSubscribePlan(plan.ID).SaveX(ctx)
-	core, logs := observer.New(zap.ErrorLevel)
+	core, logs := observer.New(zap.DebugLevel)
 	logic := NewRedeemCodeLogic(ctx, &svc.ServiceContext{Store: repository.NewStore(client, nil), Redis: cache})
 	logic.Logger = zap.New(core).Sugar()
 	request := &types.RedeemCodeRequest{Code: code.Code}
 	_, err = logic.RedeemCode(request)
 	var appErr *xerr.CodeError
-	if !errors.As(err, &appErr) || appErr.GetErrCode() != xerr.SubscribeNotAvailable || logs.Len() != 0 {
-		t.Fatalf("unavailable plan: err=%v error logs=%d", err, logs.Len())
+	if !errors.As(err, &appErr) || appErr.GetErrCode() != xerr.SubscribeNotAvailable || logs.FilterLevelExact(zapcore.ErrorLevel).Len() != 0 {
+		t.Fatalf("unavailable plan: err=%v error logs=%d", err, logs.FilterLevelExact(zapcore.ErrorLevel).Len())
 	}
 	if _, err := db.Exec("DROP TABLE subscribe"); err != nil {
 		t.Fatal(err)
 	}
 	_, err = logic.RedeemCode(request)
-	if !errors.As(err, &appErr) || appErr.GetErrCode() != xerr.DatabaseQueryError || logs.Len() != 1 {
-		t.Fatalf("failed lookup: err=%v error logs=%d", err, logs.Len())
+	if !errors.As(err, &appErr) || appErr.GetErrCode() != xerr.DatabaseQueryError || logs.FilterLevelExact(zapcore.DebugLevel).Len() == 0 {
+		t.Fatalf("failed lookup: err=%v debug logs=%d", err, logs.FilterLevelExact(zapcore.DebugLevel).Len())
 	}
 }
 

@@ -45,10 +45,10 @@ func (l *DeleteSubscribeLogic) DeleteSubscribe(req *types.DeleteSubscribeRequest
 			return errors.Wrapf(xerr.NewErrCode(xerr.SubscribeIsUsedError), "subscribe is used")
 		}
 		if phase == "delete" {
-			l.Logger.Error("[DeleteSubscribeLogic] delete subscribe failed: ", zap.Any("error", err.Error()))
+			l.Logger.Debugw("delete subscribe failed", zap.Any("err", err.Error()))
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete subscribe failed: %v", err.Error())
 		}
-		l.Logger.Error("[DeleteSubscribeLogic] check subscribe failed: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("check subscribe failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "check subscribe failed: %v", err.Error())
 	}
 	return nil

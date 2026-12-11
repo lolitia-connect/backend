@@ -9,6 +9,7 @@ import (
 	modelsubscribe "github.com/perfect-panel/server/internal/model/subscribe"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -21,24 +22,24 @@ type PreviewUserNodesLogic struct {
 
 func NewPreviewUserNodesLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PreviewUserNodesLogic {
 	return &PreviewUserNodesLogic{
-		Logger: zap.S(),
+		Logger: logging.Sugar(logging.ModuleConfiguration),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
 }
 
 func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequest) (resp *types.PreviewUserNodesResponse, err error) {
-	zap.S().Infof("[PreviewUserNodes] userId: %v", req.UserId)
+	zap.S().Debugw("preview user nodes requested", zap.Int64("user_id", req.UserId))
 
 	// 1. 查询用户的所有有效订阅（只查询可用状态：0-Pending, 1-Active）
 	userSubscribes, err := l.svcCtx.Store.User().FindUserSubscribesByUserAndStatus(l.ctx, req.UserId, 0, 1)
 	if err != nil {
-		zap.S().Errorf("[PreviewUserNodes] failed to get user subscribes: %v", err)
+		zap.S().Warnw("preview user nodes subscribe lookup failed", logging.Err(err))
 		return nil, err
 	}
 
 	if len(userSubscribes) == 0 {
-		zap.S().Infof("[PreviewUserNodes] no user subscribes found")
+		zap.S().Debug("preview user nodes found no subscription")
 		resp = &types.PreviewUserNodesResponse{
 			UserId:     req.UserId,
 			NodeGroups: []types.NodeGroupItem{},
@@ -46,7 +47,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		return resp, nil
 	}
 
-	zap.S().Infof("[PreviewUserNodes] found %v user subscribes", len(userSubscribes))
+	zap.S().Debugw("preview user nodes found subscriptions", zap.Int("subscription_count", len(userSubscribes)))
 
 	// 2. 按优先级获取 node_group_id：user_subscribe.node_group_id > subscribe.node_group_id > subscribe.node_group_ids[0]
 	// 收集所有订阅ID以便批量查询
@@ -58,7 +59,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 	// 批量查询订阅信息
 	subscribeInfos, err := l.svcCtx.Store.Subscribe().FindByIds(l.ctx, subscribeIds)
 	if err != nil {
-		zap.S().Errorf("[PreviewUserNodes] failed to get subscribe infos: %v", err)
+		zap.S().Warnw("preview user nodes plan lookup failed", logging.Err(err))
 		return nil, err
 	}
 
@@ -76,18 +77,18 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		// 优先级1: user_subscribe.node_group_id
 		if us.NodeGroupId != 0 {
 			nodeGroupId = us.NodeGroupId
-			zap.S().Debugf("[PreviewUserNodes] user_subscribe_id=%d using node_group_id=%d", us.Id, nodeGroupId)
+			zap.S().Debugw("preview user nodes using subscription node group", zap.Int64("user_subscribe_id", us.Id), zap.Int64("node_group_id", nodeGroupId))
 		} else {
 			// 优先级2: subscribe.node_group_id
 			subInfo, ok := subInfoMap[us.SubscribeId]
 			if ok {
 				if subInfo.NodeGroupId != 0 {
 					nodeGroupId = subInfo.NodeGroupId
-					zap.S().Debugf("[PreviewUserNodes] user_subscribe_id=%d using subscribe.node_group_id=%d", us.Id, nodeGroupId)
+					zap.S().Debugw("preview user nodes using plan node group", zap.Int64("user_subscribe_id", us.Id), zap.Int64("node_group_id", nodeGroupId))
 				} else if len(subInfo.NodeGroupIds) > 0 {
 					// 优先级3: subscribe.node_group_ids[0]
 					nodeGroupId = subInfo.NodeGroupIds[0]
-					zap.S().Debugf("[PreviewUserNodes] user_subscribe_id=%d using subscribe.node_group_ids[0]=%d", us.Id, nodeGroupId)
+					zap.S().Debugw("preview user nodes using plan node group", zap.Int64("user_subscribe_id", us.Id), zap.Int64("node_group_id", nodeGroupId))
 				}
 			}
 		}
@@ -100,7 +101,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 	// 去重
 	allNodeGroupIds = removeDuplicateInt64(allNodeGroupIds)
 
-	zap.S().Infof("[PreviewUserNodes] collected node_group_ids with priority: %v", allNodeGroupIds)
+	zap.S().Debugw("preview user nodes collected node groups", zap.Int("node_group_count", len(allNodeGroupIds)))
 
 	// 3. 收集所有订阅中直接分配的节点ID
 	var allDirectNodeIds []int64
@@ -117,12 +118,12 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 					}
 				}
 			}
-			zap.S().Debugf("[PreviewUserNodes] subscribe_id=%d has direct nodes: %s", subInfo.Id, subInfo.Nodes)
+			zap.S().Debugw("preview user nodes plan has direct nodes", zap.Int64("subscribe_id", subInfo.Id))
 		}
 	}
 	// 去重
 	allDirectNodeIds = removeDuplicateInt64(allDirectNodeIds)
-	zap.S().Infof("[PreviewUserNodes] collected direct node_ids: %v", allDirectNodeIds)
+	zap.S().Debugw("preview user nodes collected direct nodes", zap.Int("node_count", len(allDirectNodeIds)))
 
 	// 4. 判断分组功能是否启用
 	configValue := ""
@@ -131,18 +132,18 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		configValue = config.Value
 	}
 
-	zap.S().Infof("[PreviewUserNodes] groupEnabled: %v", configValue)
-
 	isGroupEnabled := configValue == "true" || configValue == "1"
+
+	zap.S().Debugw("preview user nodes group filtering", zap.Bool("group_enabled", isGroupEnabled))
 
 	var filteredNodes []*modelnode.Node
 
 	if isGroupEnabled {
 		// === 启用分组功能：通过用户订阅的 node_group_id 查询节点 ===
-		zap.S().Infof("[PreviewUserNodes] using group-based node filtering")
+		zap.S().Debug("preview user nodes using group filter")
 
 		if len(allNodeGroupIds) == 0 && len(allDirectNodeIds) == 0 {
-			zap.S().Infof("[PreviewUserNodes] no node groups and no direct nodes found in user subscribes")
+			zap.S().Debug("preview user nodes found no group or direct nodes")
 			resp = &types.PreviewUserNodesResponse{
 				UserId:     req.UserId,
 				NodeGroups: []types.NodeGroupItem{},
@@ -154,7 +155,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		if len(allNodeGroupIds) > 0 {
 			dbNodes, err := l.svcCtx.Store.Node().QueryEnabledVisibleNodes(l.ctx)
 			if err != nil {
-				zap.S().Errorf("[PreviewUserNodes] failed to get nodes: %v", err)
+				zap.S().Warnw("preview user nodes lookup failed", logging.Err(err))
 				return nil, err
 			}
 
@@ -177,12 +178,12 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 				}
 			}
 
-			zap.S().Infof("[PreviewUserNodes] found %v nodes using group filter", len(filteredNodes))
+			zap.S().Debugw("preview user nodes found nodes", zap.Int("node_count", len(filteredNodes)), zap.String("filter", "group"))
 		}
 
 	} else {
 		// === 未启用分组功能：通过订阅的 node_tags 查询节点 ===
-		zap.S().Infof("[PreviewUserNodes] using tag-based node filtering")
+		zap.S().Debug("preview user nodes using tag filter")
 
 		// 从已查询的 subscribeInfos 中获取 node_tags
 		var allTags []string
@@ -197,10 +198,10 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		// 去除空字符串
 		allTags = tool.RemoveStringElement(allTags, "")
 
-		zap.S().Infof("[PreviewUserNodes] merged tags from subscribes: %v", allTags)
+		zap.S().Debugw("preview user nodes merged tags", zap.Int("tag_count", len(allTags)))
 
 		if len(allTags) == 0 && len(allDirectNodeIds) == 0 {
-			zap.S().Infof("[PreviewUserNodes] no tags and no direct nodes found in subscribes")
+			zap.S().Debug("preview user nodes found no tag or direct nodes")
 			resp = &types.PreviewUserNodesResponse{
 				UserId:     req.UserId,
 				NodeGroups: []types.NodeGroupItem{},
@@ -212,7 +213,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		if len(allTags) > 0 {
 			dbNodes, err := l.svcCtx.Store.Node().QueryEnabledVisibleNodes(l.ctx)
 			if err != nil {
-				zap.S().Errorf("[PreviewUserNodes] failed to get nodes: %v", err)
+				zap.S().Warnw("preview user nodes lookup failed", logging.Err(err))
 				return nil, err
 			}
 
@@ -231,7 +232,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 				}
 			}
 
-			zap.S().Infof("[PreviewUserNodes] found %v nodes using tag filter", len(filteredNodes))
+			zap.S().Debugw("preview user nodes found nodes", zap.Int("node_count", len(filteredNodes)), zap.String("filter", "tag"))
 		}
 	}
 
@@ -337,17 +338,17 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		if len(allGroupIds) > 0 {
 			nodeGroupInfos, err := l.svcCtx.Store.Group().QueryNodeGroupsByIds(l.ctx, allGroupIds)
 			if err != nil {
-				zap.S().Errorf("[PreviewUserNodes] failed to get node group infos: %v", err)
+				zap.S().Warnw("preview user nodes group lookup failed", logging.Err(err))
 				return nil, err
 			}
 
-			zap.S().Infof("[PreviewUserNodes] found %v node group infos from %v requested", len(nodeGroupInfos), len(allGroupIds))
+			zap.S().Debugw("preview user nodes resolved groups", zap.Int("resolved", len(nodeGroupInfos)), zap.Int("requested", len(allGroupIds)))
 
 			// 创建节点组信息映射和有效节点组ID列表
 			for _, ngInfo := range nodeGroupInfos {
 				nodeGroupInfoMap[ngInfo.Id] = ngInfo.Name
 				validGroupIds = append(validGroupIds, ngInfo.Id)
-				zap.S().Debugf("[PreviewUserNodes] node_group[%d] = %s", ngInfo.Id, ngInfo.Name)
+				zap.S().Debugw("preview user nodes group info", zap.Int64("node_group_id", ngInfo.Id), zap.String("node_group_name", ngInfo.Name))
 			}
 
 			// 记录无效的节点组ID
@@ -360,7 +361,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 					}
 				}
 				if !found {
-					zap.S().Infof("[PreviewUserNodes] node_group_id %d not found in database, treating as public nodes", requestedId)
+					zap.S().Debugw("preview user nodes group missing, using public nodes", zap.Int64("node_group_id", requestedId))
 				}
 			}
 		}
@@ -396,10 +397,10 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 					Name:  groupName,
 					Nodes: gm.Nodes,
 				})
-				zap.S().Infof("[PreviewUserNodes] adding node group: id=%d, name=%s, nodes=%d", groupId, groupName, len(gm.Nodes))
+				zap.S().Debugw("preview user nodes adding group", zap.Int64("node_group_id", groupId), zap.String("node_group_name", groupName), zap.Int("node_count", len(gm.Nodes)))
 			} else {
 				// 节点组无效，节点归入公共节点组
-				zap.S().Infof("[PreviewUserNodes] node_group_id %d invalid, moving %d nodes to public group", groupId, len(gm.Nodes))
+				zap.S().Debugw("preview user nodes moving invalid group nodes to public", zap.Int64("node_group_id", groupId), zap.Int("node_count", len(gm.Nodes)))
 				publicNodes = append(publicNodes, gm.Nodes...)
 			}
 		}
@@ -411,7 +412,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 				Name:  "",
 				Nodes: publicNodes,
 			})
-			zap.S().Infof("[PreviewUserNodes] adding public group: nodes=%d", len(publicNodes))
+			zap.S().Debugw("preview user nodes adding public group", zap.Int("node_count", len(publicNodes)))
 		}
 
 	} else {
@@ -462,7 +463,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 				Name:  tag,
 				Nodes: nodes,
 			})
-			zap.S().Infof("[PreviewUserNodes] adding tag group: tag=%s, nodes=%d", tag, len(nodes))
+			zap.S().Debugw("preview user nodes adding tag group", zap.String("tag", tag), zap.Int("node_count", len(nodes)))
 		}
 	}
 
@@ -471,7 +472,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		// 查询直接分配的节点详情
 		directNodes, err := l.svcCtx.Store.Node().QueryEnabledVisibleNodesByIds(l.ctx, allDirectNodeIds)
 		if err != nil {
-			zap.S().Errorf("[PreviewUserNodes] failed to get direct nodes: %v", err)
+			zap.S().Warnw("preview user nodes direct lookup failed", logging.Err(err))
 			return nil, err
 		}
 
@@ -505,7 +506,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 				Name:  "", // 空字符串，前端根据 ID -1 识别并国际化
 				Nodes: directNodeItems,
 			})
-			zap.S().Infof("[PreviewUserNodes] adding subscription nodes group: nodes=%d", len(directNodeItems))
+			zap.S().Debugw("preview user nodes adding plan node group", zap.Int("node_count", len(directNodeItems)))
 		}
 	}
 
@@ -515,7 +516,7 @@ func (l *PreviewUserNodesLogic) PreviewUserNodes(req *types.PreviewUserNodesRequ
 		NodeGroups: nodeGroupItems,
 	}
 
-	zap.S().Infof("[PreviewUserNodes] returning %v node groups for user %v", len(resp.NodeGroups), req.UserId)
+	zap.S().Debugw("preview user nodes completed", zap.Int("node_group_count", len(resp.NodeGroups)), zap.Int64("user_id", req.UserId))
 	return resp, nil
 }
 

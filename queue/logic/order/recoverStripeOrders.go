@@ -11,12 +11,19 @@ import (
 	publicorder "github.com/perfect-panel/server/internal/logic/public/order"
 	"github.com/perfect-panel/server/internal/model/order"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/payment"
 	"github.com/redis/go-redis/v9"
+	"go.uber.org/zap"
 )
 
 // RecoverStripeOrders repairs work that was never enqueued or exhausted its retries.
 // The cursor is only a scan position; losing Redis starts a fresh pass over the DB.
+//
+// The sweep runs every minute. An enqueue failure is reported as a warning and
+// the sweep still returns nil: reporting it as a task failure would retry the
+// whole scan (and its "retry exhausted" record) on top of the next scheduled
+// run, which does the same work.
 func RecoverStripeOrders(service *svc.ServiceContext) asynq.HandlerFunc {
 	return func(ctx context.Context, _ *asynq.Task) error {
 		const cursorKey = "order:stripe-recovery:cursor"
@@ -36,7 +43,8 @@ func RecoverStripeOrders(service *svc.ServiceContext) asynq.HandlerFunc {
 		if err != nil {
 			return err
 		}
-		var enqueueErr error
+		queued, failed := 0, 0
+		var lastErr error
 		for _, row := range rows {
 			if row.Status == order.StatusPaid {
 				err = notify.EnqueuePaidOrder(ctx, service, row.OrderNo)
@@ -45,13 +53,29 @@ func RecoverStripeOrders(service *svc.ServiceContext) asynq.HandlerFunc {
 				err = notify.EnqueueStripeCloseCheck(ctx, service, row.OrderNo)
 			}
 			if err != nil {
-				enqueueErr = err
+				failed++
+				lastErr = err
+				continue
 			}
+			queued++
+		}
+		if failed > 0 {
+			logging.NamedLogger(logging.ModuleOrder).Warn("stripe order recovery enqueue incomplete",
+				zap.Int("queued", queued),
+				zap.Int("failed", failed),
+				logging.Err(lastErr),
+			)
 		}
 		var cursor int64
 		if len(rows) == pageSize {
 			cursor = rows[len(rows)-1].ID
 		}
-		return errors.Join(enqueueErr, service.Redis.Set(ctx, cursorKey, cursor, 0).Err())
+		if err := service.Redis.Set(ctx, cursorKey, cursor, 0).Err(); err != nil {
+			if logging.ShuttingDown() {
+				return nil
+			}
+			return err
+		}
+		return nil
 	}
 }

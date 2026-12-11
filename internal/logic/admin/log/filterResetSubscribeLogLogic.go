@@ -39,7 +39,7 @@ func (l *FilterResetSubscribeLogLogic) FilterResetSubscribeLog(req *types.Filter
 	})
 
 	if err != nil {
-		l.Logger.Errorf("[FilterResetSubscribeLog] failed to filter system log: %v", err.Error())
+		l.Logger.Debugw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log: %v", err.Error())
 	}
 
@@ -49,7 +49,7 @@ func (l *FilterResetSubscribeLogLogic) FilterResetSubscribeLog(req *types.Filter
 		var content log.ResetSubscribe
 		err = content.Unmarshal([]byte(item.Content))
 		if err != nil {
-			l.Logger.Errorf("[FilterResetSubscribeLog] failed to unmarshal content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.ResetSubscribeLog{

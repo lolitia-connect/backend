@@ -29,7 +29,7 @@ func NewGetAnnouncementLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 func (l *GetAnnouncementLogic) GetAnnouncement(req *types.GetAnnouncementRequest) (resp *types.Announcement, err error) {
 	info, err := l.svcCtx.Store.Announcement().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[GetAnnouncement] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get announcement error: %v", err.Error())
 	}
 	resp = &types.Announcement{}

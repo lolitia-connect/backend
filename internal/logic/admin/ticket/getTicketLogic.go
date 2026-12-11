@@ -29,7 +29,7 @@ func NewGetTicketLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetTick
 func (l *GetTicketLogic) GetTicket(req *types.GetTicketRequest) (resp *types.Ticket, err error) {
 	data, err := l.svcCtx.Store.Ticket().QueryTicketDetail(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[GetTicket] Query Database Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get ticket detail failed: %v", err.Error())
 	}
 	resp = &types.Ticket{}

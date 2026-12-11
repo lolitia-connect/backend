@@ -2,7 +2,7 @@ package initialize
 
 import (
 	"github.com/perfect-panel/server/internal/svc"
-	"go.uber.org/zap"
+	"github.com/perfect-panel/server/pkg/logging"
 )
 
 func StartInitSystemConfig(svc *svc.ServiceContext) {
@@ -21,8 +21,7 @@ func StartInitSystemConfig(svc *svc.ServiceContext) {
 	Currency(svc)
 	if !svc.Config.Debug {
 		if err := Telegram(svc); err != nil {
-			zap.S().Errorw("Telegram initialization failed", "error", err)
+			logging.NamedLogger(logging.ModuleTelegram).Warn("telegram initialization failed", logging.Err(err))
 		}
 	}
-
 }

@@ -8,6 +8,7 @@ import (
 	paymentutil "github.com/perfect-panel/server/pkg/payment"
 	"github.com/pkg/errors"
 	"github.com/smartwalle/alipay/v3"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -50,12 +51,12 @@ type Order struct {
 func NewClient(c Config) *Client {
 	client, err := alipay.New(c.AppId, c.PrivateKey, !c.Sandbox)
 	if err != nil {
-		zap.S().Error("[Alipay] NewClient failed: ", zap.Any("errors", err), zap.Any("config", c))
+		// The config carries private keys, so it is never logged.
+		zap.S().Warnw("alipay client creation failed", logging.Err(err))
 		return nil
 	}
-	err = client.LoadAliPayPublicKey(c.PublicKey)
-	if err != nil {
-		zap.S().Error("[Alipay] NewClient failed: ", zap.Any("errors", err), zap.Any("config", c))
+	if err := client.LoadAliPayPublicKey(c.PublicKey); err != nil {
+		zap.S().Warnw("alipay public key load failed", logging.Err(err))
 	}
 	return &Client{
 		Config: c,

@@ -30,7 +30,7 @@ func (l *GetServerProtocolsLogic) GetServerProtocols(req *types.GetServerProtoco
 	// find server
 	data, err := l.svcCtx.Store.Node().FindOneServer(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorf("[GetServerProtocols] FindOneServer Error: %s", err.Error())
+		l.Logger.Debugw("find one server error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[GetServerProtocols] FindOneServer Error: %s", err.Error())
 	}
 
@@ -38,7 +38,7 @@ func (l *GetServerProtocolsLogic) GetServerProtocols(req *types.GetServerProtoco
 	var protocols []types.Protocol
 	dst, err := data.UnmarshalProtocols()
 	if err != nil {
-		l.Logger.Errorf("[FilterServerList] UnmarshalProtocols Error: %s", err.Error())
+		l.Logger.Debugw("unmarshal protocols error", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[FilterServerList] UnmarshalProtocols Error: %s", err.Error())
 	}
 	tool.DeepCopy(&protocols, dst)

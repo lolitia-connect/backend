@@ -6,6 +6,7 @@ import (
 	model "github.com/perfect-panel/server/internal/model/group"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -27,7 +28,7 @@ func NewGetGroupHistoryLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 func (l *GetGroupHistoryLogic) GetGroupHistory(req *types.GetGroupHistoryRequest) (resp *types.GetGroupHistoryResponse, err error) {
 	total, histories, err := l.svcCtx.Store.Group().QueryGroupHistory(l.ctx, &model.GroupHistoryFilter{Page: req.Page, Size: req.Size, GroupMode: req.GroupMode, TriggerType: req.TriggerType})
 	if err != nil {
-		zap.S().Errorf("failed to find group histories: %v", err)
+		zap.S().Debugw("group history query failed", logging.Err(err))
 		return nil, err
 	}
 

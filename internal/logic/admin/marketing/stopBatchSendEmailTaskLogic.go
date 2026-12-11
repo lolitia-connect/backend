@@ -8,6 +8,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/email"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"go.uber.org/zap"
 )
@@ -31,7 +32,7 @@ func (l *StopBatchSendEmailTaskLogic) StopBatchSendEmailTask(req *types.StopBatc
 	err = l.svcCtx.Store.Task().UpdateStatus(l.ctx, req.Id, task.StatusCancelled)
 
 	if err != nil {
-		l.Logger.Errorf("failed to stop email task, error: %v", err)
+		l.Logger.Debugw("email campaign stop failed", logging.Err(err))
 		return xerr.NewErrCode(xerr.DatabaseUpdateError)
 	}
 	if email.Manager != nil {

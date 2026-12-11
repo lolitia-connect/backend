@@ -9,6 +9,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/payment"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/payment/cryptomus"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -37,13 +38,13 @@ func (l *CryptomusNotifyLogic) CryptomusNotify(body []byte) error {
 
 	paymentConfig, ok := l.ctx.Value(constant.CtxKeyPayment).(*payment.Payment)
 	if !ok || paymentConfig == nil {
-		l.Logger.Error("[CryptomusNotify] Payment not found in context")
+		l.Logger.Error("payment not found in context")
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "payment config not found")
 	}
 
 	var config payment.CryptomusConfig
 	if err := json.Unmarshal([]byte(paymentConfig.Config), &config); err != nil {
-		l.Logger.Errorw("[CryptomusNotify] Unmarshal config failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("cryptomus config invalid", logging.Err(err))
 		return err
 	}
 
@@ -65,13 +66,13 @@ func (l *CryptomusNotifyLogic) CryptomusNotify(body []byte) error {
 	}
 
 	if !cryptomus.KnownStatus(notification.Status) {
-		l.Logger.Warnw("[CryptomusNotify] Unknown payment status", zap.Any("status", notification.Status))
+		l.Logger.Warnw("cryptomus payment status unknown", zap.String("status", notification.Status))
 		return nil
 	}
 
 	// Wait for a final, paid status; intermediate states must not settle.
 	if (!notification.IsFinal || !cryptomus.PaidStatus(notification.Status)) && !cryptomusReviewStatus(notification.Status) {
-		l.Logger.Infow("[CryptomusNotify] Payment not settled yet", zap.Any("orderNo", notification.OrderNo), zap.Any("status", notification.Status), zap.Any("isFinal", notification.IsFinal))
+		l.Logger.Infow("payment not settled", zap.String("order_no", notification.OrderNo), zap.String("status", notification.Status), zap.Bool("is_final", notification.IsFinal))
 		return nil
 	}
 	orderInfo, err := store.Order().FindOneByOrderNo(l.ctx, notification.OrderNo)
@@ -91,10 +92,10 @@ func (l *CryptomusNotifyLogic) CryptomusNotify(body []byte) error {
 	if err != nil {
 		// An explicit "invoice not found" cannot be retried into existence.
 		if cryptomus.IsNotFound(err) {
-			l.Logger.Warnw("[CryptomusNotify] Invoice not found at gateway", "orderNo", notification.OrderNo)
+			l.Logger.Warnw("cryptomus invoice not found", zap.String("order_no", notification.OrderNo))
 			return nil
 		}
-		l.Logger.Errorw("[CryptomusNotify] Gateway lookup failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("cryptomus gateway lookup failed", zap.String("order_no", notification.OrderNo), logging.Err(err))
 		return err
 	}
 	if invoice.OrderNo != orderInfo.OrderNo || invoice.UUID != notification.UUID {

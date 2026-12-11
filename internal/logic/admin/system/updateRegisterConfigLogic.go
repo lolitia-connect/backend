@@ -31,7 +31,7 @@ func NewUpdateRegisterConfigLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *UpdateRegisterConfigLogic) UpdateRegisterConfig(req *types.RegisterConfig) error {
 	err := updateConfigFields(l.ctx, l.svcCtx, "register", convertedConfigFields(*req), config.RegisterConfigKey, config.GlobalConfigKey)
 	if err != nil {
-		l.Logger.Errorw("[UpdateRegisterConfig] update register config error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update register config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update register config error: %v", err.Error())
 	}
 	// init system config

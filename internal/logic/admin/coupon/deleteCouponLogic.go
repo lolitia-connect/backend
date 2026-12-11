@@ -29,7 +29,7 @@ func (l *DeleteCouponLogic) DeleteCoupon(req *types.DeleteCouponRequest) error {
 	// delete coupon by id
 	err := l.svcCtx.Store.Coupon().Delete(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[DeleteCoupon] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete coupon error: %v", err.Error())
 	}
 	return nil

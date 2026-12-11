@@ -15,6 +15,7 @@ import (
 
 	"github.com/oschwald/geoip2-golang"
 	"github.com/perfect-panel/server/internal/config"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/requestmeta"
 	"go.uber.org/zap"
 )
@@ -30,14 +31,14 @@ func NewIPLocation(path string) (*IPLocation, error) {
 
 	// 检查文件是否存在
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		zap.S().Infof("[GeoIP] Database not found, downloading from %s", GeoIPDBURL)
+		zap.S().Infow("geoip database missing, downloading", zap.String("url", GeoIPDBURL))
 		// 文件不存在，下载数据库
 		err := DownloadGeoIPDatabase(GeoIPDBURL, path)
 		if err != nil {
-			zap.S().Errorf("[GeoIP] Failed to download database: %v", err.Error())
+			zap.S().Errorw("geoip database download failed", logging.Err(err))
 			return nil, err
 		}
-		zap.S().Infof("[GeoIP] Database downloaded successfully")
+		zap.S().Info("geoip database downloaded")
 	}
 
 	db, err := geoip2.Open(path)
@@ -61,7 +62,7 @@ func OpenIPLocation(settings config.GeoIPConfig) (*IPLocation, error) {
 	if settings.Required {
 		return nil, err
 	}
-	zap.S().Warnf("GeoIP unavailable: %v", err)
+	zap.S().Warnw("geoip unavailable, address metadata disabled", logging.Err(err))
 	return &IPLocation{Path: settings.Path}, nil
 }
 

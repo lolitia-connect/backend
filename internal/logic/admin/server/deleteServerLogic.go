@@ -28,7 +28,7 @@ func NewDeleteServerLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Dele
 func (l *DeleteServerLogic) DeleteServer(req *types.DeleteServerRequest) error {
 	nodeStore := l.svcCtx.Store.Node()
 	if err := nodeStore.DeleteServerWithOverrides(l.ctx, req.Id); err != nil {
-		l.Logger.Errorw("[DeleteServer] Delete Server Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("delete server error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "[DeleteServer] Delete Server Error")
 	}
 	return nodeStore.ClearServerCache(l.ctx, req.Id)

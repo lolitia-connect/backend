@@ -30,7 +30,7 @@ func NewSender(platform, config, siteName string) (Sender, error) {
 	case SMTP:
 		cfg := smtp.Config{}
 		if err := json.Unmarshal([]byte(config), &cfg); err != nil {
-			zap.S().Error("unmarshal email config failed", zap.Any("error", err.Error()))
+			zap.S().Errorw("unmarshal email config failed", zap.Any("err", err.Error()))
 			return nil, err
 		}
 		cfg.SiteName = siteName

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/pkg/errors"
 	"github.com/redis/go-redis/v9"
@@ -261,10 +262,12 @@ func (m *customServerModel) ClearServerAllCache(ctx context.Context) error {
 	for {
 		scanKeys, newCursor, err := m.Cache.Scan(ctx, cursor, prefix, 999).Result()
 		if err != nil {
-			zap.S().Error(ctx, fmt.Sprintf("ClearServerAllCache err:%v", err))
+			logging.Sugar(logging.ModuleServer).Warnw("server cache scan failed",
+				zap.String("prefix", prefix),
+				logging.Err(err),
+			)
 			break
 		}
-		zap.S().Info(ctx, fmt.Sprintf("ClearServerAllCache query keys:%v", scanKeys))
 		keys = append(keys, scanKeys...)
 		cursor = newCursor
 		if cursor == 0 {
@@ -272,7 +275,9 @@ func (m *customServerModel) ClearServerAllCache(ctx context.Context) error {
 		}
 	}
 	if len(keys) > 0 {
-		zap.S().Info(ctx, fmt.Sprintf("ClearServerAllCache keys:%v", keys))
+		logging.Sugar(logging.ModuleServer).Debugw("server user cache invalidated",
+			zap.Int("key_count", len(keys)),
+		)
 		return m.Cache.Del(ctx, keys...).Err()
 	}
 	return nil

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 
 	"github.com/hibiken/asynq"
@@ -42,18 +43,18 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 	store := l.svcCtx.Store
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
 	// Validate recharge amount
 	if req.Amount <= 0 {
-		l.Logger.Debugw("[Recharge] Invalid recharge amount", zap.Any("user_id", u.Id))
+		l.Logger.Debugw("invalid recharge amount", zap.Any("user_id", u.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "recharge amount must be greater than 0")
 	}
 
 	if req.Amount > MaxRechargeAmount {
-		l.Logger.Debugw("[Recharge] Recharge amount exceeds maximum limit",
+		l.Logger.Debugw("recharge amount exceeds maximum limit",
 			zap.Any("amount", req.Amount),
 			zap.Any("max", MaxRechargeAmount),
 			zap.Any("user_id", u.Id))
@@ -66,7 +67,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 		return nil, xerr.NewErrCode(xerr.PaymentMethodNotFound)
 	}
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Debugw("payment method query failed", zap.Int64("payment_id", req.Payment), logging.Err(err))
 		return nil, errors.Wrapf(err, "find payment error: %v", err.Error())
 	}
 	// Calculate the handling fee
@@ -78,7 +79,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 
 	// Validate total amount after adding fee
 	if totalAmount > MaxOrderAmount {
-		l.Logger.Debugw("[Recharge] Total amount exceeds maximum limit after fee",
+		l.Logger.Debugw("total amount exceeds maximum limit after fee",
 			zap.Any("amount", totalAmount),
 			zap.Any("max", MaxOrderAmount),
 			zap.Any("user_id", u.Id))
@@ -88,7 +89,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 	// query user is new purchase or renewal
 	isNew, err := store.Order().IsUserEligibleForNewOrder(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Debugw("wallet query failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return nil, errors.Wrapf(err, "query user error: %v", err.Error())
 	}
 	orderInfo := order.Order{
@@ -112,7 +113,7 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 		return orderaudit.InsertCreated(l.ctx, txStore.Log(), &orderInfo, orderaudit.SourceUser)
 	})
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Database insert error", zap.Any("error", err.Error()), zap.Any("order", orderInfo))
+		l.Logger.Debugw("order insert failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 		return nil, errors.Wrapf(err, "insert order error: %v", err.Error())
 	}
 	// Deferred task
@@ -121,14 +122,14 @@ func (l *RechargeLogic) Recharge(req *types.RechargeOrderRequest) (resp *types.R
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Marshal payload error", zap.Any("error", err.Error()), zap.Any("payload", payload))
+		l.Logger.Warnw("close order payload marshal failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	}
-	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(25))
+	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[Recharge] Enqueue task error", zap.Any("error", err.Error()), zap.Any("task", task))
+		l.Logger.Warnw("close order enqueue failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	} else {
-		l.Logger.Infow("[Recharge] Enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Debugw("close order enqueued", zap.String("order_no", orderInfo.OrderNo), zap.String("task_id", taskInfo.ID))
 	}
 	return &types.RechargeOrderResponse{
 		OrderNo: orderInfo.OrderNo,

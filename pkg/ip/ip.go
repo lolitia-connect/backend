@@ -73,7 +73,7 @@ func GetRegionByIp(ip string) (*GeoLocationResponse, error) {
 		if enabled {
 			response, err := fetchGeolocation(service, ip)
 			if err != nil {
-				zap.S().Warnw("Failed to fetch geolocation from provider", "provider", service, "error", err)
+				zap.S().Warnw("failed to fetch geolocation from provider", "provider", service, "error", err)
 				continue
 			}
 			if response.Country == "" {

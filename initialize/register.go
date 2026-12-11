@@ -11,10 +11,10 @@ import (
 )
 
 func Register(ctx *svc.ServiceContext) {
-	zap.S().Debug("Register config initialization")
+	zap.S().Debug("register config initialization")
 	configs, err := ctx.Store.System().GetRegisterConfig(context.Background())
 	if err != nil {
-		zap.S().Errorf("[Init Register Config] Get Register Config Error: %s", err.Error())
+		zap.S().Errorw("get register config error", zap.String("err", err.Error()))
 		return
 	}
 	var registerConfig config.RegisterConfig

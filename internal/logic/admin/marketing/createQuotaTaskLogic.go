@@ -9,6 +9,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	queueType "github.com/perfect-panel/server/queue/types"
@@ -43,7 +44,7 @@ func (l *CreateQuotaTaskLogic) CreateQuotaTask(req *types.CreateQuotaTaskRequest
 		EndTime:     req.EndTime,
 	})
 	if err != nil {
-		l.Logger.Errorf("[CreateQuotaTask] find subscribers error: %v", err.Error())
+		l.Logger.Debugw("quota task subscriber lookup failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribers error")
 	}
 	if len(subIds) == 0 {
@@ -77,16 +78,16 @@ func (l *CreateQuotaTaskLogic) CreateQuotaTask(req *types.CreateQuotaTaskRequest
 	}
 
 	if err := l.svcCtx.Store.Task().Insert(l.ctx, newTask); err != nil {
-		l.Logger.Errorf("[CreateQuotaTask] create task error: %v", err.Error())
+		l.Logger.Debugw("quota task insert failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create task error")
 	}
 
 	// enqueue task
-	queueTask := asynq.NewTask(queueType.ForthwithQuotaTask, []byte(strconv.FormatInt(newTask.Id, 10)))
+	queueTask := asynq.NewTask(queueType.ForthwithQuotaTask, []byte(strconv.FormatInt(newTask.Id, 10)), asynq.MaxRetry(3))
 	if _, err := l.svcCtx.Queue.EnqueueContext(l.ctx, queueTask); err != nil {
-		l.Logger.Errorf("[CreateQuotaTask] enqueue task error: %v", err.Error())
+		l.Logger.Debugw("quota task enqueue failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.QueueEnqueueError), "enqueue task error")
 	}
-	zap.S().Infof("[CreateQuotaTask] Successfully created task with ID: %d", newTask.Id)
+	zap.S().Infow("quota task created", zap.Int64("task_id", newTask.Id), zap.Uint64("recipient_count", newTask.Total))
 	return nil
 }

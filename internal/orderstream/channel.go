@@ -24,7 +24,7 @@ func Wake(ctx context.Context, client *redis.Client, orderNo string) {
 	ctx, cancel := context.WithTimeout(ctx, 250*time.Millisecond)
 	defer cancel()
 	if err := client.Publish(ctx, Channel(orderNo), "0").Err(); err != nil {
-		zap.S().Debugw("Order notification deferred to replay", "order_no", orderNo, "error", err)
+		zap.S().Debugw("order notification deferred to replay", "order_no", orderNo, "error", err)
 	}
 }
 

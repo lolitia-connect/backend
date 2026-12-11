@@ -45,7 +45,7 @@ func (l *CreateCouponLogic) CreateCoupon(req *types.CreateCouponRequest) error {
 	couponInfo.Enable = &enabled
 	err := l.svcCtx.Store.Coupon().Insert(l.ctx, couponInfo)
 	if err != nil {
-		l.Logger.Errorw("[CreateCoupon] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create coupon error: %v", err.Error())
 	}
 	return nil

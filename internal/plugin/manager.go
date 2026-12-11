@@ -12,6 +12,7 @@ import (
 
 	pluginv1 "github.com/perfect-panel/server/api/plugin/v1"
 	"github.com/perfect-panel/server/internal/config"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/robfig/cron/v3"
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
@@ -136,7 +137,7 @@ func (m *Manager) stopPlugin(ctx context.Context, p *PluginInstance) {
 		stopCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		if mod, err := p.Pool.Get(stopCtx); err == nil {
 			if err := CallGuestStop(stopCtx, mod); err != nil {
-				zap.S().Errorf("plugin %q stop error: %v", p.Name, err)
+				zap.S().Warnw("plugin stop failed", zap.String("plugin", p.Name), logging.Err(err))
 			}
 			p.Pool.Put(mod)
 		}
@@ -145,7 +146,7 @@ func (m *Manager) stopPlugin(ctx context.Context, p *PluginInstance) {
 	}
 	if p.Runtime != nil {
 		if err := p.Runtime.Close(ctx); err != nil {
-			zap.S().Errorf("plugin %q runtime close error: %v", p.Name, err)
+			zap.S().Warnw("plugin runtime close failed", zap.String("plugin", p.Name), logging.Err(err))
 		}
 		p.Runtime = nil
 	}
@@ -819,7 +820,11 @@ func (m *Manager) ScheduleTask(pluginName, taskName, cronExpr, handler string) e
 		if _, err := callGuestFromPool(ctx, p, exportName, req,
 			func() *pluginv1.HandleResponse { return &pluginv1.HandleResponse{} },
 		); err != nil {
-			zap.S().Errorf("plugin %q cron task %q error: %v", pluginName, taskName, err)
+			zap.S().Warnw("plugin cron task failed",
+				zap.String("plugin", pluginName),
+				zap.String("task_name", taskName),
+				logging.Err(err),
+			)
 		}
 	})
 	if err != nil {
@@ -835,7 +840,12 @@ func (m *Manager) ScheduleTask(pluginName, taskName, cronExpr, handler string) e
 		handler:    handler,
 		entryID:    entryID,
 	})
-	zap.S().Infof("plugin %q scheduled task %q: %s → %s", pluginName, taskName, cronExpr, handler)
+	zap.S().Infow("plugin scheduled task registered",
+		zap.String("plugin", pluginName),
+		zap.String("task_name", taskName),
+		zap.String("cron", cronExpr),
+		zap.String("handler", handler),
+	)
 	return nil
 }
 
@@ -856,7 +866,11 @@ func (m *Manager) onPluginEvent(sub EventSubscription, event string, payload *st
 	if _, err := callGuestFromPool(ctx, p, handlerName, req,
 		func() *pluginv1.BoolResult { return &pluginv1.BoolResult{} },
 	); err != nil {
-		zap.S().Debugf("plugin %q event %q handler not found: %v", sub.PluginName, event, err)
+		zap.S().Debugw("plugin event handler not found",
+			zap.String("plugin", sub.PluginName),
+			zap.String("event", event),
+			logging.Err(err),
+		)
 	}
 }
 
@@ -1047,13 +1061,13 @@ func (m *Manager) loadPlugins(ctx context.Context) {
 	pluginDir := m.pluginDirectory()
 
 	if err := os.MkdirAll(pluginDir, 0755); err != nil {
-		zap.S().Errorf("create plugin directory %q: %v", pluginDir, err)
+		zap.S().Errorw("plugin directory create failed", zap.String("path", pluginDir), logging.Err(err))
 		return
 	}
 
 	entries, err := os.ReadDir(pluginDir)
 	if err != nil {
-		zap.S().Errorf("read plugin directory %q: %v", pluginDir, err)
+		zap.S().Errorw("plugin directory read failed", zap.String("path", pluginDir), logging.Err(err))
 		return
 	}
 

@@ -52,7 +52,7 @@ func (l *GetServerConfigLogic) GetServerConfig(req *types.GetServerConfigRequest
 			resp = &types.GetServerConfigResponse{}
 			err = json.Unmarshal([]byte(cache), resp)
 			if err != nil {
-				l.Logger.Errorw("[ServerConfigCacheKey] json unmarshal error", zap.Any("error", err.Error()))
+				l.Logger.Debugw("json unmarshal error", zap.Any("err", err.Error()))
 				return nil, err
 			}
 			return resp, nil
@@ -60,7 +60,7 @@ func (l *GetServerConfigLogic) GetServerConfig(req *types.GetServerConfigRequest
 	}
 	data, err := l.svcCtx.Store.Node().FindOneServer(l.ctx, req.ServerId)
 	if err != nil {
-		l.Logger.Errorw("[GetServerConfig] FindOne error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("find one error", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
@@ -103,13 +103,13 @@ func (l *GetServerConfigLogic) GetServerConfig(req *types.GetServerConfigRequest
 	}
 	c, err := json.Marshal(resp)
 	if err != nil {
-		l.Logger.Errorw("[GetServerConfig] json marshal error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("json marshal error", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	etag := tool.GenerateETag(c)
 	l.response.SetHeader("ETag", etag)
 	if err = l.svcCtx.Redis.Set(l.ctx, cacheKey, c, node.ServerCacheTTL).Err(); err != nil {
-		l.Logger.Errorw("[GetServerConfig] redis set error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("redis set error", zap.Any("err", err.Error()))
 	}
 	//  Check If-None-Match header
 	match := l.request.IfNoneMatch

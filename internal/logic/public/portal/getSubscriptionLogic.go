@@ -7,6 +7,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/subscribe"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -41,7 +42,7 @@ func (l *GetSubscriptionLogic) GetSubscription(req *types.GetSubscriptionRequest
 		DefaultLanguage: true,
 	})
 	if err != nil {
-		l.Logger.Errorw("[Site GetSubscription]", zap.Any("err", err.Error()))
+		l.Logger.Warnw("subscription list lookup failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get subscription list error: %v", err.Error())
 	}
 	list := make([]types.Subscribe, len(data))

@@ -29,7 +29,7 @@ func AddTime(unit string, quantity int64, baseTime ...time.Time) time.Time {
 	case "NoLimit":
 		return time.UnixMilli(0)
 	default:
-		zap.S().Error("[Tool] Unknown time unit", zap.Any("unit", unit))
+		zap.S().Errorw("unknown time unit", zap.Any("unit", unit))
 		return basic
 	}
 }

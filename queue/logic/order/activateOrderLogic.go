@@ -30,6 +30,7 @@ import (
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/authmethod"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/uuidx"
 	queueTypes "github.com/perfect-panel/server/queue/types"
@@ -88,9 +89,14 @@ func NewActivateOrderLogic(svc *svc.ServiceContext) *ActivateOrderLogic {
 // It handles the complete workflow of activating a paid order including validation,
 // processing based on order type, and finalization.
 func (l *ActivateOrderLogic) ProcessTask(ctx context.Context, task *asynq.Task) error {
+	logger := logging.Sugar(logging.ModuleOrder)
 	payload, err := l.parsePayload(ctx, task.Payload())
 	if err != nil {
-		return err
+		logger.Warnw("order activation payload invalid", logging.Err(err))
+		return fmt.Errorf("invalid activation payload: %w", asynq.SkipRetry)
+	}
+	if payload.OrderNo == "" {
+		return fmt.Errorf("activation payload has no order number: %w", asynq.SkipRetry)
 	}
 
 	var effects []func()
@@ -146,13 +152,40 @@ func (l *ActivateOrderLogic) ProcessTask(ctx context.Context, task *asynq.Task) 
 		return transactionLogic.finalizeCouponAndOrder(ctx, orderInfo)
 	})
 	if err != nil {
-		return err
+		// Retrying cannot change any of these outcomes: the order already moved
+		// on, the provider owns the entitlement, or the plan is out of quota.
+		switch {
+		case errors.Is(err, ErrInvalidOrderStatus), errors.Is(err, user.ErrProviderManaged):
+			logger.Debugw("order activation skipped",
+				zap.String("order_no", payload.OrderNo),
+				logging.Err(err),
+			)
+			return nil
+		case errors.Is(err, errSubscribeQuotaExceeded):
+			logger.Warnw("order activation rejected",
+				zap.String("order_no", payload.OrderNo),
+				zap.String("reason", "subscribe quota limit exceeded"),
+			)
+			return fmt.Errorf("activate order %s: %w: %w", payload.OrderNo, err, asynq.SkipRetry)
+		case errors.Is(err, ErrInvalidOrderType):
+			return fmt.Errorf("activate order %s: %w: %w", payload.OrderNo, err, asynq.SkipRetry)
+		default:
+			return err
+		}
 	}
 	if processed {
 		orderstream.Wake(ctx, l.svc.Redis, payload.OrderNo)
 	}
 	for _, effect := range effects {
 		effect()
+	}
+	if processed {
+		logger.Infow("order activation completed", zap.String("order_no", payload.OrderNo))
+	} else {
+		logger.Debugw("order activation skipped",
+			zap.String("order_no", payload.OrderNo),
+			zap.String("reason", "order is already finished or closed"),
+		)
 	}
 	return nil
 }
@@ -213,9 +246,8 @@ func (l *ActivateOrderLogic) refundUnfulfillable(ctx context.Context, current *o
 func (l *ActivateOrderLogic) parsePayload(ctx context.Context, payload []byte) (*queueTypes.ForthwithActivateOrderPayload, error) {
 	var p queueTypes.ForthwithActivateOrderPayload
 	if err := json.Unmarshal(payload, &p); err != nil {
-		zap.S().Error("[ActivateOrderLogic] Unmarshal payload failed",
-			zap.Any("error", err.Error()),
-			zap.Any("payload", string(payload)),
+		zap.S().Debugw("unmarshal payload failed",
+			zap.Any("err", err.Error()),
 		)
 		return nil, err
 	}
@@ -227,22 +259,22 @@ func (l *ActivateOrderLogic) parsePayload(ctx context.Context, payload []byte) (
 func (l *ActivateOrderLogic) validateAndGetOrder(ctx context.Context, orderNo string) (*order.Order, error) {
 	orderInfo, err := l.svc.Store.Order().FindOneByOrderNo(ctx, orderNo)
 	if err != nil {
-		zap.S().Error("Find order failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("find order failed",
+			zap.Any("err", err.Error()),
 			zap.Any("order_no", orderNo),
 		)
 		return nil, err
 	}
 
 	if orderInfo.Status == OrderStatusFinished {
-		zap.S().Info("Order already finished, skip processing",
+		zap.S().Debugw("order already finished, skip processing",
 			zap.Any("order_no", orderInfo.OrderNo),
 		)
 		return nil, nil
 	}
 
 	if orderInfo.Status != OrderStatusPaid {
-		zap.S().Error("Order status error",
+		zap.S().Debugw("order status error",
 			zap.Any("order_no", orderInfo.OrderNo),
 			zap.Any("status", orderInfo.Status),
 		)
@@ -266,7 +298,7 @@ func (l *ActivateOrderLogic) processOrderByType(ctx context.Context, orderInfo *
 	case OrderTypeRedemption:
 		return l.RedemptionActivate(ctx, orderInfo)
 	default:
-		zap.S().Error("Order type is invalid", zap.Any("type", orderInfo.Type))
+		zap.S().Debugw("order type is invalid", zap.Any("type", orderInfo.Type))
 		return ErrInvalidOrderType
 	}
 }
@@ -337,7 +369,7 @@ func (l *ActivateOrderLogic) NewPurchase(ctx context.Context, orderInfo *order.O
 	// Send notifications
 	l.sendNotifications(ctx, orderInfo, userInfo, sub, userSub, telegram.PurchaseNotify)
 
-	zap.S().Info("Insert user subscribe success")
+	zap.S().Debug("insert user subscribe success")
 	return nil
 }
 
@@ -353,8 +385,8 @@ func (l *ActivateOrderLogic) getUserOrCreate(ctx context.Context, orderInfo *ord
 func (l *ActivateOrderLogic) getExistingUser(ctx context.Context, userId int64) (*user.User, error) {
 	userInfo, err := l.svc.Store.User().FindOne(ctx, userId)
 	if err != nil {
-		zap.S().Error("Find user failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("find user failed",
+			zap.Any("err", err.Error()),
 			zap.Any("user_id", userId),
 		)
 		return nil, err
@@ -423,16 +455,15 @@ func (l *ActivateOrderLogic) createGuestUser(ctx context.Context, orderInfo *ord
 	})
 
 	if err != nil {
-		zap.S().Error("Create user failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("create user failed", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
 	// Handle referrer relationship
 	l.handleReferrer(ctx, userInfo, tempOrder.InviteCode)
 
-	zap.S().Info("Create guest user success",
+	zap.S().Debugw("create guest user success",
 		zap.Any("user_id", userInfo.Id),
-		zap.Any("identifier", tempOrder.Identifier),
 		zap.Any("auth_type", tempOrder.AuthType),
 	)
 
@@ -444,8 +475,8 @@ func (l *ActivateOrderLogic) getTempOrderInfo(ctx context.Context, orderNo strin
 	cacheKey := fmt.Sprintf(constant.TempOrderCacheKey, orderNo)
 	data, err := l.svc.Redis.Get(ctx, cacheKey).Result()
 	if err != nil {
-		zap.S().Error("Get temp order cache failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("get temp order cache failed",
+			zap.Any("err", err.Error()),
 			zap.Any("cache_key", cacheKey),
 		)
 		return nil, err
@@ -453,8 +484,8 @@ func (l *ActivateOrderLogic) getTempOrderInfo(ctx context.Context, orderNo strin
 
 	var tempOrder constant.TemporaryOrderInfo
 	if err = tempOrder.Unmarshal([]byte(data)); err != nil {
-		zap.S().Error("Unmarshal temp order cache failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("unmarshal temp order cache failed",
+			zap.Any("err", err.Error()),
 			zap.Any("cache_key", cacheKey),
 		)
 		return nil, err
@@ -474,8 +505,8 @@ func (l *ActivateOrderLogic) handleReferrer(ctx context.Context, userInfo *user.
 
 	referer, err := l.svc.Store.User().FindOneByReferCode(ctx, inviteCode)
 	if err != nil {
-		zap.S().Error("Find referer failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("find referer failed",
+			zap.Any("err", err.Error()),
 			zap.Any("refer_code", inviteCode),
 		)
 		return
@@ -483,8 +514,8 @@ func (l *ActivateOrderLogic) handleReferrer(ctx context.Context, userInfo *user.
 
 	userInfo.RefererId = referer.Id
 	if err = l.svc.Store.User().Update(ctx, userInfo); err != nil {
-		zap.S().Error("Update user referer failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("update user referer failed",
+			zap.Any("err", err.Error()),
 			zap.Any("user_id", userInfo.Id),
 		)
 	}
@@ -497,8 +528,8 @@ func (l *ActivateOrderLogic) getSubscribeInfo(ctx context.Context, subscribeId i
 		return nil, ErrUnfulfillable
 	}
 	if err != nil {
-		zap.S().Error("Find subscribe failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("find subscribe failed",
+			zap.Any("err", err.Error()),
 			zap.Any("subscribe_id", subscribeId),
 		)
 		return nil, err
@@ -530,11 +561,11 @@ func (l *ActivateOrderLogic) createUserSubscription(ctx context.Context, orderIn
 	if sub.Quota > 0 {
 		count, err := l.svc.Store.User().CountUserSubscribesByUserAndSubscribe(ctx, orderInfo.UserId, orderInfo.SubscribeId)
 		if err != nil {
-			zap.S().Error("Count user subscribe failed", zap.Any("error", err.Error()))
+			zap.S().Debugw("count user subscribe failed", zap.Any("err", err.Error()))
 			return nil, err
 		}
 		if count >= sub.Quota {
-			zap.S().Info("Subscribe quota limit exceeded",
+			zap.S().Debugw("subscribe quota limit exceeded",
 				zap.Any("user_id", orderInfo.UserId),
 				zap.Any("subscribe_id", orderInfo.SubscribeId),
 				zap.Any("quota", sub.Quota),
@@ -545,7 +576,7 @@ func (l *ActivateOrderLogic) createUserSubscription(ctx context.Context, orderIn
 	}
 
 	if err := l.svc.Store.User().InsertSubscribe(ctx, userSub); err != nil {
-		zap.S().Error("Insert user subscribe failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("insert user subscribe failed", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
@@ -635,7 +666,7 @@ func (l *ActivateOrderLogic) clearServerCache(ctx context.Context, sub *subscrib
 		return
 	}
 	if err := l.svc.Store.Subscribe().ClearCache(ctx, sub.Id); err != nil {
-		zap.S().Error("[Order Queue] Clear subscribe cache failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("clear subscribe cache failed", zap.Any("err", err.Error()))
 	}
 }
 
@@ -712,7 +743,7 @@ func findOrderSubscription(ctx context.Context, lookup orderSubscriptionLookup, 
 		return nil, fmt.Errorf("order has no subscription reference")
 	}
 	if err != nil {
-		zap.S().Error("Find user subscribe failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("find user subscribe failed", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	if userSub == nil || userSub.UserId != orderInfo.UserId || userSub.SubscribeId != orderInfo.SubscribeId {
@@ -761,7 +792,7 @@ func (l *ActivateOrderLogic) updateSubscriptionForRenewal(ctx context.Context, u
 	userSub.ExpiredUpload = 0
 
 	if err := l.svc.Store.User().RenewSubscribe(ctx, userSub, resetTraffic); err != nil {
-		zap.S().Error("Update user subscribe failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("update user subscribe failed", zap.Any("err", err.Error()))
 		return time.Time{}, false, err
 	}
 
@@ -811,7 +842,7 @@ func (l *ActivateOrderLogic) ResetTraffic(ctx context.Context, orderInfo *order.
 	userSub.Status = 1
 
 	if err := l.svc.Store.User().ResetSubscribeTraffic(ctx, userSub.Id); err != nil {
-		zap.S().Error("Update user subscribe failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("update user subscribe failed", zap.Any("err", err.Error()))
 		return err
 	}
 
@@ -838,7 +869,7 @@ func (l *ActivateOrderLogic) ResetTraffic(ctx context.Context, orderInfo *order.
 		ObjectID: userSub.Id,
 		Content:  string(content),
 	}); err != nil {
-		zap.S().Error("[Order Queue]Insert reset subscribe log failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("insert reset subscribe log failed", zap.Any("err", err.Error()))
 		return err
 	}
 
@@ -885,7 +916,7 @@ func (l *ActivateOrderLogic) Recharge(ctx context.Context, orderInfo *order.Orde
 	})
 
 	if err != nil {
-		zap.S().Error("[Recharge] Database transaction failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("database transaction failed", zap.Any("err", err.Error()))
 		return err
 	}
 
@@ -1000,7 +1031,7 @@ func (l *ActivateOrderLogic) sendUserNotifyWithTelegram(ctx context.Context, cha
 		Text:      text,
 		ParseMode: models.ParseModeMarkdown,
 	}); err != nil {
-		zap.S().Error("Send telegram user message failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("send telegram user message failed", zap.Any("err", err.Error()))
 	}
 }
 
@@ -1011,7 +1042,7 @@ func (l *ActivateOrderLogic) sendAdminNotifyWithTelegram(ctx context.Context, te
 	}
 	admins, err := l.svc.Store.User().QueryAdminUsers(ctx)
 	if err != nil {
-		zap.S().Error("Query admin users failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("query admin users failed", zap.Any("err", err.Error()))
 		return
 	}
 
@@ -1022,7 +1053,7 @@ func (l *ActivateOrderLogic) sendAdminNotifyWithTelegram(ctx context.Context, te
 				Text:      text,
 				ParseMode: models.ParseModeMarkdown,
 			}); err != nil {
-				zap.S().Error("Send telegram admin message failed", zap.Any("error", err.Error()))
+				zap.S().Debugw("send telegram admin message failed", zap.Any("err", err.Error()))
 			}
 		}
 	}
@@ -1072,8 +1103,8 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 	cacheKey := fmt.Sprintf("redemption_order:%s", orderInfo.OrderNo)
 	data, err := l.svc.Redis.Get(ctx, cacheKey).Result()
 	if err != nil {
-		zap.S().Error("Get redemption cache failed",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("get redemption cache failed",
+			zap.Any("err", err.Error()),
 			zap.Any("cache_key", cacheKey),
 		)
 		return err
@@ -1085,7 +1116,7 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 		Quantity         int64  `json:"quantity"`
 	}
 	if err = json.Unmarshal([]byte(data), &redemptionData); err != nil {
-		zap.S().Error("Unmarshal redemption cache failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("unmarshal redemption cache failed", zap.Any("err", err.Error()))
 		return err
 	}
 
@@ -1096,7 +1127,7 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 	}
 	for _, record := range existingRecords {
 		if record.RedemptionCodeId == redemptionData.RedemptionCodeId {
-			zap.S().Info("Redemption already processed, skip",
+			zap.S().Debugw("redemption already processed, skip",
 				zap.Any("order_no", orderInfo.OrderNo),
 				zap.Any("user_id", userInfo.Id),
 				zap.Any("redemption_code_id", redemptionData.RedemptionCodeId),
@@ -1173,11 +1204,11 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 
 			err = store.User().RedeemSubscribe(ctx, existingSubscribe, sub.Traffic > 0)
 			if err != nil {
-				zap.S().Error("Update subscribe failed", zap.Any("error", err.Error()))
+				zap.S().Debugw("update subscribe failed", zap.Any("err", err.Error()))
 				return err
 			}
 
-			zap.S().Info("Extended existing subscription",
+			zap.S().Debugw("extended existing subscription",
 				zap.Any("subscribe_id", existingSubscribe.Id),
 				zap.Any("new_expire_time", newExpireTime),
 			)
@@ -1186,11 +1217,11 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 			if sub.Quota > 0 {
 				count, err := store.User().CountUserSubscribesByUserAndSubscribe(ctx, userInfo.Id, orderInfo.SubscribeId)
 				if err != nil {
-					zap.S().Error("Count user subscribe failed", zap.Any("error", err.Error()))
+					zap.S().Debugw("count user subscribe failed", zap.Any("err", err.Error()))
 					return err
 				}
 				if int64(count) >= sub.Quota {
-					zap.S().Infow("Subscribe quota limit exceeded",
+					zap.S().Debugw("subscribe quota limit exceeded",
 						zap.Any("user_id", userInfo.Id),
 						zap.Any("subscribe_id", orderInfo.SubscribeId),
 						zap.Any("quota", sub.Quota),
@@ -1226,11 +1257,11 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 
 			err = store.User().InsertSubscribe(ctx, newSubscribe)
 			if err != nil {
-				zap.S().Error("Insert subscribe failed", zap.Any("error", err.Error()))
+				zap.S().Debugw("insert subscribe failed", zap.Any("err", err.Error()))
 				return err
 			}
 
-			zap.S().Info("Created new subscription",
+			zap.S().Debugw("created new subscription",
 				zap.Any("subscribe_id", newSubscribe.Id),
 				zap.Any("expire_time", expireTime),
 			)
@@ -1239,7 +1270,7 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 		// 6.2 更新兑换码使用次数
 		err = store.RedemptionCode().IncrementUsedCount(ctx, redemptionData.RedemptionCodeId)
 		if err != nil {
-			zap.S().Error("Increment used count failed", zap.Any("error", err.Error()))
+			zap.S().Debugw("increment used count failed", zap.Any("err", err.Error()))
 			return err
 		}
 
@@ -1256,7 +1287,7 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 
 		err = store.RedemptionRecord().Insert(ctx, redemptionRecord)
 		if err != nil {
-			zap.S().Error("Insert redemption record failed", zap.Any("error", err.Error()))
+			zap.S().Debugw("insert redemption record failed", zap.Any("err", err.Error()))
 			return err
 		}
 
@@ -1265,7 +1296,7 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 
 	if err != nil {
 		if !errors.Is(err, ErrUnfulfillable) && !errors.Is(err, errSubscribeQuotaExceeded) && !errors.Is(err, user.ErrProviderManaged) {
-			zap.S().Errorw("Redemption transaction failed", "error", err)
+			
 		}
 		return err
 	}
@@ -1291,7 +1322,7 @@ func (l *ActivateOrderLogic) RedemptionActivate(ctx context.Context, orderInfo *
 	// 可以复用现有的通知模板或创建新的兑换通知模板
 	// l.sendNotifications(ctx, orderInfo, userInfo, sub, existingSubscribe, telegram.RedemptionNotify)
 
-	zap.S().Info("Redemption activation success",
+	zap.S().Debugw("redemption activation success",
 		zap.Any("order_no", orderInfo.OrderNo),
 		zap.Any("user_id", userInfo.Id),
 		zap.Any("subscribe_id", orderInfo.SubscribeId),

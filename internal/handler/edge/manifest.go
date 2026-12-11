@@ -37,7 +37,7 @@ func ManifestHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 		}
 		claimed, err := edgeauth.ClaimManifestRequest(c, svcCtx.Redis, kid, string(ctx.GetHeader("X-Request-ID")), svcCtx.Config.EdgeSubscribe)
 		if err != nil {
-			zap.S().Errorw("[Edge Manifest] replay protection unavailable", zap.String("error", err.Error()))
+			zap.S().Errorw("replay protection unavailable", zap.String("err", err.Error()))
 			ctx.String(consts.StatusServiceUnavailable, "Service Unavailable")
 			return
 		}
@@ -53,7 +53,7 @@ func ManifestHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 				ctx.String(consts.StatusNotFound, "Not Found")
 				return
 			}
-			zap.S().Errorw("[Edge Manifest] build failed", zap.String("error", err.Error()))
+			zap.S().Errorw("build failed", zap.String("err", err.Error()))
 			ctx.String(consts.StatusInternalServerError, "Internal Server Error")
 			return
 		}

@@ -13,8 +13,8 @@ func clearTrialSubscribeCache(ctx context.Context, svcCtx *svc.ServiceContext, t
 		return
 	}
 	if err := svcCtx.Store.Subscribe().ClearCache(ctx, trialSub.SubscribeId); err != nil {
-		zap.S().Errorw("Clear subscribe cache failed",
-			zap.Any("error", err.Error()),
+		zap.S().Errorw("clear subscribe cache failed",
+			zap.Any("err", err.Error()),
 			zap.Any("subscribe_id", trialSub.SubscribeId),
 		)
 	}

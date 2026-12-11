@@ -40,7 +40,7 @@ func (l *FilterNodeListLogic) FilterNodeList(req *types.FilterNodeListRequest) (
 	total, data, err := l.svcCtx.Store.Node().FilterNodeList(l.ctx, params)
 
 	if err != nil {
-		l.Logger.Errorw("[FilterNodeList] Query Database Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[FilterNodeList] Query Database Error")
 	}
 

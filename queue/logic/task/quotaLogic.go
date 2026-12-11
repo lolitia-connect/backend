@@ -18,6 +18,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -58,9 +59,9 @@ func (l *QuotaTaskLogic) ProcessTask(ctx context.Context, t *asynq.Task) error {
 	}
 
 	if taskInfo.Status != 0 {
-		zap.S().Info("[QuotaTaskLogic.ProcessTask] task already processed",
-			zap.Any("taskID", taskID),
-			zap.Any("status", taskInfo.Status),
+		zap.S().Debugw("quota task already processed",
+			zap.Int64("task_id", taskID),
+			zap.Int8("status", taskInfo.Status),
 		)
 		return nil
 	}
@@ -82,15 +83,14 @@ func (l *QuotaTaskLogic) ProcessTask(ctx context.Context, t *asynq.Task) error {
 
 func (l *QuotaTaskLogic) parseTaskID(ctx context.Context, payload []byte) (int64, error) {
 	if len(payload) == 0 {
-		zap.S().Error("[QuotaTaskLogic.parseTaskID] empty payload")
+		zap.S().Debug("quota task payload is empty")
 		return 0, asynq.SkipRetry
 	}
 
 	taskID, err := strconv.ParseInt(string(payload), 10, 64)
 	if err != nil {
-		zap.S().Error("[QuotaTaskLogic.parseTaskID] invalid task ID",
-			zap.Any("error", err.Error()),
-			zap.Any("payload", string(payload)),
+		zap.S().Debugw("quota task id invalid",
+			logging.Err(err),
 		)
 		return 0, asynq.SkipRetry
 	}
@@ -100,9 +100,9 @@ func (l *QuotaTaskLogic) parseTaskID(ctx context.Context, payload []byte) (int64
 func (l *QuotaTaskLogic) getTaskInfo(ctx context.Context, taskID int64) (*task.Task, error) {
 	taskInfo, err := l.svcCtx.Store.Task().FindOne(ctx, taskID)
 	if err != nil {
-		zap.S().Error("[QuotaTaskLogic.getTaskInfo] find task error",
-			zap.Any("error", err.Error()),
-			zap.Any("taskID", taskID),
+		zap.S().Debugw("quota task lookup failed",
+			logging.Err(err),
+			zap.Int64("task_id", taskID),
 		)
 		if ent.IsNotFound(err) {
 			return nil, asynq.SkipRetry
@@ -115,16 +115,16 @@ func (l *QuotaTaskLogic) getTaskInfo(ctx context.Context, taskID int64) (*task.T
 func (l *QuotaTaskLogic) parseTaskData(ctx context.Context, taskInfo *task.Task) (task.QuotaScope, task.QuotaContent, error) {
 	var scope task.QuotaScope
 	if err := scope.Unmarshal([]byte(taskInfo.Scope)); err != nil {
-		zap.S().Error("[QuotaTaskLogic.parseTaskData] unmarshal scope error",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("quota task scope invalid",
+			logging.Err(err),
 		)
 		return scope, task.QuotaContent{}, asynq.SkipRetry
 	}
 
 	var content task.QuotaContent
 	if err := content.Unmarshal([]byte(taskInfo.Content)); err != nil {
-		zap.S().Error("[QuotaTaskLogic.parseTaskData] unmarshal content error",
-			zap.Any("error", err.Error()),
+		zap.S().Debugw("quota task content invalid",
+			logging.Err(err),
 		)
 		return scope, content, asynq.SkipRetry
 	}
@@ -134,9 +134,9 @@ func (l *QuotaTaskLogic) parseTaskData(ctx context.Context, taskInfo *task.Task)
 func (l *QuotaTaskLogic) getSubscribes(ctx context.Context, subscriberIDs []int64) ([]*user.Subscribe, error) {
 	subscribes, err := l.svcCtx.Store.User().FindSubscribesByIds(ctx, subscriberIDs)
 	if err != nil {
-		zap.S().Error("[QuotaTaskLogic.getSubscribes] find subscribes error",
-			zap.Any("error", err.Error()),
-			zap.Any("subscribers", subscriberIDs),
+		zap.S().Debugw("quota task subscription lookup failed",
+			logging.Err(err),
+			zap.Int("subscription_count", len(subscriberIDs)),
 		)
 		return nil, err
 	}
@@ -181,9 +181,9 @@ func (l *QuotaTaskLogic) processSubscribes(ctx context.Context, subscribes []*us
 		// 根据错误情况决定任务状态
 		status := int8(2) // Completed
 		if len(errors) > 0 {
-			zap.S().Error("[QuotaTaskLogic.processSubscribes] some subscriptions failed",
-				zap.Any("total", len(subscribes)),
-				zap.Any("failed", len(errors)),
+			zap.S().Debugw("quota task partially failed",
+				zap.Int("total", len(subscribes)),
+				zap.Int("failed", len(errors)),
 			)
 			// 如果所有订阅都失败，标记为失败状态
 			if len(errors) == len(subscribes) {
@@ -191,8 +191,8 @@ func (l *QuotaTaskLogic) processSubscribes(ctx context.Context, subscribes []*us
 			}
 			errs, err := json.Marshal(errors)
 			if err != nil {
-				zap.S().Error("[QuotaTaskLogic.processSubscribes] marshal errors failed",
-					zap.Any("error", err.Error()),
+				zap.S().Debugw("quota task error list marshal failed",
+					logging.Err(err),
 				)
 				return err
 			}
@@ -200,9 +200,9 @@ func (l *QuotaTaskLogic) processSubscribes(ctx context.Context, subscribes []*us
 		}
 
 		if err := store.Ent().Task.UpdateOneID(taskInfo.Id).SetCurrent(uint64(len(subscribes))).SetStatus(status).SetErrors(taskInfo.Errors).Exec(ctx); err != nil {
-			zap.S().Error("[QuotaTaskLogic.processSubscribes] update task status error",
-				zap.Any("error", err.Error()),
-				zap.Any("taskID", taskInfo.Id),
+			zap.S().Debugw("quota task status update failed",
+				logging.Err(err),
+				zap.Int64("task_id", taskInfo.Id),
 			)
 			return err
 		}

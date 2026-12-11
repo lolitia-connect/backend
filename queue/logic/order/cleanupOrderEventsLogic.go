@@ -8,6 +8,7 @@ import (
 	"go.uber.org/zap"
 
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 )
 
 // orderEventRetention bounds how far back a client may resume a stream with
@@ -32,7 +33,7 @@ func (l *CleanupOrderEventsLogic) ProcessTask(ctx context.Context, _ *asynq.Task
 		return err
 	}
 	if deleted > 0 {
-		zap.S().Infof("removed %d expired order events", deleted)
+		logging.NamedLogger(logging.ModuleOrder).Info("order events expired", zap.Int64("deleted_count", deleted))
 	}
 	return nil
 }

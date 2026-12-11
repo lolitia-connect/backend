@@ -28,7 +28,7 @@ func NewDeleteSubscribeGroupLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *DeleteSubscribeGroupLogic) DeleteSubscribeGroup(req *types.DeleteSubscribeGroupRequest) error {
 	err := l.svcCtx.Store.Subscribe().DeleteGroup(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Error("[DeleteSubscribeGroupLogic] delete subscribe group failed: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("delete subscribe group failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete subscribe group failed: %v", err.Error())
 	}
 	return nil

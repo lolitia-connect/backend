@@ -6,6 +6,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -29,7 +30,7 @@ func NewGetSubscribeApplicationListLogic(ctx context.Context, svcCtx *svc.Servic
 func (l *GetSubscribeApplicationListLogic) GetSubscribeApplicationList(req *types.GetSubscribeApplicationListRequest) (resp *types.GetSubscribeApplicationListResponse, err error) {
 	data, err := l.svcCtx.Store.Client().List(l.ctx)
 	if err != nil {
-		l.Logger.Errorf("Failed to get subscribe application list: %v", err)
+		l.Logger.Debugw("subscribe application list query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Failed to get subscribe application list")
 	}
 	var list []types.SubscribeApplication

@@ -222,13 +222,14 @@ func (c *Client) ParseNotify(payload []byte, signature string) (*NotifyResult, e
 		}, nil
 
 	case "payment_intent.payment_failed":
-		zap.S().Info("[Stripe] Payment failed", zap.Any("event_type", event.Type))
+		// A failed payment attempt is normal checkout traffic, not an incident.
+		zap.S().Debugw("stripe payment attempt failed", zap.String("event_type", string(event.Type)))
 		return &NotifyResult{
 			EventType: string(event.Type),
 		}, nil
 
 	default:
-		zap.S().Info("[Stripe] Ignoring unhandled event type", zap.Any("event_type", event.Type))
+		zap.S().Debugw("stripe event type ignored", zap.String("event_type", string(event.Type)))
 		return &NotifyResult{
 			EventType: string(event.Type),
 		}, nil

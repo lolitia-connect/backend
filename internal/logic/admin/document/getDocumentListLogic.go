@@ -29,7 +29,7 @@ func NewGetDocumentListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *G
 func (l *GetDocumentListLogic) GetDocumentList(req *types.GetDocumentListRequest) (resp *types.GetDocumentListResponse, err error) {
 	total, data, err := l.svcCtx.Store.Document().QueryDocumentList(l.ctx, int(req.Page), int(req.Size), req.Tag, req.Search)
 	if err != nil {
-		l.Logger.Errorw("[GetDocumentList] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "QueryDocumentList error: %v", err.Error())
 	}
 	resp = &types.GetDocumentListResponse{

@@ -4,13 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"net/url"
 	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"go.uber.org/zap"
 )
 
 const (
@@ -143,7 +143,7 @@ func (c *Client) RevokeAccessToken(ctx context.Context, token string, result int
 		"token":           {token},
 		"token_type_hint": {"access_token"},
 	}
-	log.Printf("revoke access token: %v", data)
+	zap.S().Debug("revoking apple access token")
 	return doRequest(ctx, c.client, &result, c.revokeURL, data)
 }
 
@@ -193,7 +193,7 @@ func doRequest(ctx context.Context, client *http.Client, result interface{}, url
 	defer res.Body.Close()
 
 	if res.StatusCode != http.StatusOK {
-		log.Printf("error response from apple: %s", res.Status)
+		zap.S().Debugw("apple token endpoint returned error status", zap.String("status", res.Status))
 	}
 
 	return json.NewDecoder(res.Body).Decode(result)

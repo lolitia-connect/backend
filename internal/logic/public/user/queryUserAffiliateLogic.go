@@ -32,7 +32,7 @@ func NewQueryUserAffiliateLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 func (l *QueryUserAffiliateLogic) QueryUserAffiliate() (resp *types.QueryUserAffiliateCountResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	total, err := l.svcCtx.Store.User().CountAffiliates(l.ctx, u.Id)

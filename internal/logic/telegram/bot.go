@@ -31,7 +31,7 @@ func GetTelegramConfig(ctx context.Context, svcCtx *svc.ServiceContext) (*types.
 	var telegramConfig auth.TelegramAuthConfig
 	err = json.Unmarshal([]byte(data.Config), &telegramConfig)
 	if err != nil {
-		zap.S().Error("unmarshal telegram config failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("unmarshal telegram config failed", zap.Any("err", err.Error()))
 		return nil, err
 	}
 
@@ -61,7 +61,7 @@ func SendUserMessage(ctx context.Context, svcCtx *svc.ServiceContext, u user.Use
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	if _, err := svcCtx.TelegramBot.SendMessage(ctx, &tgbot.SendMessageParams{ChatID: userTelegramChatId, Text: text, ParseMode: models.ParseMode(parseMode)}); err != nil {
-		zap.S().Warnw("Telegram notification failed", "user_id", u.Id)
+		zap.S().Warnw("telegram notification failed", "user_id", u.Id)
 	}
 }
 
@@ -73,7 +73,7 @@ func SendAdminMessage(ctx context.Context, svcCtx *svc.ServiceContext, text stri
 	defer cancel()
 	admins, err := svcCtx.Store.User().QueryAdminUsers(ctx)
 	if err != nil {
-		zap.S().Error("[SendAdminMessage] query admin users failed", zap.Any("error", err.Error()))
+		zap.S().Debugw("query admin users failed", zap.Any("err", err.Error()))
 		return
 	}
 	for _, admin := range admins {

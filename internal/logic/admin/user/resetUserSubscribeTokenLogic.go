@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/uuidx"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -21,7 +22,7 @@ type ResetUserSubscribeTokenLogic struct {
 // NewResetUserSubscribeTokenLogic Reset user subscribe token
 func NewResetUserSubscribeTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext) *ResetUserSubscribeTokenLogic {
 	return &ResetUserSubscribeTokenLogic{
-		Logger: zap.S(),
+		Logger: logging.Sugar(logging.ModuleUser),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
@@ -30,7 +31,6 @@ func NewResetUserSubscribeTokenLogic(ctx context.Context, svcCtx *svc.ServiceCon
 func (l *ResetUserSubscribeTokenLogic) ResetUserSubscribeToken(req *types.ResetUserSubscribeTokenRequest) error {
 	userSub, err := l.svcCtx.Store.User().FindOneSubscribe(l.ctx, req.UserSubscribeId)
 	if err != nil {
-		zap.S().Errorf("[ResetUserSubscribeToken] FindOneSubscribe error: %v", err.Error())
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneSubscribe error: %v", err.Error())
 	}
 	if userSub == nil {
@@ -38,12 +38,14 @@ func (l *ResetUserSubscribeTokenLogic) ResetUserSubscribeToken(req *types.ResetU
 	}
 	err = l.svcCtx.Store.User().RotateSubscribeCredentials(l.ctx, userSub.Id, userSub.UserId, uuidx.SubscribeToken(""), uuid.NewString())
 	if err != nil {
-		zap.S().Errorf("[ResetUserSubscribeToken] UpdateSubscribe error: %v", err.Error())
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "UpdateSubscribe error: %v", err.Error())
 	}
 	// Clear subscribe cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId); err != nil {
-		l.Logger.Errorw("failed to clear subscribe cache", zap.Any("error", err.Error()), zap.Any("subscribeId", userSub.SubscribeId))
+		l.Logger.Warnw("subscribe cache clear failed",
+			zap.Int64("subscribe_id", userSub.SubscribeId),
+			logging.Err(err),
+		)
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "failed to clear subscribe cache: %v", err.Error())
 	}
 	return nil

@@ -11,6 +11,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/repository"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tasklock"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
@@ -293,22 +294,35 @@ func parseDeltas(values map[string]string) ([]Delta, error) {
 	for field, text := range values {
 		parts := strings.Split(field, "|")
 		if len(parts) != 3 {
-			zap.S().Warnf("[trafficagg] skipping malformed traffic field %q", field)
+			zap.S().Warnw("traffic field skipped",
+				zap.String("reason", "malformed field"),
+				zap.String("field", logging.Clamp(field)),
+			)
 			continue
 		}
 		serverID, err := strconv.ParseInt(parts[0], 10, 64)
 		if err != nil || serverID <= 0 {
-			zap.S().Warnf("[trafficagg] skipping traffic field %q with an invalid server id", field)
+			zap.S().Warnw("traffic field skipped",
+				zap.String("reason", "invalid server id"),
+				zap.String("field", logging.Clamp(field)),
+			)
 			continue
 		}
 		subscriptionID, err := strconv.ParseInt(parts[1], 10, 64)
 		if err != nil || subscriptionID <= 0 {
-			zap.S().Warnf("[trafficagg] skipping traffic field %q with an invalid subscription id", field)
+			zap.S().Warnw("traffic field skipped",
+				zap.String("reason", "invalid subscription id"),
+				zap.String("field", logging.Clamp(field)),
+			)
 			continue
 		}
 		count, err := strconv.ParseInt(text, 10, 64)
 		if err != nil || count < 0 {
-			zap.S().Warnf("[trafficagg] skipping traffic field %q with an invalid count %q", field, text)
+			zap.S().Warnw("traffic field skipped",
+				zap.String("reason", "invalid count"),
+				zap.String("field", logging.Clamp(field)),
+				zap.String("value", logging.Clamp(text)),
+			)
 			continue
 		}
 		switch parts[2] {
@@ -323,7 +337,11 @@ func parseDeltas(values map[string]string) ([]Delta, error) {
 			delta.Download = count
 			merged[parts[0]+"|"+parts[1]] = delta
 		default:
-			zap.S().Warnf("[trafficagg] skipping traffic field %q with an unknown direction %q", field, parts[2])
+			zap.S().Warnw("traffic field skipped",
+				zap.String("reason", "unknown direction"),
+				zap.String("field", logging.Clamp(field)),
+				zap.String("direction", logging.Clamp(parts[2])),
+			)
 		}
 	}
 	deltas := make([]Delta, 0, len(merged))

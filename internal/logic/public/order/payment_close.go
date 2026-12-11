@@ -18,7 +18,16 @@ import (
 	"github.com/perfect-panel/server/pkg/payment/stripe"
 )
 
-var errPaymentRecovered = errors.New("payment recovered during order close")
+var (
+	errPaymentRecovered = errors.New("payment recovered during order close")
+	// ErrClosePending reports that the gateway answered, but has not reached a
+	// state that allows closing yet (checkout not confirmed, invoice still
+	// payable, reconciliation window open). It is a normal waiting state of a
+	// pending order rather than a failure: the deferred close task re-checks
+	// later instead of burning its retry budget on it.
+	ErrClosePending = errors.New("order close is waiting for gateway confirmation")
+)
+
 
 func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 	platform := paymentutil.ParsePlatform(current.Method)
@@ -49,7 +58,7 @@ func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 		var config payment.StripeConfig
 		if err := json.Unmarshal([]byte(method.Config), &config); err != nil {
 			if current.TradeNo == "" {
-				return fmt.Errorf("Stripe checkout creation has not been confirmed")
+				return fmt.Errorf("%w: stripe checkout creation has not been confirmed", ErrClosePending)
 			}
 			return err
 		}
@@ -60,7 +69,7 @@ func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 				return fmt.Errorf("Stripe checkout reconciliation failed: %w", err)
 			}
 			if recovered == nil {
-				return fmt.Errorf("Stripe checkout creation has not been confirmed")
+				return fmt.Errorf("%w: stripe checkout creation has not been confirmed", ErrClosePending)
 			}
 			expectedAmount, expectedCurrency := current.PaymentAmount, current.PaymentCurrency
 			if expectedCurrency == "" {
@@ -134,7 +143,7 @@ func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 			return err
 		}
 		if status != alipayplus.Closed && status != alipayplus.Failed {
-			return fmt.Errorf("AlipayPlus payment is not confirmed canceled")
+			return fmt.Errorf("%w: alipayplus payment is not confirmed canceled", ErrClosePending)
 		}
 		return nil
 	case paymentutil.Cryptomus:
@@ -165,7 +174,7 @@ func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 			return fmt.Errorf("Cryptomus payment cannot be verified")
 		}
 		if !invoice.IsFinal || invoice.State() != cryptomus.StatusCancel || received != 0 {
-			return fmt.Errorf("Cryptomus invoice is still payable or holds received funds")
+			return fmt.Errorf("%w: cryptomus invoice is still payable or holds received funds", ErrClosePending)
 		}
 		return nil
 	case paymentutil.EPay, paymentutil.CryptoSaaS:
@@ -210,7 +219,7 @@ func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 				return settle(receipt.OrderNo, receipt.TradeNo, amount, "CNY")
 			}
 			if !receipt.Unpaid {
-				return fmt.Errorf("EPay payment is not confirmed unpaid")
+				return fmt.Errorf("%w: epay payment is not confirmed unpaid", ErrClosePending)
 			}
 			if closeErr := gateway.CloseOrder(l.ctx, current.OrderNo, receipt.TradeNo); closeErr != nil {
 				latest, queryErr := gateway.QueryOrder(l.ctx, current.OrderNo, receipt.TradeNo)
@@ -257,11 +266,11 @@ func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 				return settle(result.OrderNo, result.TradeNo, amount, "CNY")
 			}
 			if l.expiry && !result.Unpaid {
-				return fmt.Errorf("gateway did not confirm an unpaid order")
+				return fmt.Errorf("%w: gateway did not confirm an unpaid order", ErrClosePending)
 			}
 		}
 		if l.expiry && time.Since(current.CreatedAt) < 30*time.Minute {
-			return fmt.Errorf("EPay unpaid reconciliation window is not over")
+			return fmt.Errorf("%w: epay unpaid reconciliation window is not over", ErrClosePending)
 		}
 		return nil
 	default:

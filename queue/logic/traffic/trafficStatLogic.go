@@ -8,6 +8,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -41,7 +42,6 @@ func (l *StatLogic) processDay(ctx context.Context, start, end time.Time) error 
 		// 查询用户流量统计, 按用户和订阅分组
 		userTraffic, err := store.TrafficLog().QueryUserTrafficRanking(ctx, start, end)
 		if err != nil {
-			zap.S().Errorf("[Traffic Stat Queue] Query user traffic failed: %v", err.Error())
 			return err
 		}
 
@@ -72,7 +72,6 @@ func (l *StatLogic) processDay(ctx context.Context, start, end time.Time) error 
 				Content:  string(content),
 			})
 			if err != nil {
-				zap.S().Errorf("[Traffic Stat Queue] Create user traffic log failed: %v", err.Error())
 				return err
 			}
 		}
@@ -87,14 +86,12 @@ func (l *StatLogic) processDay(ctx context.Context, start, end time.Time) error 
 			Content:  string(userTop10Content),
 		})
 		if err != nil {
-			zap.S().Errorf("[Traffic Stat Queue] Create user traffic rank log failed: %v", err.Error())
 			return err
 		}
 
 		// 统计服务器流量
 		serverTraffic, err := store.TrafficLog().QueryServerTrafficRanking(ctx, start, end)
 		if err != nil {
-			zap.S().Errorf("[Traffic Stat Queue] Query server traffic failed: %v", err.Error())
 			return err
 		}
 
@@ -120,7 +117,6 @@ func (l *StatLogic) processDay(ctx context.Context, start, end time.Time) error 
 				Content:  string(content),
 			})
 			if err != nil {
-				zap.S().Errorf("[Traffic Stat Queue] Create server traffic log failed: %v", err.Error())
 				return err
 			}
 		}
@@ -133,14 +129,12 @@ func (l *StatLogic) processDay(ctx context.Context, start, end time.Time) error 
 			Content:  string(serverTop10Content),
 		})
 		if err != nil {
-			zap.S().Errorf("[Traffic Stat Queue] Create server traffic rank log failed: %v", err.Error())
 			return err
 		}
 
 		// traffic stat
 		summary, err := store.TrafficLog().QueryTrafficSummary(ctx, start, end)
 		if err != nil {
-			zap.S().Errorf("[Traffic Stat Queue] Query traffic stat failed: %v", err.Error())
 			return err
 		}
 		stat := log.TrafficStat{
@@ -158,7 +152,6 @@ func (l *StatLogic) processDay(ctx context.Context, start, end time.Time) error 
 			Content:  string(content),
 		})
 		if err != nil {
-			zap.S().Errorf("[Traffic Stat Queue] Create traffic stat log failed: %v", err.Error())
 			return err
 		}
 
@@ -166,12 +159,14 @@ func (l *StatLogic) processDay(ctx context.Context, start, end time.Time) error 
 	}
 
 	if err := l.svc.Store.InTx(ctx, process); err != nil {
-		zap.S().Errorf("[Traffic Stat Queue] Process task failed: %v", err)
 		return err
 	}
 	if err := enqueueTrafficLogCleanup(ctx, l.svc, end); err != nil {
 		return err
 	}
-	zap.S().Infof("[Traffic Stat Queue] Process task completed successfully, consuming: %s", time.Since(now).String())
+	logging.NamedLogger(logging.ModuleTraffic).Info("traffic statistics task completed",
+		zap.String("date", start.Format(time.DateOnly)),
+		logging.DurationMS(time.Since(now)),
+	)
 	return nil
 }

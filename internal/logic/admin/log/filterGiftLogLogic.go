@@ -39,7 +39,7 @@ func (l *FilterGiftLogLogic) FilterGiftLog(req *types.FilterGiftLogRequest) (res
 	})
 
 	if err != nil {
-		l.Logger.Errorf("[FilterGiftLog] failed to filter system log: %v", err.Error())
+		l.Logger.Debugw("failed to filter system log", zap.String("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to filter system log: %v", err.Error())
 	}
 
@@ -48,7 +48,7 @@ func (l *FilterGiftLogLogic) FilterGiftLog(req *types.FilterGiftLogRequest) (res
 		var content log.Gift
 		err = content.Unmarshal([]byte(datum.Content))
 		if err != nil {
-			l.Logger.Errorf("[FilterGiftLog] failed to unmarshal content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.GiftLog{

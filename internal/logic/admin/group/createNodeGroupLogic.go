@@ -8,6 +8,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/group"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -35,7 +36,7 @@ func (l *CreateNodeGroupLogic) CreateNodeGroup(req *types.CreateNodeGroupRequest
 	if req.IsExpiredGroup != nil && *req.IsExpiredGroup {
 		count, err := l.svcCtx.Store.Group().CountExpiredNodeGroups(l.ctx)
 		if err != nil {
-			zap.S().Errorf("failed to check expired group count: %v", err)
+			zap.S().Debugw("expired node group count failed", logging.Err(err))
 			return err
 		}
 		if count > 0 {
@@ -64,10 +65,10 @@ func (l *CreateNodeGroupLogic) CreateNodeGroup(req *types.CreateNodeGroupRequest
 
 	nodeGroup, err := l.svcCtx.Store.Group().CreateNodeGroup(l.ctx, data)
 	if err != nil {
-		zap.S().Errorf("failed to create node group: %v", err)
+		zap.S().Debugw("node group create failed", logging.Err(err))
 		return err
 	}
 
-	zap.S().Infof("created node group: node_group_id=%d", nodeGroup.Id)
+	zap.S().Infow("node group created", zap.Int64("node_group_id", nodeGroup.Id))
 	return nil
 }

@@ -48,7 +48,7 @@ func (l *QueryUserStatisticsLogic) QueryUserStatistics() (resp *types.UserStatis
 	complete := true
 	recordQueryError := func(operation string, err error) {
 		complete = false
-		l.Logger.Errorw("[QueryUserStatisticsLogic] "+operation+" error", zap.Any("error", err.Error()))
+		l.Logger.Errorw(""+operation+" error", zap.Any("err", err.Error()))
 	}
 	now := time.Now()
 	// query today user register count

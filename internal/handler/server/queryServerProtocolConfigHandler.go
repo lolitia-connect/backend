@@ -10,6 +10,7 @@ import (
 	"github.com/perfect-panel/server/internal/logic/server"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -21,7 +22,10 @@ func QueryServerProtocolConfigHandler(svcCtx *svc.ServiceContext) app.HandlerFun
 		acceptsProtobuf := acceptsProtobuf(ctx)
 		serverID, err := strconv.ParseInt(ctx.Param("server_id"), 10, 64)
 		if err != nil {
-			zap.S().Debugf("[QueryServerProtocolConfigHandler] Parse server_id error: %v, Param: %s", err, ctx.Param("server_id"))
+			zap.S().Debugw("server protocol config param invalid",
+				zap.String("server_id_param", ctx.Param("server_id")),
+				logging.Err(err),
+			)
 			writeServerText(ctx, consts.StatusBadRequest, "Invalid Params")
 			ctx.Abort()
 			return

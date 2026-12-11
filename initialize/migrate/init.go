@@ -25,7 +25,7 @@ func CreateAdminUser(ctx context.Context, email, password string, client *ent.Cl
 			return err
 		}
 		if count != 0 {
-			zap.S().Info("User already exists, skip creating administrator account")
+			zap.S().Info("user already exists, skip creating administrator account")
 			return nil
 		}
 

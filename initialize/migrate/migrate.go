@@ -28,17 +28,17 @@ func Migrate(driver, dsn string) *migrate.Migrate {
 		sourcePath = "database/postgres"
 		databaseURL = ensureScheme(orm.DriverPostgres, dsn)
 	default:
-		zap.S().Errorf("[Migrate] unsupported database driver: %s", driver)
+		zap.S().Errorw("unsupported database driver", zap.String("driver", driver))
 		panic(fmt.Errorf("unsupported database driver: %s", driver))
 	}
 	d, err := iofs.New(sqlFiles, sourcePath)
 	if err != nil {
-		zap.S().Errorf("[Migrate] iofs.New error: %v", err.Error())
+		zap.S().Errorw("iofs.new error", zap.String("err", err.Error()))
 		panic(err)
 	}
 	client, err := migrate.NewWithSourceInstance("iofs", d, databaseURL)
 	if err != nil {
-		zap.S().Errorf("[Migrate] NewWithSourceInstance error: %v", err.Error())
+		zap.S().Errorw("new with source instance error", zap.String("err", err.Error()))
 		panic(err)
 	}
 	return client

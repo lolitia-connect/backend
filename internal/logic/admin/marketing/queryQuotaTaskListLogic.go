@@ -6,6 +6,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/task"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -40,7 +41,7 @@ func (l *QueryQuotaTaskListLogic) QueryQuotaTaskList(req *types.QueryQuotaTaskLi
 		Status: req.Status,
 	})
 	if err != nil {
-		l.Logger.Errorf("[QueryQuotaTaskList] failed to get quota tasks: %v", err)
+		l.Logger.Debugw("quota task list query failed", logging.Err(err))
 		return nil, err
 	}
 
@@ -48,12 +49,12 @@ func (l *QueryQuotaTaskListLogic) QueryQuotaTaskList(req *types.QueryQuotaTaskLi
 	for _, item := range data {
 		var scopeInfo task.QuotaScope
 		if err = scopeInfo.Unmarshal([]byte(item.Scope)); err != nil {
-			l.Logger.Errorf("[QueryQuotaTaskList] failed to unmarshal quota task scope: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal quota task scope", zap.String("err", err.Error()))
 			continue
 		}
 		var contentInfo task.QuotaContent
 		if err = contentInfo.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorf("[QueryQuotaTaskList] failed to unmarshal quota task content: %v", err.Error())
+			l.Logger.Errorw("failed to unmarshal quota task content", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.QuotaTask{

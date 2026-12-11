@@ -62,14 +62,14 @@ func (l *PushOnlineUsersLogic) PushOnlineUsers(req *types.OnlineUsersRequest) er
 	}
 	err = l.svcCtx.Store.Node().UpdateOnlineUserSubscribe(l.ctx, req.ServerId, fmt.Sprintf("%s:%s", req.Protocol, req.ProtocolId), onlineUsers)
 	if err != nil {
-		l.Logger.Errorw("[PushOnlineUsers] cache operation error", zap.Any("error", err))
+		l.Logger.Debugw("cache operation error", zap.Any("err", err))
 		return err
 	}
 
 	err = l.svcCtx.Store.Node().UpdateOnlineUserSubscribeGlobal(l.ctx, onlineUsers)
 
 	if err != nil {
-		l.Logger.Errorw("[PushOnlineUsers] cache operation error", zap.Any("error", err))
+		l.Logger.Debugw("cache operation error", zap.Any("err", err))
 		return err
 	}
 

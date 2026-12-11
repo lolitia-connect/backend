@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strconv"
 
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/redis/go-redis/v9"
@@ -39,7 +40,7 @@ func verifiedCode(ctx context.Context, client *redis.Client, key, code string) (
 	value, err := client.Get(ctx, key).Result()
 	if err != nil {
 		if !errors.Is(err, redis.Nil) {
-			zap.L().Error("Verification code lookup failed", zap.Error(err))
+			zap.L().Error("verification code lookup failed", logging.Err(err))
 		}
 		return "", invalid
 	}
@@ -47,7 +48,7 @@ func verifiedCode(ctx context.Context, client *redis.Client, key, code string) (
 		Code string `json:"code"`
 	}
 	if err := json.Unmarshal([]byte(value), &payload); err != nil {
-		zap.L().Error("Invalid cached verification record", zap.Error(err))
+		zap.L().Warn("verification record invalid", logging.Err(err))
 		return "", invalid
 	}
 	if subtle.ConstantTimeCompare([]byte(payload.Code), []byte(code)) != 1 {
@@ -68,7 +69,7 @@ func ConsumeCode(ctx context.Context, client *redis.Client, key, code string) er
 	}
 	removed, err := client.Eval(ctx, `if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end; return 0`, []string{key}, value).Int64()
 	if err != nil {
-		zap.L().Error("Verification code consumption failed", zap.Error(err))
+		zap.L().Error("verification code consumption failed", logging.Err(err))
 	}
 	if err != nil || removed != 1 {
 		return xerr.NewErrCode(xerr.VerifyCodeError)

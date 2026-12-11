@@ -4,6 +4,7 @@ import (
 	"context"
 	"strconv"
 
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/redis/go-redis/v9"
 	"go.uber.org/zap"
@@ -25,7 +26,7 @@ func AllowWrite(ctx context.Context, client *redis.Client, userID int64, reply b
 	}
 	allowed, err := takeTicketPermit.Run(ctx, client, []string{prefix + strconv.FormatInt(userID, 10)}, quota).Int()
 	if err != nil {
-		zap.S().Errorw("ticket rate limit unavailable", "user_id", userID, "reply", reply, "error", err)
+		zap.S().Warnw("ticket rate limiter unavailable", zap.Int64("user_id", userID), zap.Bool("reply", reply), logging.Err(err))
 		return nil
 	}
 	if allowed == 0 {

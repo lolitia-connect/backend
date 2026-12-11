@@ -9,7 +9,7 @@ import (
 
 func MustLoad(file string, v any) {
 	if err := Load(file, v); err != nil {
-		log.Fatalf("error: config file %s, %s", file, err.Error())
+		log.Fatalf("config file %s: %v", file, err)
 	}
 }
 

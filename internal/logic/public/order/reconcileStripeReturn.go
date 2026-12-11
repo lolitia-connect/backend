@@ -46,7 +46,7 @@ func (l *V2OrderLogic) Reconcile(orderNo, checkoutToken string) (*types.V2OrderR
 		}
 	}
 	if err := l.confirmStripeSession(ctx, current); err != nil {
-		l.Logger.Warnw("Stripe return could not confirm order", "order_no", orderNo, "error", err)
+		l.Logger.Warnw("stripe return could not confirm order", "order_no", orderNo, "error", err)
 	}
 	// The webhook or the activation worker may have committed while Stripe replied.
 	return l.GetOrder(orderNo, checkoutToken)

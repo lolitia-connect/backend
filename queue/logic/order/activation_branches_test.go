@@ -107,7 +107,10 @@ func TestActivateOrderHandlesRechargeStatusesAndNotifications(t *testing.T) {
 	}{
 		{"finished", modelorder.StatusFinished, nil},
 		{"closed", modelorder.StatusClosed, nil},
-		{"pending", modelorder.StatusPending, ErrInvalidOrderStatus},
+		// A pending order that is not paid yet is a terminal state for this
+		// task, not a failure: retrying cannot change it, so the task reports
+		// success and the payment path enqueues activation again.
+		{"pending", modelorder.StatusPending, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			row := service.Ent.Order.Create().SetOrderNo("status-" + tc.name).SetUserID(account.ID).
@@ -120,8 +123,10 @@ func TestActivateOrderHandlesRechargeStatusesAndNotifications(t *testing.T) {
 	}
 	apple := service.Ent.Order.Create().SetOrderNo("apple-activation").SetUserID(account.ID).
 		SetType(modelorder.TypeRecharge).SetStatus(modelorder.StatusPaid).SetMethod("AppleIAP").SaveX(ctx)
-	if err := logic.ProcessTask(ctx, asynq.NewTask("activate", []byte(`{"order_no":"`+apple.OrderNo+`"}`))); !errors.Is(err, user.ErrProviderManaged) {
-		t.Fatalf("provider-managed order error = %v", err)
+	// Provider-managed orders are fulfilled by the app store; the local task has
+	// nothing to do and must not retry.
+	if err := logic.ProcessTask(ctx, asynq.NewTask("activate", []byte(`{"order_no":"`+apple.OrderNo+`"}`))); err != nil {
+		t.Fatalf("provider-managed order error = %v, want nil", err)
 	}
 	unknown := service.Ent.Order.Create().SetOrderNo("unknown-activation").SetType(99).SetStatus(modelorder.StatusPaid).SaveX(ctx)
 	if err := logic.ProcessTask(ctx, asynq.NewTask("activate", []byte(`{"order_no":"`+unknown.OrderNo+`"}`))); !errors.Is(err, ErrInvalidOrderType) {

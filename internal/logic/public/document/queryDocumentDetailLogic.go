@@ -41,7 +41,7 @@ func (l *QueryDocumentDetailLogic) QueryDocumentDetail(req *types.QueryDocumentD
 	// find document
 	data, err := l.svcCtx.Store.Document().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[QueryDocumentDetailLogic] FindOne error", zap.Any("id", req.Id), zap.Any("error", err.Error()))
+		l.Logger.Debugw("find one error", zap.Any("id", req.Id), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOne error: %s", err.Error())
 	}
 	resp = &types.Document{}
@@ -64,7 +64,7 @@ func (l *QueryDocumentDetailLogic) renderConditional(content string) string {
 		// status 1 = active
 		subs, err := l.svcCtx.Store.User().QueryUserSubscribe(l.ctx, u.Id, 1)
 		if err != nil {
-			l.Logger.Errorw("[QueryDocumentDetailLogic] QueryUserSubscribe error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+			l.Logger.Errorw("query user subscribe error", zap.Any("err", err.Error()), zap.Any("user_id", u.Id))
 		} else {
 			hasSubscription = len(subs) > 0
 		}

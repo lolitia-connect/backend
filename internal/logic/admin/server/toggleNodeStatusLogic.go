@@ -29,14 +29,14 @@ func (l *ToggleNodeStatusLogic) ToggleNodeStatus(req *types.ToggleNodeStatusRequ
 	nodeStore := l.svcCtx.Store.Node()
 	data, err := nodeStore.FindOneNode(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[ToggleNodeStatus] Query Database Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[ToggleNodeStatus] Query Database Error")
 	}
 	data.Enabled = req.Enable
 
 	err = nodeStore.UpdateNode(l.ctx, data)
 	if err != nil {
-		l.Logger.Errorw("[ToggleNodeStatus] Update Database Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "[ToggleNodeStatus] Update Database Error")
 	}
 

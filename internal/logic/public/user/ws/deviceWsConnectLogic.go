@@ -9,6 +9,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/pkg/constant"
 	"github.com/perfect-panel/server/pkg/hertzx"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -53,7 +54,7 @@ func (l *DeviceWsConnectLogic) DeviceWsConnect(c *hertzx.Context) error {
 	}
 	oneDevice, err := l.svcCtx.Store.User().FindOneDeviceByIdentifier(l.ctx, identifier)
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorf("DeviceWsConnectLogic DeviceWsConnect FindOneDeviceByIdentifier err: %v", err)
+		l.Logger.Debugw("device lookup failed", logging.Err(err))
 		return errors.Wrap(xerr.NewErrCode(xerr.DatabaseQueryError), err.Error())
 	}
 
@@ -71,7 +72,7 @@ func (l *DeviceWsConnectLogic) DeviceWsConnect(c *hertzx.Context) error {
 		}
 		err := l.svcCtx.Store.User().InsertDevice(l.ctx, &device)
 		if err != nil {
-			l.Logger.Errorf("DeviceWsConnectLogic DeviceWsConnect InsertDevice err: %v", err)
+			l.Logger.Debugw("device insert failed", logging.Err(err))
 			return errors.Wrap(xerr.NewErrCode(xerr.DatabaseInsertError), err.Error())
 		}
 	}

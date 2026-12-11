@@ -40,7 +40,7 @@ func (l *BatchDeleteSubscribeLogic) BatchDeleteSubscribe(req *types.BatchDeleteS
 			// Validate whether the subscription ID belongs to an active user subscription.
 			count, err := store.User().CountUserSubscribesBySubscribeIdAndStatus(l.ctx, id, 1)
 			if err != nil {
-				l.Logger.Error("[BatchDeleteSubscribe] Query Subscribe Error: ", zap.Any("error", err.Error()))
+				l.Logger.Debugw("query subscribe error", zap.Any("err", err.Error()))
 				return err
 			}
 			if count > 0 {
@@ -56,7 +56,7 @@ func (l *BatchDeleteSubscribeLogic) BatchDeleteSubscribe(req *types.BatchDeleteS
 		if errors.Is(err, errorIsExistActiveUser) {
 			return errors.Wrapf(xerr.NewErrCode(xerr.SubscribeIsUsedError), "subscription ID belongs to an active user subscription")
 		}
-		l.Logger.Error("[BatchDeleteSubscribe] Transaction Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("transaction error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "delete subscribe failed: %v", err.Error())
 	}
 	return nil

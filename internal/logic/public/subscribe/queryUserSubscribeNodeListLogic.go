@@ -12,6 +12,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -36,13 +37,13 @@ func NewQueryUserSubscribeNodeListLogic(ctx context.Context, svcCtx *svc.Service
 func (l *QueryUserSubscribeNodeListLogic) QueryUserSubscribeNodeList() (resp *types.QueryUserSubscribeNodeListResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		l.Logger.Debugw("node list request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
 	userSubscribes, err := l.svcCtx.Store.User().QueryUserSubscribe(l.ctx, u.Id, 1, 2)
 	if err != nil {
-		zap.S().Errorw("failed to query user subscribe", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Debugw("user subscribe query failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "DB_ERROR")
 	}
 
@@ -99,7 +100,7 @@ func (l *QueryUserSubscribeNodeListLogic) getServers(userSub *user.Subscribe) (u
 
 	subDetails, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, userSub.SubscribeId)
 	if err != nil {
-		l.Logger.Debugw("[GetServers] Failed to check group enabled", zap.Any("error", err.Error()))
+		l.Logger.Debugw("subscribe lookup failed", zap.Int64("subscribe_id", userSub.SubscribeId), logging.Err(err))
 		// Continue with tag-based filtering
 	}
 	nodeIds := tool.StringToInt64Slice(subDetails.Nodes)
@@ -117,7 +118,7 @@ func (l *QueryUserSubscribeNodeListLogic) getServers(userSub *user.Subscribe) (u
 
 	nodes, err := l.filterSubscribeNodes(nodeIds, tags, enable)
 	if err != nil {
-		l.Logger.Errorw("[Generate Subscribe]find server details error: %v", zap.Any("error", err.Error()))
+		l.Logger.Debugw("subscribe node filtering failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find server details error: %v", err.Error())
 	}
 
@@ -134,7 +135,7 @@ func (l *QueryUserSubscribeNodeListLogic) getServers(userSub *user.Subscribe) (u
 
 		servers, err := l.svcCtx.Store.Node().QueryServerList(l.ctx, serverIds)
 		if err != nil {
-			l.Logger.Errorw("[Generate Subscribe]find server details error: %v", zap.Any("error", err.Error()))
+			l.Logger.Debugw("server list query failed", logging.Err(err))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find server details error: %v", err.Error())
 		}
 
@@ -172,8 +173,7 @@ func (l *QueryUserSubscribeNodeListLogic) getServers(userSub *user.Subscribe) (u
 		}
 	}
 
-	l.Logger.Debugf("[Query Subscribe]found servers: %v", len(nodes))
-	zap.S().Debugf("[Generate Subscribe]found servers: %v", len(nodes))
+	l.Logger.Debugw("subscribe nodes loaded", zap.Int("node_count", len(nodes)))
 	return userSubscribeNodes, nil
 }
 
@@ -245,18 +245,22 @@ func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Sub
 	// 1. 查询过期节点组
 	expiredGroup, err := l.svcCtx.Store.Group().FindExpiredNodeGroup(l.ctx)
 	if err != nil {
-		l.Logger.Debugw("no expired node group configured", zap.Any("error", err))
+		l.Logger.Debugw("no expired node group configured", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 	}
 	if !group.IsNodeGroupTypeAccessible(expiredGroup.Type, group.NodeGroupAccessApp) {
-		l.Logger.Debugf("expired node group %d is not accessible for app output", expiredGroup.Id)
+		l.Logger.Debugw("expired node group not accessible for app output", zap.Int64("node_group_id", expiredGroup.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 	}
 
 	// 2. 检查用户是否在过期天数限制内
 	expiredDays := int(time.Since(userSub.ExpireTime).Hours() / 24)
 	if expiredDays > expiredGroup.ExpiredDaysLimit {
-		l.Logger.Debugf("user subscription expired %d days, exceeds limit %d days", expiredDays, expiredGroup.ExpiredDaysLimit)
+		l.Logger.Debugw("expired node group days limit exceeded",
+			zap.Int64("user_id", userSub.UserId),
+			zap.Int("expired_days", expiredDays),
+			zap.Int("limit_days", expiredGroup.ExpiredDaysLimit),
+		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 	}
 
@@ -264,7 +268,11 @@ func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Sub
 	if expiredGroup.MaxTrafficGBExpired != nil && *expiredGroup.MaxTrafficGBExpired > 0 {
 		usedTrafficGB := (userSub.ExpiredDownload + userSub.ExpiredUpload) / (1024 * 1024 * 1024)
 		if usedTrafficGB >= *expiredGroup.MaxTrafficGBExpired {
-			l.Logger.Debugf("user expired traffic %d GB, exceeds expired group limit %d GB", usedTrafficGB, *expiredGroup.MaxTrafficGBExpired)
+			l.Logger.Debugw("expired node group traffic limit exceeded",
+				zap.Int64("user_id", userSub.UserId),
+				zap.Int64("used_traffic_gb", usedTrafficGB),
+				zap.Int64("limit_traffic_gb", *expiredGroup.MaxTrafficGBExpired),
+			)
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 		}
 	}
@@ -280,7 +288,7 @@ func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Sub
 		IsHidden:     &isHidden,
 	})
 	if err != nil {
-		l.Logger.Errorw("failed to query expired group nodes", zap.Any("error", err))
+		l.Logger.Debugw("expired group node query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 	}
 
@@ -301,7 +309,7 @@ func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Sub
 
 	servers, err := l.svcCtx.Store.Node().QueryServerList(l.ctx, serverIds)
 	if err != nil {
-		l.Logger.Errorw("failed to query servers", zap.Any("error", err))
+		l.Logger.Debugw("server list query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 	}
 
@@ -340,7 +348,11 @@ func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Sub
 		userSubscribeNodes = append(userSubscribeNodes, userSubscribeNode)
 	}
 
-	l.Logger.Infof("returned %d nodes from expired group for user %d (expired %d days)", len(userSubscribeNodes), userSub.UserId, expiredDays)
+	l.Logger.Infow("expired node group served",
+		zap.Int64("user_id", userSub.UserId),
+		zap.Int("node_count", len(userSubscribeNodes)),
+		zap.Int("expired_days", expiredDays),
+	)
 	return userSubscribeNodes, nil
 }
 
@@ -351,7 +363,7 @@ func (l *QueryUserSubscribeNodeListLogic) getAccessibleNodeGroup(nodeGroupId int
 
 	nodeGroup, err := l.svcCtx.Store.Group().FindNodeGroup(l.ctx, nodeGroupId)
 	if err != nil {
-		l.Logger.Debugw("[GetNodesByGroup] node group not found", zap.Any("nodeGroupId", nodeGroupId), zap.Any("error", err.Error()))
+		l.Logger.Debugw("node group not found", zap.Int64("node_group_id", nodeGroupId), logging.Err(err))
 		return nil
 	}
 
@@ -369,13 +381,13 @@ func (l *QueryUserSubscribeNodeListLogic) getUserSubscribe(token string) (*user.
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe token not found")
 	}
 	if err != nil {
-		l.Logger.Errorw("[Generate Subscribe] Subscription lookup failed", "error", err)
+		l.Logger.Debugw("subscription lookup failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 
 	//  Ignore expiration check
 	//if userSub.Status > 1 {
-	//	l.Logger.Infow("[Generate Subscribe]subscribe is not available", zap.Any("status", int(userSub.Status)), zap.Any("token", token))
+	//	l.Logger.Infow("subscribe is not available", zap.Any("status", int(userSub.Status)), zap.Any("token", token))
 	//	return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe is not available")
 	//}
 

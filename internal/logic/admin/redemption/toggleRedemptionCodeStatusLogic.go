@@ -31,10 +31,10 @@ func (l *ToggleRedemptionCodeStatusLogic) ToggleRedemptionCodeStatus(req *types.
 	codeInfo, err := l.svcCtx.Store.RedemptionCode().FindOne(l.ctx, req.Id)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			l.Logger.Debugw("[ToggleRedemptionCodeStatus] Redemption code not found", zap.Any("id", req.Id))
+			l.Logger.Debugw("redemption code not found", zap.Any("id", req.Id))
 			return errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "redemption code not found")
 		}
-		l.Logger.Errorw("[ToggleRedemptionCodeStatus] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption code error: %v", err.Error())
 	}
 
@@ -43,11 +43,11 @@ func (l *ToggleRedemptionCodeStatusLogic) ToggleRedemptionCodeStatus(req *types.
 
 	err = l.svcCtx.Store.RedemptionCode().Update(l.ctx, codeInfo)
 	if err != nil {
-		l.Logger.Errorw("[ToggleRedemptionCodeStatus] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update redemption code status error: %v", err.Error())
 	}
 
-	l.Logger.Infow("[ToggleRedemptionCodeStatus] Successfully toggled redemption code status",
+	l.Logger.Infow("successfully toggled redemption code status",
 		zap.Any("id", req.Id),
 		zap.Any("status", req.Status))
 

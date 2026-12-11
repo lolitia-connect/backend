@@ -2,7 +2,6 @@ package rescue
 
 import (
 	"context"
-	"log"
 	"runtime/debug"
 
 	"go.uber.org/zap"
@@ -18,7 +17,10 @@ func Recover(cleanups ...func()) {
 	}
 
 	if p := recover(); p != nil {
-		log.Print(p)
+		zap.S().Errorw("panic recovered",
+			zap.Any("panic", p),
+			zap.ByteString("stacktrace", debug.Stack()),
+		)
 	}
 }
 
@@ -29,6 +31,9 @@ func RecoverCtx(ctx context.Context, cleanups ...func()) {
 	}
 
 	if p := recover(); p != nil {
-		zap.S().Errorf("%+v\n%s", p, debug.Stack())
+		zap.S().Errorw("panic recovered",
+			zap.Any("panic", p),
+			zap.ByteString("stacktrace", debug.Stack()),
+		)
 	}
 }

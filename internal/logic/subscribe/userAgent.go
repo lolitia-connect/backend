@@ -17,7 +17,7 @@ func IsUserAgentAllowed(ctx context.Context, svc *svc.ServiceContext, userAgent 
 	keywords := tool.RemoveDuplicateElements(strings.Split(svc.Config.Subscribe.UserAgentList, "\n")...)
 	clients, err := svc.Store.Client().List(ctx)
 	if err != nil {
-		zap.S().Errorw("[Subscribe] Query client list failed", zap.Any("error", err.Error()))
+		zap.S().Errorw("query client list failed", zap.Any("err", err.Error()))
 	}
 	for _, item := range clients {
 		keywords = append(keywords, item.UserAgent)

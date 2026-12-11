@@ -8,6 +8,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/group"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -32,7 +33,7 @@ func (l *UpdateNodeGroupLogic) UpdateNodeGroup(req *types.UpdateNodeGroupRequest
 		if ent.IsNotFound(err) {
 			return errors.New("node group not found")
 		}
-		zap.S().Errorf("failed to find node group: %v", err)
+		zap.S().Debugw("node group lookup failed", zap.Int64("node_group_id", req.Id), logging.Err(err))
 		return err
 	}
 
@@ -40,7 +41,7 @@ func (l *UpdateNodeGroupLogic) UpdateNodeGroup(req *types.UpdateNodeGroupRequest
 	if req.IsExpiredGroup != nil && *req.IsExpiredGroup {
 		count, err := l.svcCtx.Store.Group().CountExpiredNodeGroups(l.ctx, req.Id)
 		if err != nil {
-			zap.S().Errorf("failed to check expired group count: %v", err)
+			zap.S().Debugw("expired node group count failed", zap.Int64("node_group_id", req.Id), logging.Err(err))
 			return err
 		}
 		if count > 0 {
@@ -50,7 +51,7 @@ func (l *UpdateNodeGroupLogic) UpdateNodeGroup(req *types.UpdateNodeGroupRequest
 		// 验证:被订阅商品设置为默认节点组的不能设置为过期节点组
 		subscribeCount, err := l.svcCtx.Store.Subscribe().CountByDefaultNodeGroup(l.ctx, req.Id)
 		if err != nil {
-			zap.S().Errorf("failed to check subscribe usage: %v", err)
+			zap.S().Debugw("default node group usage count failed", zap.Int64("node_group_id", req.Id), logging.Err(err))
 			return err
 		}
 		if subscribeCount > 0 {
@@ -114,11 +115,11 @@ func (l *UpdateNodeGroupLogic) UpdateNodeGroup(req *types.UpdateNodeGroupRequest
 
 	// 执行更新
 	if err := l.svcCtx.Store.Group().UpdateNodeGroup(l.ctx, nodeGroup); err != nil {
-		zap.S().Errorf("failed to update node group: %v", err)
+		zap.S().Debugw("node group update failed", zap.Int64("node_group_id", req.Id), logging.Err(err))
 		return err
 	}
 
-	zap.S().Infof("updated node group: id=%d", req.Id)
+	zap.S().Infow("node group updated", zap.Int64("node_group_id", req.Id))
 	return nil
 }
 
@@ -147,7 +148,7 @@ func (l *UpdateNodeGroupLogic) validateTrafficRange(currentNodeGroupId int, newM
 	// 查询所有其他设置了流量区间的节点组
 	otherGroups, err := l.svcCtx.Store.Group().QueryTrafficRangeNodeGroups(l.ctx, int64(currentNodeGroupId))
 	if err != nil {
-		zap.S().Errorf("failed to query other node groups: %v", err)
+		zap.S().Debugw("traffic range node group query failed", logging.Err(err))
 		return err
 	}
 

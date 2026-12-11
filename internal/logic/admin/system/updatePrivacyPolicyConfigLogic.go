@@ -30,7 +30,7 @@ func NewUpdatePrivacyPolicyConfigLogic(ctx context.Context, svcCtx *svc.ServiceC
 func (l *UpdatePrivacyPolicyConfigLogic) UpdatePrivacyPolicyConfig(req *types.PrivacyPolicyConfig) error {
 	err := updateConfigFields(l.ctx, l.svcCtx, "tos", convertedConfigFields(*req), config.TosConfigKey)
 	if err != nil {
-		l.Logger.Errorw("[UpdateTosConfigLogic] update tos config error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update tos config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update tos config error: %v", err)
 	}
 

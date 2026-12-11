@@ -18,6 +18,7 @@ import (
 	"github.com/perfect-panel/server/internal/plugin"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/hertzx"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -116,7 +117,7 @@ func newServer(svc *svc.ServiceContext, opts []config.Option) *Server {
 	engine := hertzx.Default(opts...)
 	trusted, err := ParseTrustedProxies(svc.Config.TrustedProxies)
 	if err != nil {
-		zap.S().Errorf("trusted proxies configuration: %v; forwarding headers disabled", err)
+		zap.S().Errorw("trusted proxies config invalid, forwarding headers disabled", logging.Err(err))
 	}
 	resolveClientIP := clientIPFunc(trusted)
 	engine.Hertz().SetClientIPFunc(resolveClientIP)

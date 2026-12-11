@@ -26,7 +26,7 @@ func NewPreUnsubscribeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Pr
 func (l *PreUnsubscribeLogic) PreUnsubscribe(req *types.PreUnsubscribeRequest) (resp *types.PreUnsubscribeResponse, err error) {
 	remainingAmount, err := CalculateRemainingAmount(l.ctx, l.svcCtx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[PreUnsubscribeLogic] Calculate Remaining Amount Error:", zap.Any("err", err.Error()))
+		l.Logger.Debugw("calculate remaining amount error", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	return &types.PreUnsubscribeResponse{

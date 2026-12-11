@@ -11,6 +11,7 @@ import (
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/internal/usersession"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/uuidx"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -47,7 +48,10 @@ func (l *OAuthRegisterLogic) OAuthRegister(req *types.OAuthRegisterRequest, ip, 
 	identity, err := loadPendingOAuth(l.ctx, l.svcCtx.Redis, req.OAuthToken)
 	if err != nil || identity == nil {
 		if err != nil && !errors.Is(err, redis.Nil) {
-			l.Logger.Errorw("Pending OAuth registration lookup failed", "request_id", requestID, "error", err)
+			l.Logger.Debugw("pending oauth registration lookup failed",
+				zap.String("request_id", requestID),
+				logging.Err(err),
+			)
 		}
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "oauth registration session expired")
 	}

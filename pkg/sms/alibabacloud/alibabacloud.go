@@ -27,7 +27,7 @@ type Client struct {
 func NewClient(config Config) *Client {
 	client, err := initApiClient(config)
 	if err != nil {
-		zap.S().Error("NewClient: init Alibaba Cloud Api Client failed", zap.Any("error", err.Error()))
+		zap.S().Errorw("new client: init alibaba cloud api client failed", zap.Any("err", err.Error()))
 	}
 	return &Client{
 		config: &config,

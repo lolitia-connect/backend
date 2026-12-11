@@ -14,9 +14,11 @@ import (
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/pkg/constant"
 	"github.com/perfect-panel/server/pkg/exchangeRate"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/requestmeta"
 	"github.com/perfect-panel/server/pkg/tasklock"
 
+	"github.com/perfect-panel/server/ent"
 	paymentPlatform "github.com/perfect-panel/server/pkg/payment"
 
 	"github.com/hibiken/asynq"
@@ -49,7 +51,7 @@ type PurchaseCheckoutLogic struct {
 // for handling purchase checkout operations across different payment platforms
 func NewPurchaseCheckoutLogic(ctx context.Context, svcCtx *svc.ServiceContext) *PurchaseCheckoutLogic {
 	return &PurchaseCheckoutLogic{
-		Logger: zap.S(),
+		Logger: logging.Sugar(logging.ModulePurchase),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
@@ -75,7 +77,13 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 	// Validate and retrieve order information
 	orderInfo, err := l.svcCtx.Store.Order().FindOneByOrderNo(l.ctx, req.OrderNo)
 	if err != nil {
-		l.Logger.Error("[PurchaseCheckout] Find order failed", zap.Any("error", err.Error()), zap.Any("orderNo", req.OrderNo))
+		if ent.IsNotFound(err) {
+			return nil, errors.Wrapf(xerr.NewErrCode(xerr.OrderNotExist), "order not exist: %v", req.OrderNo)
+		}
+		l.Logger.Debugw("checkout order lookup failed",
+			zap.String("order_no", req.OrderNo),
+			logging.Err(err),
+		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.OrderNotExist), "order not exist: %v", req.OrderNo)
 	}
 
@@ -91,14 +99,22 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 	}
 
 	if orderInfo.Status != order.StatusPending {
-		l.Logger.Error("[PurchaseCheckout] Order status error", zap.Any("status", orderInfo.Status))
+		l.Logger.Infow("checkout rejected",
+			zap.String("order_no", req.OrderNo),
+			zap.Int("status", int(orderInfo.Status)),
+			zap.String("reason", "order status is not pending"),
+		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.OrderStatusError), "order status error: %v", orderInfo.Status)
 	}
 
 	// Retrieve payment method configuration
 	paymentConfig, err := l.svcCtx.Store.Payment().FindOne(l.ctx, orderInfo.PaymentId)
 	if err != nil {
-		l.Logger.Error("[PurchaseCheckout] Database query error", zap.Any("error", err.Error()), zap.Any("payment", orderInfo.Method))
+		l.Logger.Debugw("checkout payment method lookup failed",
+			zap.String("order_no", req.OrderNo),
+			zap.String("payment_method", orderInfo.Method),
+			logging.Err(err),
+		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment method error: %v", err.Error())
 	}
 	if paymentConfig.Enable == nil || !*paymentConfig.Enable {
@@ -130,7 +146,6 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 		// Process Alipay Face-to-Face payment - generates QR code
 		url, err := l.alipayF2fPayment(paymentConfig, orderInfo)
 		if err != nil {
-			l.Logger.Errorw("[PurchaseCheckout] alipayF2fPayment error", zap.Any("error", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "alipayF2fPayment error: %v", err.Error())
 		}
 		resp = &types.CheckoutOrderResponse{
@@ -141,7 +156,6 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 	case paymentPlatform.AlipayPlus:
 		url, err := l.alipayPlusPayment(paymentConfig, orderInfo, req.ReturnUrl)
 		if err != nil {
-			l.Logger.Errorw("[PurchaseCheckout] alipayPlusPayment error", zap.Any("error", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "alipayPlusPayment error: %v", err.Error())
 		}
 		resp = &types.CheckoutOrderResponse{
@@ -164,7 +178,6 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 		// Process Cryptomus crypto payment - creates a hosted invoice for redirect
 		url, err := l.CryptomusPayment(paymentConfig, orderInfo, req.ReturnUrl)
 		if err != nil {
-			l.Logger.Errorw("[PurchaseCheckout] CryptomusPayment error", zap.Any("error", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "CryptomusPayment error: %v", err.Error())
 		}
 		resp = &types.CheckoutOrderResponse{
@@ -175,14 +188,20 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 	case paymentPlatform.Balance:
 		// Process balance payment - validate user and process payment immediately
 		if orderInfo.UserId == 0 {
-			l.Logger.Errorw("[PurchaseCheckout] user not found", zap.Any("userId", orderInfo.UserId))
+			l.Logger.Infow("checkout rejected",
+				zap.String("order_no", orderInfo.OrderNo),
+				zap.String("reason", "balance payment has no owner"),
+			)
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.UserNotExist), "user not found")
 		}
 
 		// Retrieve user information for balance validation
 		userInfo, err := l.svcCtx.Store.User().FindOne(l.ctx, orderInfo.UserId)
 		if err != nil {
-			l.Logger.Errorw("[PurchaseCheckout] FindOne User error", zap.Any("error", err.Error()))
+			l.Logger.Debugw("checkout user lookup failed",
+				zap.Int64("user_id", orderInfo.UserId),
+				logging.Err(err),
+			)
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOne error: %s", err.Error())
 		}
 
@@ -196,7 +215,11 @@ func (l *PurchaseCheckoutLogic) PurchaseCheckout(req *types.CheckoutOrderRequest
 		}
 
 	default:
-		l.Logger.Errorw("[PurchaseCheckout] payment method not found", zap.Any("method", orderInfo.Method))
+		l.Logger.Infow("checkout rejected",
+			zap.String("order_no", orderInfo.OrderNo),
+			zap.String("payment_method", orderInfo.Method),
+			zap.String("reason", "payment method is not supported"),
+		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "payment method not found")
 	}
 	if err == nil && resp != nil && resp.CheckoutUrl != "" {
@@ -248,8 +271,7 @@ func (l *PurchaseCheckoutLogic) alipayF2fPayment(pay *payment.Payment, info *ord
 	// Parse Alipay F2F configuration from payment settings
 	f2FConfig := &payment.AlipayF2FConfig{}
 	if err := f2FConfig.Unmarshal([]byte(pay.Config)); err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Unmarshal Alipay config error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Unmarshal error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal alipay config: %s", err.Error())
 	}
 
 	notifyUrl, err := l.paymentNotifyURL(pay)
@@ -278,8 +300,7 @@ func (l *PurchaseCheckoutLogic) alipayF2fPayment(pay *payment.Payment, info *ord
 	// Convert order amount to CNY using current exchange rate
 	convertAmount, err := l.paymentAmount(pay, info, "CNY")
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] queryPaymentMethodExchangeRate error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "queryPaymentMethodExchangeRate error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "query payment method exchange rate: %s", err.Error())
 	}
 
 	// Create pre-payment trade and generate QR code
@@ -289,8 +310,7 @@ func (l *PurchaseCheckoutLogic) alipayF2fPayment(pay *payment.Payment, info *ord
 		ExpiresAt: info.CreatedAt.Add(15 * time.Minute),
 	})
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] PreCreateTrade error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "PreCreateTrade error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "alipay pre create trade: %s", err.Error())
 	}
 	return QRCode, nil
 }
@@ -298,18 +318,23 @@ func (l *PurchaseCheckoutLogic) alipayF2fPayment(pay *payment.Payment, info *ord
 func (l *PurchaseCheckoutLogic) alipayPlusPayment(pay *payment.Payment, info *order.Order, returnURL string) (string, error) {
 	config := &payment.AlipayPlusConfig{}
 	if err := config.Unmarshal([]byte(pay.Config)); err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Unmarshal AlipayPlus config error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Unmarshal error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal alipayplus config: %s", err.Error())
 	}
 
 	targetCurrency := strings.ToUpper(strings.TrimSpace(pay.CurrencyUnit))
 	paymentMethod := strings.ToUpper(strings.TrimSpace(config.PaymentMethod))
 	if targetCurrency == "" {
-		l.Logger.Errorw("[PurchaseCheckout] AlipayPlus currency is empty")
+		l.Logger.Warnw("alipayplus payment method misconfigured",
+			zap.Int64("payment_id", pay.Id),
+			zap.String("reason", "currency is empty"),
+		)
 		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "AlipayPlus currency is empty")
 	}
 	if paymentMethod == "" {
-		l.Logger.Errorw("[PurchaseCheckout] AlipayPlus payment method is empty")
+		l.Logger.Warnw("alipayplus payment method misconfigured",
+			zap.Int64("payment_id", pay.Id),
+			zap.String("reason", "payment method is empty"),
+		)
 		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "AlipayPlus payment method is empty")
 	}
 
@@ -336,8 +361,7 @@ func (l *PurchaseCheckoutLogic) alipayPlusPayment(pay *payment.Payment, info *or
 
 	convertAmount, err := l.paymentAmount(pay, info, targetCurrency)
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] queryPaymentMethodExchangeRate error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "queryPaymentMethodExchangeRate error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "query payment method exchange rate: %s", err.Error())
 	}
 
 	payload, err := client.PreCreateTrade(l.ctx, alipayplus.Order{
@@ -347,13 +371,11 @@ func (l *PurchaseCheckoutLogic) alipayPlusPayment(pay *payment.Payment, info *or
 		PaymentExpiryTime: info.CreatedAt.Add(15 * time.Minute).Format(time.RFC3339),
 	})
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] AlipayPlus PreCreateTrade error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "PreCreateTrade error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "alipayplus pre create trade: %s", err.Error())
 	}
 
 	if err := l.claimPayment(info, info.OrderNo, ""); err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Update order error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Update error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "claim payment: %s", err.Error())
 	}
 
 	return payload, nil
@@ -366,8 +388,7 @@ func (l *PurchaseCheckoutLogic) stripePayment(pay *payment.Payment, info *order.
 	stripeConfig := &payment.StripeConfig{}
 
 	if err := stripeConfig.Unmarshal([]byte(pay.Config)); err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Unmarshal Stripe config error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Unmarshal error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal stripe config: %s", err.Error())
 	}
 
 	// Initialize Stripe client with API credentials
@@ -386,8 +407,7 @@ func (l *PurchaseCheckoutLogic) stripePayment(pay *payment.Payment, info *order.
 	// Apply exchange rate conversion
 	stripeAmount, convertErr := l.paymentAmount(pay, info, stripeCurrency)
 	if convertErr != nil {
-		l.Logger.Errorw("[PurchaseCheckout] queryPaymentMethodExchangeRate error", zap.Any("error", convertErr.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "queryPaymentMethodExchangeRate error: %s", convertErr.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "query payment method exchange rate: %s", convertErr.Error())
 	}
 
 	// Resolve billing description template
@@ -410,6 +430,7 @@ func (l *PurchaseCheckoutLogic) stripePayment(pay *payment.Payment, info *order.
 	}
 
 	// Create Stripe Checkout Session for redirect-based payment
+	started := time.Now()
 	result, err := client.CreateCheckoutSessionContext(l.ctx, &stripe.Order{
 		OrderNo:                   info.OrderNo,
 		Subscribe:                 strconv.FormatInt(info.SubscribeId, 10),
@@ -426,15 +447,23 @@ func (l *PurchaseCheckoutLogic) stripePayment(pay *payment.Payment, info *order.
 		cancelURL,
 	)
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] CreateCheckoutSession error", zap.Any("error", err.Error()))
+		// Stripe is a core payment dependency: a failed session creation blocks
+		// the purchase, so it is reported once at error level with the timing
+		// needed to tell a timeout from a rejection.
+		l.Logger.Errorw("create stripe checkout session failed",
+			zap.String("order_no", info.OrderNo),
+			zap.Int64("user_id", info.UserId),
+			zap.String("currency", stripeCurrency),
+			logging.DurationMS(time.Since(started)),
+			logging.Err(err),
+		)
 		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "CreateCheckoutSession error: %s", err.Error())
 	}
 
 	// Save Stripe trade number to order for tracking
 	err = l.claimPayment(info, result.TradeNo, "")
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Update order error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Update error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "claim payment: %s", err.Error())
 	}
 	return result.CheckoutURL, nil
 }
@@ -547,8 +576,7 @@ func (l *PurchaseCheckoutLogic) CryptoSaaSPayment(config *payment.Payment, info 
 	// Parse EPay configuration from payment settings
 	epayConfig := &payment.CryptoSaaSConfig{}
 	if err := epayConfig.Unmarshal([]byte(config.Config)); err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Unmarshal EPay config error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Unmarshal error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal cryptosaas config: %s", err.Error())
 	}
 	// Initialize EPay client with merchant credentials
 	client := epay.NewClient(epayConfig.AccountID, epayConfig.Endpoint, epayConfig.SecretKey, epayConfig.Type)
@@ -581,8 +609,7 @@ func (l *PurchaseCheckoutLogic) CryptoSaaSPayment(config *payment.Payment, info 
 		ReturnUrl:   returnUrl,
 	})
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] CreatePayUrl error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "CreatePayUrl error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "create pay url: %s", err.Error())
 	}
 	return url, nil
 }
@@ -593,8 +620,7 @@ func (l *PurchaseCheckoutLogic) CryptoSaaSPayment(config *payment.Payment, info 
 func (l *PurchaseCheckoutLogic) CryptomusPayment(config *payment.Payment, info *order.Order, returnUrl string) (string, error) {
 	cryptomusConfig := &payment.CryptomusConfig{}
 	if err := cryptomusConfig.Unmarshal([]byte(config.Config)); err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Unmarshal Cryptomus config error", zap.Any("error", err.Error()))
-		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Unmarshal error: %s", err.Error())
+		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal cryptomus config: %s", err.Error())
 	}
 	client := cryptomus.NewClient(cryptomus.Config{
 		MerchantID: cryptomusConfig.MerchantID,
@@ -610,7 +636,6 @@ func (l *PurchaseCheckoutLogic) CryptomusPayment(config *payment.Payment, info *
 	// Convert the order amount into minor units of the payment currency.
 	amount, err := l.paymentAmount(config, info, currency)
 	if err != nil {
-		l.Logger.Error("[PurchaseCheckout] queryPaymentMethodExchangeRate error", zap.Any("error", err.Error()))
 		return "", err
 	}
 	if amount <= 0 {
@@ -644,7 +669,11 @@ func (l *PurchaseCheckoutLogic) CryptomusPayment(config *payment.Payment, info *
 		// number, so recover that invoice instead of failing the checkout.
 		existing, queryErr := client.GetInvoice("", info.OrderNo)
 		if queryErr != nil {
-			l.Logger.Errorw("[PurchaseCheckout] Create Cryptomus invoice error", zap.Any("error", err.Error()))
+			l.Logger.Warnw("create cryptomus invoice failed",
+				zap.String("order_no", info.OrderNo),
+				logging.Err(err),
+				logging.Err(queryErr),
+			)
 			return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "create Cryptomus invoice: %s", err.Error())
 		}
 		invoice = existing
@@ -660,8 +689,7 @@ func (l *PurchaseCheckoutLogic) CryptomusPayment(config *payment.Payment, info *
 	// Claim the invoice on the order for idempotent retries and callbacks.
 	if info.TradeNo == "" {
 		if err = l.claimPayment(info, invoice.UUID, ""); err != nil {
-			l.Logger.Errorw("[PurchaseCheckout] Update order trade no error", zap.Any("error", err.Error()))
-			return "", errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Update error: %s", err.Error())
+			return "", errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "claim cryptomus invoice: %s", err.Error())
 		}
 	}
 	return invoice.URL, nil
@@ -693,7 +721,6 @@ func (l *PurchaseCheckoutLogic) queryExchangeRate(to string, src int64) (amount 
 	// Convert currency if system currency differs from target currency
 	result, err := exchangeRate.GetExchangeRete(currency.Unit, to, currency.AccessKey, 1)
 	if err != nil {
-		l.Logger.Error("[PurchaseCheckout] QueryExchangeRate error", zap.Any("error", err.Error()))
 		return 0, err
 	}
 	if strings.EqualFold(to, "CNY") {
@@ -723,7 +750,13 @@ func (l *PurchaseCheckoutLogic) queryPaymentMethodExchangeRate(pay *payment.Paym
 		if l.svcCtx.Config.Currency.AccessKey != "" {
 			result, fetchErr := exchangeRate.GetExchangeRete(l.svcCtx.Config.Currency.Unit, strings.ToUpper(pay.CurrencyUnit), l.svcCtx.Config.Currency.AccessKey, 1)
 			if fetchErr != nil {
-				l.Logger.Error("[PurchaseCheckout] queryPaymentMethodExchangeRate auto-fetch error", zap.Any("error", fetchErr.Error()))
+				// Falling back to 1:1 keeps the checkout usable; the rate
+				// provider failing is a degradation worth a warning trend.
+				l.Logger.Warnw("exchange rate auto fetch failed, using 1:1",
+					zap.String("from", l.svcCtx.Config.Currency.Unit),
+					zap.String("to", pay.CurrencyUnit),
+					logging.Err(fetchErr),
+				)
 				return amount, nil // Fallback to 1:1
 			}
 			return result * amount, nil
@@ -858,10 +891,12 @@ func (l *PurchaseCheckoutLogic) balancePayment(u *user.User, o *order.Order) err
 	})
 
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Balance payment transaction error",
-			zap.Any("error", err.Error()),
-			zap.Any("orderNo", o.OrderNo),
-			zap.Any("userId", u.Id))
+		// An insufficient balance is an expected checkout rejection, so the
+		// shared grader records it at info level instead of raising an issue.
+		logging.Failure(l.Logger, "balance payment failed", err,
+			zap.String("order_no", o.OrderNo),
+			zap.Int64("user_id", u.Id),
+		)
 		return err
 	}
 
@@ -871,19 +906,27 @@ func (l *PurchaseCheckoutLogic) balancePayment(u *user.User, o *order.Order) err
 	}
 	bytes, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Marshal activation payload error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("activation payload marshal failed",
+			zap.String("order_no", o.OrderNo),
+			logging.Err(err),
+		)
 		return err
 	}
 
 	task := asynq.NewTask(queueType.ForthwithActivateOrder, bytes, asynq.MaxRetry(5))
 	_, err = l.svcCtx.Queue.EnqueueContext(l.ctx, task)
 	if err != nil {
-		l.Logger.Errorw("[PurchaseCheckout] Enqueue activation task error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("activation task enqueue failed",
+			zap.String("order_no", o.OrderNo),
+			zap.Int64("user_id", u.Id),
+			logging.Err(err),
+		)
 		return err
 	}
 
-	l.Logger.Info("[PurchaseCheckout] Balance payment completed successfully",
-		zap.Any("orderNo", o.OrderNo),
-		zap.Any("userId", u.Id))
+	l.Logger.Infow("balance payment completed",
+		zap.String("order_no", o.OrderNo),
+		zap.Int64("user_id", u.Id),
+	)
 	return nil
 }

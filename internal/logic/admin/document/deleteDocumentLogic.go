@@ -27,7 +27,7 @@ func NewDeleteDocumentLogic(ctx context.Context, svcCtx *svc.ServiceContext) *De
 
 func (l *DeleteDocumentLogic) DeleteDocument(req *types.DeleteDocumentRequest) error {
 	if err := l.svcCtx.Store.Document().Delete(l.ctx, req.Id); err != nil {
-		l.Logger.Errorw("[DeleteDocument] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "failed to delete document: %v", err.Error())
 	}
 	return nil

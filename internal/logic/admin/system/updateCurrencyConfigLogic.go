@@ -32,7 +32,7 @@ func (l *UpdateCurrencyConfigLogic) UpdateCurrencyConfig(req *types.CurrencyConf
 	err := updateConfigFields(l.ctx, l.svcCtx, "currency", convertedConfigFields(*req), config.CurrencyConfigKey, config.GlobalConfigKey)
 	initialize.Currency(l.svcCtx)
 	if err != nil {
-		l.Logger.Errorw("[UpdateCurrencyConfig] update currency config error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update currency config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update invite config error: %v", err)
 	}
 	return nil

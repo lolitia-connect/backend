@@ -13,7 +13,7 @@ import (
 )
 
 func Mobile(ctx *svc.ServiceContext) {
-	zap.S().Debug("Mobile config initialization")
+	zap.S().Debug("mobile config initialization")
 	method, err := ctx.Store.Auth().FindOneByMethod(context.Background(), "mobile")
 	if err != nil {
 		panic(err)

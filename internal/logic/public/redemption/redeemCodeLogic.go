@@ -60,7 +60,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	// Get user from context
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
@@ -68,11 +68,11 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	lockKey := fmt.Sprintf("redemption_lock:%d:%s", u.Id, req.Code)
 	lockSuccess, err := l.svcCtx.Redis.SetNX(l.ctx, lockKey, "1", 10*time.Second).Result()
 	if err != nil {
-		l.Logger.Errorw("[RedeemCode] Acquire lock failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("acquire lock failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "system busy, please try again later")
 	}
 	if !lockSuccess {
-		l.Logger.Debug("[RedeemCode] Redemption in progress")
+		l.Logger.Debug("redemption in progress")
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.TooManyRequests), "redemption in progress, please wait")
 	}
 	defer l.svcCtx.Redis.Del(l.ctx, lockKey)
@@ -81,34 +81,34 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	redemptionCode, err := l.svcCtx.Store.RedemptionCode().FindOneByCode(l.ctx, req.Code)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			l.Logger.Debug("[RedeemCode] Redemption code not found")
+			l.Logger.Debug("redemption code not found")
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "redemption code not found")
 		}
-		l.Logger.Errorw("[RedeemCode] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption code error: %v", err.Error())
 	}
 
 	// Check if redemption code is enabled
 	if redemptionCode.Status != 1 {
-		l.Logger.Debug("[RedeemCode] Redemption code is disabled")
+		l.Logger.Debug("redemption code is disabled")
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "redemption code is disabled")
 	}
 
 	// Check if redemption code has remaining count
 	if redemptionCode.TotalCount > 0 && redemptionCode.UsedCount >= redemptionCode.TotalCount {
-		l.Logger.Debug("[RedeemCode] Redemption code has been fully used")
+		l.Logger.Debug("redemption code has been fully used")
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "redemption code has been fully used")
 	}
 
 	// Check if user has already redeemed this code
 	userRecords, err := l.svcCtx.Store.RedemptionRecord().FindByUserId(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[RedeemCode] Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find redemption records error: %v", err.Error())
 	}
 	for _, record := range userRecords {
 		if record.RedemptionCodeId == redemptionCode.Id {
-			l.Logger.Debug("[RedeemCode] User has already redeemed this code")
+			l.Logger.Debug("user has already redeemed this code")
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "you have already redeemed this code")
 		}
 	}
@@ -119,13 +119,13 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 		if ent.IsNotFound(err) {
 			return nil, errors.Wrap(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe plan not found")
 		}
-		l.Logger.Errorw("[RedeemCode] Subscribe plan lookup failed", "error", err)
+		l.Logger.Debugw("subscribe plan lookup failed", "error", err)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "subscribe plan lookup failed: %v", err)
 	}
 
 	// Check if subscribe plan is available
 	if subscribePlan == nil || subscribePlan.Sell == nil || !*subscribePlan.Sell {
-		l.Logger.Debugw("[RedeemCode] Subscribe plan is not available",
+		l.Logger.Debugw("subscribe plan is not available",
 			zap.Any("subscribe_plan", redemptionCode.SubscribePlan))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe plan is not available")
 	}
@@ -134,11 +134,11 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	if subscribePlan.Quota > 0 {
 		count, err := l.svcCtx.Store.User().CountUserSubscribesByUserAndSubscribe(l.ctx, u.Id, redemptionCode.SubscribePlan)
 		if err != nil {
-			l.Logger.Errorw("[RedeemCode] Check quota failed", zap.Any("error", err.Error()))
+			l.Logger.Debugw("check quota failed", zap.Any("err", err.Error()))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "check quota failed")
 		}
 		if count >= subscribePlan.Quota {
-			l.Logger.Debugw("[RedeemCode] Subscribe quota limit exceeded",
+			l.Logger.Debugw("subscribe quota limit exceeded",
 				zap.Any("user_id", u.Id),
 				zap.Any("subscribe_id", redemptionCode.SubscribePlan),
 				zap.Any("quota", subscribePlan.Quota),
@@ -178,7 +178,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	jsonData, _ := json.Marshal(cacheData)
 	err = l.svcCtx.Redis.Set(l.ctx, cacheKey, jsonData, 2*time.Hour).Err()
 	if err != nil {
-		l.Logger.Errorw("[RedeemCode] Cache redemption data failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("cache redemption data failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "cache redemption data failed")
 	}
 
@@ -187,7 +187,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	})
 	if err != nil {
 		l.svcCtx.Redis.Del(l.ctx, cacheKey)
-		l.Logger.Errorw("[RedeemCode] Create order failed", "error", err)
+		l.Logger.Debugw("create order failed", "error", err)
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.DatabaseInsertError), "create order failed")
 	}
 
@@ -199,7 +199,7 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 	task := asynq.NewTask(queue.ForthwithActivateOrder, bytes, asynq.MaxRetry(5))
 	_, err = l.svcCtx.Queue.EnqueueContext(l.ctx, task)
 	if err != nil {
-		l.Logger.Errorw("[RedeemCode] Enqueue task failed", zap.Any("error", err.Error()))
+		l.Logger.Errorw("enqueue task failed", zap.Any("err", err.Error()))
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(l.ctx), 5*time.Second)
 		defer cancel()
 		delErr := l.svcCtx.Store.InTx(cleanup, func(store repository.Store) error {
@@ -213,14 +213,14 @@ func (l *RedeemCodeLogic) RedeemCode(req *types.RedeemCodeRequest) (resp *types.
 			return store.Order().Delete(cleanup, current.Id)
 		})
 		if delErr != nil {
-			l.Logger.Errorw("[RedeemCode] Delete order failed after enqueue error", "order_id", orderInfo.Id, "error", delErr)
+			l.Logger.Debugw("delete order failed after enqueue error", "order_id", orderInfo.Id, "error", delErr)
 		} else {
 			l.svcCtx.Redis.Del(cleanup, cacheKey)
 		}
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "enqueue task failed")
 	}
 
-	l.Logger.Infow("[RedeemCode] Redemption order created successfully",
+	l.Logger.Infow("redemption order created successfully",
 		zap.Any("order_no", orderInfo.OrderNo),
 		zap.Any("user_id", u.Id),
 	)

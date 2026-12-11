@@ -90,7 +90,7 @@ func (l *TelegramLogic) adminCommand(message *models.Message) error {
 			return l.sendMessage("Confirmation expired or unavailable.", message.Chat.ID)
 		}
 		if err := l.applyAction(message, account, action); err != nil {
-			l.Logger.Warnw("Telegram administrator action failed", "command", action.Command, "admin_id", account.Id)
+			l.Logger.Warnw("telegram administrator action failed", "command", action.Command, "admin_id", account.Id)
 			return l.sendMessage("Operation failed or target changed. Request a new confirmation.", message.Chat.ID)
 		}
 		return l.sendMessage("Operation completed.", message.Chat.ID)

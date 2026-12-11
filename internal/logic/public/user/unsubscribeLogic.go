@@ -11,6 +11,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/order"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -40,7 +41,7 @@ func NewUnsubscribeLogic(ctx context.Context, svcCtx *svc.ServiceContext) *Unsub
 func (l *UnsubscribeLogic) Unsubscribe(req *types.UnsubscribeRequest) error {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok || u == nil {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
@@ -50,7 +51,7 @@ func (l *UnsubscribeLogic) Unsubscribe(req *types.UnsubscribeRequest) error {
 		return xerr.NewErrCode(xerr.InvalidAccess)
 	}
 	if err != nil {
-		l.Logger.Errorw("FindOneSubscribe failed", zap.Any("error", err.Error()), zap.Any("reqId", req.Id))
+		l.Logger.Debugw("user subscribe lookup failed", zap.Int64("user_subscribe_id", req.Id), logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneSubscribe failed: %v", err.Error())
 	}
 	if userSub == nil || userSub.UserId != u.Id {
@@ -63,7 +64,7 @@ func (l *UnsubscribeLogic) Unsubscribe(req *types.UnsubscribeRequest) error {
 	activate := []uint8{0, 1, 2}
 
 	if !tool.Contains(activate, userSub.Status) {
-		l.Logger.Debugw("Subscription status invalid for cancellation", zap.Any("userSubscribeId", userSub.Id), zap.Any("status", userSub.Status))
+		l.Logger.Debugw("subscription status invalid for cancellation", zap.Any("user_subscribe_id", userSub.Id), zap.Any("status", userSub.Status))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Subscription status invalid for cancellation")
 	}
 
@@ -199,13 +200,13 @@ func (l *UnsubscribeLogic) Unsubscribe(req *types.UnsubscribeRequest) error {
 	})
 
 	if err != nil {
-		l.Logger.Errorw("Unsubscribe transaction failed", zap.Any("error", err.Error()), zap.Any("userId", u.Id), zap.Any("reqId", req.Id))
+		l.Logger.Debugw("unsubscribe transaction failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "Unsubscribe transaction failed: %v", err.Error())
 	}
 
 	// Clear subscription cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId); err != nil {
-		l.Logger.Errorw("ClearSubscribeCache failed", zap.Any("error", err.Error()), zap.Any("subscribeId", userSub.SubscribeId))
+		l.Logger.Warnw("subscribe cache clear failed", zap.Int64("subscribe_id", userSub.SubscribeId), logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "ClearSubscribeCache failed: %v", err.Error())
 	}
 

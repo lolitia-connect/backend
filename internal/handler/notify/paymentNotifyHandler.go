@@ -21,7 +21,7 @@ func PaymentNotifyHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 	return func(c *hertzx.Context) {
 		platform, ok := c.Request.Context().Value(constant.CtxKeyPlatform).(string)
 		if !ok {
-			zap.S().Errorf("platform not found")
+			zap.S().Infow("payment notification rejected", zap.String("reason", "platform not found"))
 			result.HttpResult(c, nil, fmt.Errorf("platform not found"))
 			return
 		}
@@ -34,7 +34,7 @@ func PaymentNotifyHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 				return
 			}
 			if err := c.Request.ParseForm(); err != nil {
-				zap.L().Debug("[PaymentNotifyHandler] Invalid notification form")
+				zap.L().Debug("invalid notification form")
 				c.String(http.StatusBadRequest, "%s", "invalid payment notification")
 				return
 			}
@@ -45,7 +45,7 @@ func PaymentNotifyHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 			})
 			if err := l.EPayNotify(req); err != nil {
 				if !notify.IsRejectedNotification(err) {
-					zap.L().Error("EPay notification failed", zap.Error(err))
+					zap.L().Error("epay notification failed", zap.Error(err))
 				}
 				c.String(http.StatusBadRequest, "%s", err.Error())
 				return
@@ -69,7 +69,7 @@ func PaymentNotifyHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 			l := notify.NewCryptomusNotifyLogic(c.Request.Context(), svcCtx)
 			if err := l.CryptomusNotify(hertzx.RequestContext(c).Request.Body()); err != nil {
 				if !notify.IsRejectedNotification(err) {
-					zap.L().Error("Cryptomus notification failed", zap.Error(err))
+					zap.L().Error("cryptomus notification failed", zap.Error(err))
 				}
 				c.String(http.StatusBadRequest, "%s", err.Error())
 				return
@@ -104,7 +104,10 @@ func PaymentNotifyHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 			})
 
 		default:
-			zap.S().Errorf("platform %s not support", platform)
+			zap.S().Infow("payment notification rejected",
+				zap.String("platform", platform),
+				zap.String("reason", "unsupported platform"),
+			)
 		}
 	}
 }

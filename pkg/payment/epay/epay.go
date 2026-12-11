@@ -14,6 +14,7 @@ import (
 	"time"
 
 	paymentUtil "github.com/perfect-panel/server/pkg/payment"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -320,7 +321,10 @@ func (c *Client) queryEasyPayOrder(orderNo string) (*QueryResult, error) {
 func (c *Client) QueryOrderStatus(orderNo string) bool {
 	result, err := c.QueryOrder(orderNo)
 	if err != nil {
-		zap.S().Error("[Epay] QueryOrderStatus error", zap.Any("orderNo", orderNo), zap.Any("error", err.Error()))
+		zap.S().Warnw("epay order status query failed",
+			zap.String("order_no", orderNo),
+			logging.Err(err),
+		)
 		return false
 	}
 	return result.Paid

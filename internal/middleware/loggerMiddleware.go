@@ -11,11 +11,13 @@ import (
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/hertzx"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/logredact"
 	"github.com/perfect-panel/server/pkg/requestmeta"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 func LoggerMiddleware(svc *svc.ServiceContext) app.HandlerFunc {
@@ -46,30 +48,51 @@ func LoggerMiddleware(svc *svc.ServiceContext) app.HandlerFunc {
 		// free-text field goes through the redactor before it reaches a sink.
 		logs := []zap.Field{
 			zap.Int("status", responseStatus),
+			zap.String("method", method),
+			zap.String("route", path),
 			zap.String("request", logredact.Text(method+" "+host+string(ctx.URI().RequestURI()))),
-			zap.String("query", logredact.Text(string(ctx.URI().QueryString()))),
-			zap.String("ip", ctx.ClientIP()),
-			zap.String("user-agent", string(ctx.UserAgent())),
 		}
 		if errMessage := hertzxErrorMessage(ctx); errMessage != "" {
-			logs = append(logs, zap.Any("error", logredact.Text(errMessage)))
+			logs = append(logs, zap.String("err", logredact.Text(errMessage)))
 		}
 		if shouldLogBody(method, path) {
 			logs = append(logs, zap.Any("request_body", logredact.Text(string(maskSensitiveFields(ctx.Request.Body(), []string{"password", "old_password", "new_password", "api_token"})))))
 			logs = append(logs, zap.Any("response_body", logredact.Text(string(ctx.Response.Body()))))
 		} else if isBodyMethod(method) {
-			logs = append(logs, zap.Any("body_omitted", true))
+			logs = append(logs, zap.Bool("body_omitted", true))
 		}
-		logs = append(logs, zap.Any("duration", cost))
-		if responseStatus >= 500 && responseStatus <= 599 && !isExpectedRetry(ctx) {
-			zap.L().Error("HTTP Error", logs...)
-		} else {
-			zap.L().Info("HTTP Request", logs...)
-		}
+		logs = append(logs, logging.DurationMS(cost))
+
+		// Access logging is the request boundary: the level is chosen here and
+		// nowhere else. Successful reads are debug-level because they dominate
+		// the volume; an expected 4xx-style rejection is info; anything a human
+		// has to act on is an error.
+		level, message := requestLogLevel(ctx, responseStatus)
+		zap.L().Log(level, message, logs...)
 
 		if responseStatus == consts.StatusNotFound {
-			zap.S().Debugf("404 Not Found: Host:%s Path:%s IsPanDomain:%v", host, path, svc.Config.Subscribe.PanDomain)
+			zap.L().Debug("route not matched",
+				zap.String("host", host),
+				zap.String("route", path),
+				zap.Bool("pan_domain", svc.Config.Subscribe.PanDomain),
+			)
 		}
+	}
+}
+
+// requestLogLevel picks the single level for an access record.
+func requestLogLevel(ctx *app.RequestContext, status int) (zapcore.Level, string) {
+	if status >= 500 && status <= 599 && !isExpectedRetry(ctx) {
+		return zapcore.ErrorLevel, "http request failed"
+	}
+	last := ctx.Errors.Last()
+	switch {
+	case last == nil:
+		return zapcore.DebugLevel, "http request completed"
+	case isExpectedRetry(ctx), xerr.IsRejection(last.Err):
+		return zapcore.InfoLevel, "http request rejected"
+	default:
+		return zapcore.ErrorLevel, "http request failed"
 	}
 }
 

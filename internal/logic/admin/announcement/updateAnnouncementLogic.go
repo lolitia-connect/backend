@@ -29,7 +29,7 @@ func NewUpdateAnnouncementLogic(ctx context.Context, svcCtx *svc.ServiceContext)
 func (l *UpdateAnnouncementLogic) UpdateAnnouncement(req *types.UpdateAnnouncementRequest) error {
 	info, err := l.svcCtx.Store.Announcement().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("[UpdateAnnouncement] Query Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get announcement error: %v", err.Error())
 	}
 	data := &model.Announcement{Id: req.Id, Title: req.Title, Content: req.Content, Show: info.Show, Pinned: info.Pinned, Popup: info.Popup}
@@ -43,7 +43,7 @@ func (l *UpdateAnnouncementLogic) UpdateAnnouncement(req *types.UpdateAnnounceme
 		data.Popup = req.Popup
 	}
 	if err := l.svcCtx.Store.Announcement().Update(l.ctx, data); err != nil {
-		l.Logger.Errorw("[UpdateAnnouncement] Update Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update announcement error: %v", err.Error())
 	}
 	return nil

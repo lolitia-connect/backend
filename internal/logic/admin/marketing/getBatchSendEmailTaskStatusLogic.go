@@ -5,6 +5,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"go.uber.org/zap"
 )
@@ -27,7 +28,7 @@ func NewGetBatchSendEmailTaskStatusLogic(ctx context.Context, svcCtx *svc.Servic
 func (l *GetBatchSendEmailTaskStatusLogic) GetBatchSendEmailTaskStatus(req *types.GetBatchSendEmailTaskStatusRequest) (resp *types.GetBatchSendEmailTaskStatusResponse, err error) {
 	taskInfo, err := l.svcCtx.Store.Task().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorf("failed to get email task status, error: %v", err)
+		l.Logger.Debugw("email campaign status query failed", logging.Err(err))
 		return nil, xerr.NewErrCode(xerr.DatabaseQueryError)
 	}
 

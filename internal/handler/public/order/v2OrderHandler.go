@@ -157,7 +157,7 @@ func V2OrderEventsHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 		if afterID > 0 {
 			earliestID, err := svcCtx.Store.OrderEvent().EarliestID(c, orderNo)
 			if err != nil {
-				zap.S().Errorw("[V2OrderEvents] inspect replay cursor failed", zap.Any("error", err.Error()), zap.Any("order_no", orderNo))
+				zap.S().Errorw("inspect replay cursor failed", zap.Any("err", err.Error()), zap.Any("order_no", orderNo))
 			} else if earliestID > afterID {
 				// The requested cursor predates the retained window, so the
 				// client's local state cannot be reconstructed by replay alone.
@@ -168,7 +168,7 @@ func V2OrderEventsHandler(svcCtx *svc.ServiceContext) func(c *hertzx.Context) {
 			}
 		}
 		if err := replayOrderEvents(c, writer, svcCtx, orderNo, &afterID); err != nil {
-			zap.S().Errorw("[V2OrderEvents] initial replay failed", zap.Any("error", err.Error()), zap.Any("order_no", orderNo))
+			zap.S().Errorw("initial replay failed", zap.Any("err", err.Error()), zap.Any("order_no", orderNo))
 		}
 
 		heartbeat := time.NewTicker(20 * time.Second)

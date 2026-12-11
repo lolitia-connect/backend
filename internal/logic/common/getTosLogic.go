@@ -31,7 +31,7 @@ func (l *GetTosLogic) GetTos() (resp *types.GetTosResponse, err error) {
 	// get Tos config from db
 	configs, err := l.svcCtx.Store.System().GetTosConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("[GetTosLogic] GetTos error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("get tos error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetTos error: %v", err.Error())
 	}
 	// reflect to response

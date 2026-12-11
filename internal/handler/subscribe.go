@@ -10,6 +10,7 @@ import (
 	"github.com/perfect-panel/server/internal/logic/subscribe"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -39,12 +40,12 @@ func SubscribeHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 			}
 			short, err := tool.FixedUniqueString(req.Token, 8, "")
 			if err != nil {
-				zap.S().Errorf("[SubscribeHandler] Generate short token failed: %v", err)
+				zap.S().Errorw("short token generation failed", logging.Err(err))
 				ctx.String(consts.StatusInternalServerError, "Internal Server")
 				return
 			}
 			if strings.ToLower(short) != strings.ToLower(domainArr[0]) {
-				zap.S().Debugf("[SubscribeHandler] short token mismatch, short: %s, domain: %s", short, domainArr[0])
+				zap.S().Debug("short token mismatch")
 				ctx.String(consts.StatusForbidden, "Access denied")
 				return
 			}

@@ -32,7 +32,7 @@ func NewQueryUserBalanceLogLogic(ctx context.Context, svcCtx *svc.ServiceContext
 func (l *QueryUserBalanceLogLogic) QueryUserBalanceLog() (resp *types.QueryUserBalanceLogListResponse, err error) {
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
@@ -43,7 +43,7 @@ func (l *QueryUserBalanceLogLogic) QueryUserBalanceLog() (resp *types.QueryUserB
 		ObjectID: u.Id,
 	})
 	if err != nil {
-		l.Logger.Errorw("[QueryUserBalanceLog] Query User Balance Log Error:", zap.Any("err", err.Error()))
+		l.Logger.Debugw("query user balance log error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Balance Log Error")
 	}
 
@@ -51,7 +51,7 @@ func (l *QueryUserBalanceLogLogic) QueryUserBalanceLog() (resp *types.QueryUserB
 	for _, datum := range data {
 		var content log.Balance
 		if err = content.Unmarshal([]byte(datum.Content)); err != nil {
-			l.Logger.Errorf("[QueryUserBalanceLog] unmarshal balance log content failed: %v", err.Error())
+			l.Logger.Errorw("unmarshal balance log content failed", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.BalanceLog{

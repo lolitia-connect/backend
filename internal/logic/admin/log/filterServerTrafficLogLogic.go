@@ -86,7 +86,7 @@ func (l *FilterServerTrafficLogLogic) FilterServerTrafficLog(req *types.FilterSe
 		}
 		var content log.ServerTraffic
 		if err := content.Unmarshal([]byte(item.Content)); err != nil {
-			l.Logger.Errorw("[FilterServerTrafficLog] Unmarshal Error", zap.Error(err))
+			l.Logger.Errorw("unmarshal error", zap.Error(err))
 			continue
 		}
 		hasDetails := true

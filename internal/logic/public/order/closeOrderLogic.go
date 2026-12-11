@@ -3,14 +3,15 @@ package order
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	paymentnotify "github.com/perfect-panel/server/internal/logic/notify"
 	"time"
 
 	"github.com/perfect-panel/server/internal/model/log"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/payment/stripe"
 	"github.com/perfect-panel/server/pkg/tasklock"
+	"github.com/perfect-panel/server/pkg/xerr"
 
 	"github.com/perfect-panel/server/internal/model/order"
 	"github.com/perfect-panel/server/internal/model/payment"
@@ -19,6 +20,7 @@ import (
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/payment/alipay"
 	"github.com/perfect-panel/server/pkg/payment/alipayplus"
+	"github.com/pkg/errors"
 	"go.uber.org/zap"
 )
 
@@ -32,7 +34,7 @@ type CloseOrderLogic struct {
 // NewCloseOrderLogic Close order
 func NewCloseOrderLogic(ctx context.Context, svcCtx *svc.ServiceContext) *CloseOrderLogic {
 	return &CloseOrderLogic{
-		Logger: zap.S(),
+		Logger: logging.Sugar(logging.ModuleOrder),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
@@ -72,23 +74,23 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 	// Find order information by order number
 	orderInfo, err := store.Order().FindOneByOrderNo(l.ctx, req.OrderNo)
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder] Find order info failed",
-			zap.Any("error", err.Error()),
-			zap.Any("orderNo", req.OrderNo),
+		l.Logger.Debugw("close order lookup failed",
+			zap.String("order_no", req.OrderNo),
+			logging.Err(err),
 		)
 		return err
 	}
 	if orderInfo == nil {
-		return fmt.Errorf("order not found")
+		return fmt.Errorf("order not found: %w", xerr.NewErrCode(xerr.OrderNotExist))
 	}
 	if orderInfo.Status == order.StatusPaid {
 		return paymentnotify.EnqueuePaidOrder(l.ctx, l.svcCtx, orderInfo.OrderNo)
 	}
 	// If the order status is not 1, it means that the order has been closed or paid
 	if orderInfo.Status != 1 {
-		l.Logger.Infow("[CloseOrder] Order status is not 1",
-			zap.Any("orderNo", req.OrderNo),
-			zap.Any("status", orderInfo.Status),
+		l.Logger.Debugw("close order skipped",
+			zap.String("order_no", req.OrderNo),
+			zap.Int("status", int(orderInfo.Status)),
 		)
 		return nil
 	}
@@ -99,6 +101,16 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 	if err := l.closeGateway(orderInfo); err != nil {
 		if errors.Is(err, errPaymentRecovered) {
 			return nil
+		}
+		if errors.Is(err, ErrClosePending) {
+			// The gateway answered "not yet": a normal waiting state of a pending
+			// order. The deferred task re-checks later; the request path keeps
+			// returning the gateway verdict unchanged.
+			l.Logger.Debugw("close order waiting for gateway",
+				zap.String("order_no", orderInfo.OrderNo),
+				logging.Err(err),
+			)
+			return err
 		}
 		return err
 	}
@@ -114,9 +126,9 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 		orderInfo = current
 		closed, err := txStore.Order().ClosePendingOrder(l.ctx, req.OrderNo)
 		if err != nil {
-			l.Logger.Errorw("[CloseOrder] Update order status failed",
-				zap.Any("error", err.Error()),
-				zap.Any("orderNo", req.OrderNo),
+			l.Logger.Debugw("close order status update failed",
+				zap.String("order_no", req.OrderNo),
+				logging.Err(err),
 			)
 			return err
 		}
@@ -135,9 +147,9 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 		if orderInfo.GiftAmount > 0 {
 			walletInfo, err := txStore.Wallet().FindOneForUpdate(l.ctx, orderInfo.UserId)
 			if err != nil {
-				l.Logger.Errorw("[CloseOrder] Find wallet info failed",
-					zap.Any("error", err.Error()),
-					zap.Any("user_id", orderInfo.UserId),
+				l.Logger.Debugw("close order wallet lookup failed",
+					zap.Int64("user_id", orderInfo.UserId),
+					logging.Err(err),
 				)
 				return err
 			}
@@ -145,10 +157,10 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 			walletInfo.GiftAmount = deduction
 			err = txStore.Wallet().UpdateBalanceFields(l.ctx, walletInfo)
 			if err != nil {
-				l.Logger.Errorw("[CloseOrder] Refund deduction amount failed",
-					zap.Any("error", err.Error()),
-					zap.Any("uid", orderInfo.UserId),
-					zap.Any("deduction", orderInfo.GiftAmount),
+				l.Logger.Debugw("close order gift refund failed",
+					zap.Int64("user_id", orderInfo.UserId),
+					zap.Int64("gift_amount", orderInfo.GiftAmount),
+					logging.Err(err),
 				)
 				return err
 			}
@@ -173,10 +185,10 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 				Content:  string(content),
 			})
 			if err != nil {
-				l.Logger.Errorw("[CloseOrder] Record cancellation refund log failed",
-					zap.Any("error", err.Error()),
-					zap.Any("uid", orderInfo.UserId),
-					zap.Any("deduction", orderInfo.GiftAmount),
+				l.Logger.Debugw("close order refund log insert failed",
+					zap.Int64("user_id", orderInfo.UserId),
+					zap.Int64("gift_amount", orderInfo.GiftAmount),
+					logging.Err(err),
 				)
 				return err
 			}
@@ -189,7 +201,10 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 		return nil
 	})
 	if err != nil {
-		zap.S().Errorf("[CloseOrder] Transaction failed: %v", err.Error())
+		l.Logger.Debugw("close order transaction rolled back",
+			zap.String("order_no", req.OrderNo),
+			logging.Err(err),
+		)
 		return err
 	}
 	return nil
@@ -201,11 +216,16 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 func (l *CloseOrderLogic) confirmationPayment(order *order.Order) bool {
 	paymentConfig, err := l.svcCtx.Store.Payment().FindOne(l.ctx, order.PaymentId)
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder] Find payment config failed", zap.Any("error", err.Error()), zap.Any("paymentMark", order.Method))
+		l.Logger.Debugw("close order payment config lookup failed",
+			zap.String("payment_method", order.Method),
+			logging.Err(err),
+		)
 		return false
 	}
 	if paymentConfig == nil {
-		l.Logger.Errorw("[CloseOrder] Payment config not found", zap.Any("paymentMark", order.Method))
+		l.Logger.Warnw("close order payment config missing",
+			zap.String("payment_method", order.Method),
+		)
 		return false
 	}
 	switch order.Method {
@@ -226,7 +246,9 @@ func (l *CloseOrderLogic) confirmationPayment(order *order.Order) bool {
 			return true
 		}
 	default:
-		l.Logger.Infow("[CloseOrder] Unsupported payment method", zap.Any("paymentMethod", order.Method))
+		l.Logger.Debugw("close order payment method unsupported",
+			zap.String("payment_method", order.Method),
+		)
 	}
 	return false
 }
@@ -234,10 +256,10 @@ func (l *CloseOrderLogic) confirmationPayment(order *order.Order) bool {
 // queryAlipay Query Alipay payment status
 //
 //nolint:unused
-func (l *CloseOrderLogic) queryAlipay(paymentConfig *payment.Payment, TradeNo string) bool {
+func (l *CloseOrderLogic) queryAlipay(paymentConfig *payment.Payment, tradeNo string) bool {
 	config := payment.AlipayF2FConfig{}
 	if err := json.Unmarshal([]byte(paymentConfig.Config), &config); err != nil {
-		l.Logger.Errorw("[CloseOrder] Unmarshal payment config failed", zap.Any("error", err.Error()), zap.Any("config", paymentConfig.Config))
+		l.Logger.Debugw("close order alipay config unmarshal failed", logging.Err(err))
 		return false
 	}
 	client := alipay.NewClient(alipay.Config{
@@ -247,9 +269,12 @@ func (l *CloseOrderLogic) queryAlipay(paymentConfig *payment.Payment, TradeNo st
 		InvoiceName: config.InvoiceName,
 		Sandbox:     config.Sandbox,
 	})
-	status, err := client.QueryTrade(l.ctx, TradeNo)
+	status, err := client.QueryTrade(l.ctx, tradeNo)
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder] Query trade failed", zap.Any("error", err.Error()), zap.Any("TradeNo", TradeNo))
+		l.Logger.Warnw("close order alipay trade query failed",
+			zap.String("trade_no", tradeNo),
+			logging.Err(err),
+		)
 		return false
 	}
 	if status == alipay.Success || status == alipay.Finished {
@@ -261,10 +286,10 @@ func (l *CloseOrderLogic) queryAlipay(paymentConfig *payment.Payment, TradeNo st
 // queryAlipayPlus Query AlipayPlus payment status
 //
 //nolint:unused
-func (l *CloseOrderLogic) queryAlipayPlus(paymentConfig *payment.Payment, TradeNo string) bool {
+func (l *CloseOrderLogic) queryAlipayPlus(paymentConfig *payment.Payment, tradeNo string) bool {
 	config := payment.AlipayPlusConfig{}
 	if err := json.Unmarshal([]byte(paymentConfig.Config), &config); err != nil {
-		l.Logger.Errorw("[CloseOrder] Unmarshal payment config failed", zap.Any("error", err.Error()), zap.Any("config", paymentConfig.Config))
+		l.Logger.Debugw("close order alipayplus config unmarshal failed", logging.Err(err))
 		return false
 	}
 	client := alipayplus.NewClient(alipayplus.Config{
@@ -276,9 +301,12 @@ func (l *CloseOrderLogic) queryAlipayPlus(paymentConfig *payment.Payment, TradeN
 		Currency:        paymentConfig.CurrencyUnit,
 		PaymentMethod:   config.PaymentMethod,
 	})
-	status, err := client.QueryTrade(l.ctx, TradeNo)
+	status, err := client.QueryTrade(l.ctx, tradeNo)
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder] Query trade failed", zap.Any("error", err.Error()), zap.Any("TradeNo", TradeNo))
+		l.Logger.Warnw("close order alipayplus trade query failed",
+			zap.String("trade_no", tradeNo),
+			logging.Err(err),
+		)
 		return false
 	}
 	if status == alipayplus.Success {
@@ -290,10 +318,10 @@ func (l *CloseOrderLogic) queryAlipayPlus(paymentConfig *payment.Payment, TradeN
 // queryStripe Query Stripe payment status
 //
 //nolint:unused
-func (l *CloseOrderLogic) queryStripe(paymentConfig *payment.Payment, TradeNo string) bool {
+func (l *CloseOrderLogic) queryStripe(paymentConfig *payment.Payment, tradeNo string) bool {
 	config := payment.StripeConfig{}
 	if err := json.Unmarshal([]byte(paymentConfig.Config), &config); err != nil {
-		l.Logger.Errorw("[CloseOrder] Unmarshal payment config failed", zap.Any("error", err.Error()), zap.Any("config", paymentConfig.Config))
+		l.Logger.Debugw("close order stripe config unmarshal failed", logging.Err(err))
 		return false
 	}
 	client := stripe.NewClient(stripe.Config{
@@ -301,9 +329,12 @@ func (l *CloseOrderLogic) queryStripe(paymentConfig *payment.Payment, TradeNo st
 		SecretKey:     config.SecretKey,
 		WebhookSecret: config.WebhookSecret,
 	})
-	status, err := client.QueryOrderStatus(TradeNo)
+	status, err := client.QueryOrderStatus(tradeNo)
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder] Query order status failed", zap.Any("error", err.Error()), zap.Any("TradeNo", TradeNo))
+		l.Logger.Warnw("close order stripe status query failed",
+			zap.String("trade_no", tradeNo),
+			logging.Err(err),
+		)
 		return false
 	}
 	return status

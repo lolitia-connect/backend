@@ -10,6 +10,7 @@ import (
 	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -40,7 +41,7 @@ func (l *ExportGroupResultLogic) ExportGroupResult(req *types.ExportGroupResultR
 		// 1. 查询分组历史详情
 		details, err := l.svcCtx.Store.Group().QueryGroupHistoryDetails(l.ctx, *req.HistoryId)
 		if err != nil {
-			zap.S().Errorf("failed to get group history details: %v", err)
+			zap.S().Debugw("group history detail query failed", logging.Err(err))
 			return nil, "", err
 		}
 
@@ -53,7 +54,7 @@ func (l *ExportGroupResultLogic) ExportGroupResult(req *types.ExportGroupResultR
 			}
 			var users []UserInfo
 			if err := json.Unmarshal([]byte(detail.UserData), &users); err != nil {
-				zap.S().Errorf("failed to parse user data: %v", err)
+				zap.S().Warnw("group history user data unmarshal failed", zap.Int64("node_group_id", detail.NodeGroupId), logging.Err(err))
 				continue
 			}
 
@@ -86,7 +87,7 @@ func (l *ExportGroupResultLogic) ExportGroupResult(req *types.ExportGroupResultR
 		}
 		userSubscribes, err := l.svcCtx.Store.User().FindUserSubscribesWithNodeGroup(l.ctx)
 		if err != nil {
-			zap.S().Errorf("failed to get users: %v", err)
+			zap.S().Debugw("user subscribe query failed", logging.Err(err))
 			return nil, "", err
 		}
 		seen := make(map[string]struct{})
@@ -125,7 +126,7 @@ func (l *ExportGroupResultLogic) ExportGroupResult(req *types.ExportGroupResultR
 	writer.Flush()
 
 	if err := writer.Error(); err != nil {
-		zap.S().Errorf("failed to write csv: %v", err)
+		zap.S().Debugw("group result csv write failed", logging.Err(err))
 		return nil, "", err
 	}
 

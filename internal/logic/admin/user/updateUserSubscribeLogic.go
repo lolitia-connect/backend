@@ -30,7 +30,7 @@ func NewUpdateUserSubscribeLogic(ctx context.Context, svcCtx *svc.ServiceContext
 func (l *UpdateUserSubscribeLogic) UpdateUserSubscribe(req *types.UpdateUserSubscribeRequest) error {
 	userSub, err := l.svcCtx.Store.User().FindOneSubscribe(l.ctx, req.UserSubscribeId)
 	if err != nil {
-		l.Logger.Errorw("FindOneUserSubscribe failed:", zap.Any("error", err.Error()), zap.Any("userSubscribeId", req.UserSubscribeId))
+		l.Logger.Debugw("find one user subscribe failed", zap.Any("err", err.Error()), zap.Any("user_subscribe_id", req.UserSubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "FindOneUserSubscribe failed: %v", err.Error())
 	}
 	if userSub == nil {
@@ -59,12 +59,12 @@ func (l *UpdateUserSubscribeLogic) UpdateUserSubscribe(req *types.UpdateUserSubs
 	}, previous)
 
 	if err != nil {
-		l.Logger.Errorw("UpdateSubscribe failed:", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update subscribe failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "UpdateSubscribe failed: %v", err.Error())
 	}
 	// Clear subscribe cache
 	if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, userSub.SubscribeId); err != nil {
-		l.Logger.Errorw("failed to clear subscribe cache", zap.Any("error", err.Error()), zap.Any("subscribeId", userSub.SubscribeId))
+		l.Logger.Debugw("failed to clear subscribe cache", zap.Any("err", err.Error()), zap.Any("subscribe_id", userSub.SubscribeId))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "failed to clear subscribe cache: %v", err.Error())
 	}
 	if req.SubscribeId != userSub.SubscribeId {
@@ -74,7 +74,7 @@ func (l *UpdateUserSubscribeLogic) UpdateUserSubscribe(req *types.UpdateUserSubs
 	}
 
 	if err = l.svcCtx.Store.Node().ClearServerAllCache(l.ctx); err != nil {
-		l.Logger.Errorf("ClearServerAllCache error: %v", err.Error())
+		l.Logger.Debugw("clear server all cache error", zap.String("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "failed to clear server cache: %v", err.Error())
 	}
 

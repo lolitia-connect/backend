@@ -30,7 +30,7 @@ func (l *GetInviteConfigLogic) GetInviteConfig() (*types.InviteConfig, error) {
 	// get invite config from db
 	configs, err := l.svcCtx.Store.System().GetInviteConfig(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("[GetInviteConfigLogic] get invite config error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("get invite config error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get invite config error: %v", err.Error())
 	}
 	// reflect to response

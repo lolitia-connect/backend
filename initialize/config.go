@@ -19,6 +19,7 @@ import (
 	"github.com/perfect-panel/server/internal/report"
 	"github.com/perfect-panel/server/pkg/conf"
 	"github.com/perfect-panel/server/pkg/hertzx"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/orm"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/pkg/errors"
@@ -88,7 +89,7 @@ func Config(path string) (<-chan bool, *http.Server, error) {
 		if err != nil {
 			return nil, nil, err
 		}
-		zap.S().Infof("module registered on port %d", port)
+		zap.S().Infow("module registered", zap.Int("port", port))
 	}
 	// Create a new HTTP server
 	server := &http.Server{
@@ -110,10 +111,10 @@ func Config(path string) (<-chan bool, *http.Server, error) {
 		return nil, nil, fmt.Errorf("setup listener: %w", err)
 	}
 	server.Addr = listener.Addr().String()
-	zap.S().Infof("setup wizard at http://%s/init; use an SSH tunnel for remote access", server.Addr)
+	zap.S().Infow("setup wizard listening", zap.String("addr", server.Addr))
 	go func() {
 		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			zap.S().Errorf("setup listener failed: %v", err)
+			zap.S().Errorw("setup listener failed", logging.Err(err))
 			select {
 			case state.status <- false:
 			default:
@@ -239,7 +240,7 @@ func (state *setupState) handleInitConfig(c *hertzx.Context) {
 	}
 	// migrate database
 	if err = state.migrate(dbClient); err != nil {
-		zap.S().Errorf("[Init Database] Migrate failed: %v", err.Error())
+		zap.S().Errorw("migrate failed", zap.String("err", err.Error()))
 		c.JSON(http.StatusInternalServerError, hertzx.H{
 			"code": 500,
 			"msg":  "Database migration failed. Configuration was saved; fix the database and restart to resume installation. A new administrator password will be printed once on successful bootstrap.",
@@ -251,7 +252,7 @@ func (state *setupState) handleInitConfig(c *hertzx.Context) {
 
 	// create admin user
 	if err = state.createAdmin(c.Request.Context(), request.AdminEmail, request.AdminPassword, db, driver); err != nil {
-		zap.S().Errorf("[Init Database] Create admin user failed: %v", err.Error())
+		zap.S().Errorw("create admin user failed", zap.String("err", err.Error()))
 		c.JSON(http.StatusInternalServerError, hertzx.H{
 			"code": 500,
 			"msg":  "Admin user creation failed. Configuration was saved; restart to resume installation. A new administrator password will be printed once on successful bootstrap.",
@@ -321,7 +322,7 @@ func HandleDatabaseTest(c *hertzx.Context) {
 	}
 	db, driverName, err := orm.OpenSQL(orm.Mysql{Config: dbConfig})
 	if err != nil {
-		zap.S().Errorf("connect database failed, err: %v\n", err.Error())
+		zap.S().Errorw("database connection failed", logging.Err(err))
 		status = false
 		message = "Database connection failed"
 		goto result
@@ -331,7 +332,7 @@ func HandleDatabaseTest(c *hertzx.Context) {
 		defer tx.Close()
 	}
 	if err := tx.PingContext(c.Request.Context()); err != nil {
-		zap.S().Errorf("ping database failed, err: %v\n", err.Error())
+		zap.S().Errorw("database ping failed", logging.Err(err))
 		status = false
 		message = "Database connection failed"
 		goto result
@@ -339,7 +340,7 @@ func HandleDatabaseTest(c *hertzx.Context) {
 
 	tables, err = listDatabaseTables(tx, driverName)
 	if err != nil {
-		zap.S().Errorf("database table check failed, err: %v\n", err.Error())
+		zap.S().Errorw("database table check failed", logging.Err(err))
 		status = false
 		message = "Database table check failed"
 		goto result

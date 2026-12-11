@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-resty/resty/v2"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
 )
@@ -46,7 +47,7 @@ func GatewayPort() (int, error) {
 		var port int
 		_, err := fmt.Sscanf(value, "%d", &port)
 		if err != nil {
-			zap.S().Errorf("Failed to parse GATEWAY_PORT: %v Value %s", err.Error(), value)
+			zap.S().Errorw("gateway port parse failed", zap.String("value", value), logging.Err(err))
 			panic(err)
 		}
 		return port, nil
@@ -59,7 +60,7 @@ func RegisterModule(port int) error {
 	// 从环境变量中读取网关模块端口
 	gatewayPort, err := GatewayPort()
 	if err != nil {
-		zap.S().Errorf("Failed to determine GATEWAY_PORT: %v", err)
+		zap.S().Errorw("gateway port lookup failed", logging.Err(err))
 		return err
 	}
 
@@ -83,7 +84,7 @@ func RegisterModule(port int) error {
 	}).SetResult(&response).Post(RegisterAPI)
 
 	if err != nil {
-		zap.S().Errorf("Failed to register service: %v", err)
+		zap.S().Errorw("module registration request failed", logging.Err(err))
 		return err
 	}
 
@@ -92,10 +93,10 @@ func RegisterModule(port int) error {
 	}
 
 	if !response.Data.Success {
-		zap.S().Infof("Result: %v", result.String())
+		zap.S().Debugw("module registration rejected", zap.String("detail", logging.Clamp(result.String())))
 		return errors.New("failed to register module: " + response.Message)
 	}
-	zap.S().Infof("Module registered successfully: %s", response.Message)
+	zap.S().Infow("module registered", zap.String("message", logging.Clamp(response.Message)))
 	return nil
 }
 

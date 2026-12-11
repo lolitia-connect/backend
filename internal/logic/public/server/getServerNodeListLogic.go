@@ -35,7 +35,7 @@ func (l *GetServerNodeListLogic) GetServerNodeList() (resp *types.GetServerNodeL
 		Size: 1000,
 	})
 	if err != nil {
-		l.Logger.Errorw("[GetServerNodeList] Query Server List Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query server list error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query Server List Error")
 	}
 
@@ -45,7 +45,7 @@ func (l *GetServerNodeListLogic) GetServerNodeList() (resp *types.GetServerNodeL
 		// Unmarshal protocols
 		protocols, err := server.UnmarshalProtocols()
 		if err != nil {
-			l.Logger.Errorf("[GetServerNodeList] UnmarshalProtocols Error: %s", err.Error())
+			l.Logger.Errorw("unmarshal protocols error", zap.String("err", err.Error()))
 			continue
 		}
 
@@ -71,7 +71,7 @@ func (l *GetServerNodeListLogic) GetServerNodeList() (resp *types.GetServerNodeL
 		var cpu, mem float64
 		nodeStatus, err := l.svcCtx.Store.Node().StatusCache(l.ctx, server.Id)
 		if err != nil && !errors.Is(err, redis.Nil) {
-			l.Logger.Errorw("[GetServerNodeList] Get StatusCache Error: ", zap.Any("error", err.Error()), zap.Any("server_id", server.Id))
+			l.Logger.Errorw("get status cache error", zap.Any("err", err.Error()), zap.Any("server_id", server.Id))
 		} else {
 			cpu = nodeStatus.Cpu
 			mem = nodeStatus.Mem
@@ -127,7 +127,7 @@ func (l *GetServerNodeListLogic) countOnlineUsers(serverId int64, protocols []no
 		data, err := l.svcCtx.Store.Node().OnlineUserSubscribe(l.ctx, serverId, p.Type+":"+p.Id)
 		if err != nil {
 			if !errors.Is(err, redis.Nil) {
-				l.Logger.Errorw("[GetServerNodeList] OnlineUserSubscribe Error: ", zap.Any("error", err.Error()), zap.Any("server_id", serverId), zap.Any("protocol", p.Id))
+				l.Logger.Debugw("online user subscribe error", zap.Any("err", err.Error()), zap.Any("server_id", serverId), zap.Any("protocol", p.Id))
 			}
 			continue
 		}

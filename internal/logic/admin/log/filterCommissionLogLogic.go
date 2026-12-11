@@ -37,7 +37,7 @@ func (l *FilterCommissionLogLogic) FilterCommissionLog(req *types.FilterCommissi
 		ObjectID:  req.UserId,
 	})
 	if err != nil {
-		l.Logger.Errorw("Query User Commission Log failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query user commission log failed", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Query User Commission Log failed")
 	}
 	var list []types.CommissionLog
@@ -45,7 +45,7 @@ func (l *FilterCommissionLogLogic) FilterCommissionLog(req *types.FilterCommissi
 	for _, datum := range data {
 		var content log.Commission
 		if err = content.Unmarshal([]byte(datum.Content)); err != nil {
-			l.Logger.Errorf("unmarshal commission log content failed: %v", err.Error())
+			l.Logger.Errorw("unmarshal commission log content failed", zap.String("err", err.Error()))
 			continue
 		}
 		list = append(list, types.CommissionLog{

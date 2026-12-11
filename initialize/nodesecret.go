@@ -20,10 +20,10 @@ import (
 // silently cut them off. The operator rotates it from the admin panel and
 // reconfigures the nodes in the same window.
 func NodeSecret(svcCtx *svc.ServiceContext) {
-	zap.S().Debug("Node secret initialization")
+	zap.S().Debug("node secret initialization")
 	configs, err := svcCtx.Store.System().GetNodeConfig(context.Background())
 	if err != nil {
-		zap.S().Errorf("[NodeSecret] read node config error: %v", err.Error())
+		zap.S().Errorw("read node config error", zap.String("err", err.Error()))
 		panic(err)
 	}
 	var nodeConfig config.NodeDBConfig
@@ -33,15 +33,15 @@ func NodeSecret(svcCtx *svc.ServiceContext) {
 	case "":
 		secret, err := tool.GenerateNodeSecret(tool.NodeSecretLength)
 		if err != nil {
-			zap.S().Errorf("[NodeSecret] generate error: %v", err.Error())
+			zap.S().Errorw("generate error", zap.String("err", err.Error()))
 			panic(err)
 		}
 		if err := svcCtx.Store.System().UpdateValueByCategoryKey(context.Background(), "server", "NodeSecret", secret); err != nil {
-			zap.S().Errorf("[NodeSecret] persist error: %v", err.Error())
+			zap.S().Errorw("persist error", zap.String("err", err.Error()))
 			panic(err)
 		}
-		zap.S().Info("[NodeSecret] generated a random node secret, read it from the admin panel to configure nodes")
+		zap.S().Info("generated a random node secret, read it from the admin panel to configure nodes")
 	case tool.LegacyDefaultNodeSecret:
-		zap.S().Error("[NodeSecret] the node secret is still the well-known default, rotate it from the admin panel and reconfigure every node")
+		zap.S().Error("the node secret is still the well-known default, rotate it from the admin panel and reconfigure every node")
 	}
 }

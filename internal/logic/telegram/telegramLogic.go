@@ -14,6 +14,7 @@ import (
 	"github.com/perfect-panel/server/internal/config"
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tasklock"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -59,20 +60,20 @@ func (l *TelegramLogic) TelegramLogic(req *models.Update) {
 	switch cmd {
 	case "traffic":
 		if err := l.traffic(req.Message.Chat.ID); err != nil {
-			l.Logger.Error("[TelegramLogic] Traffic Error: ", zap.Any("error", err.Error()), zap.Any("command", cmd), zap.Any("chat_id", req.Message.Chat.ID))
+			l.Logger.Errorw("telegram command failed", zap.String("command", cmd), logging.Err(err))
 		}
 	case "bind":
 		if err := l.start(req); err != nil {
-			l.Logger.Error("[TelegramLogic] Bind Error: ", zap.Any("error", err.Error()), zap.Any("command", cmd), zap.Any("chat_id", req.Message.Chat.ID))
+			l.Logger.Errorw("telegram command failed", zap.String("command", cmd), logging.Err(err))
 		}
 	case "start":
 		if err := l.start(req); err != nil {
-			l.Logger.Error("[TelegramLogic] Start Error: ", zap.Any("error", err.Error()), zap.Any("command", cmd), zap.Any("chat_id", req.Message.Chat.ID))
+			l.Logger.Errorw("telegram command failed", zap.String("command", cmd), logging.Err(err))
 		}
 	default:
 		if cmd != "" {
 			if err := l.adminCommand(req.Message); err != nil {
-				l.Logger.Warnw("Telegram command failed", "command", cmd, "chat_id", req.Message.Chat.ID)
+				l.Logger.Warnw("telegram command failed", "command", cmd, "chat_id", req.Message.Chat.ID)
 			}
 		}
 	}
@@ -175,7 +176,7 @@ func (l *TelegramLogic) start(req *models.Update) error {
 	}
 	userId, err := l.redeemBinding(req.Message.Chat.ID, bindToken)
 	if err != nil {
-		l.Logger.Warnw("Telegram binding refused", "chat_id", req.Message.Chat.ID)
+		l.Logger.Warnw("telegram binding refused", "chat_id", req.Message.Chat.ID)
 		return l.sendMessage("Bind failed!", req.Message.Chat.ID)
 	}
 	text, err := RenderMarkdownV2(BindNotify, map[string]string{
@@ -183,7 +184,7 @@ func (l *TelegramLogic) start(req *models.Update) error {
 		"Time": time.Now().Format("2006-01-02 15:04:05"),
 	})
 	if err != nil {
-		l.Logger.Errorw("TelegramLogic start RenderTemplate Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("telegram logic start render template error", zap.Any("err", err.Error()))
 		return l.sendMessage("Bound successfully!", req.Message.Chat.ID)
 	}
 	return l.sendMarkdown(text, req.Message.Chat.ID)
@@ -234,7 +235,7 @@ func (l *TelegramLogic) redeemBinding(chatID int64, token string) (int64, error)
 		restoreCtx, restoreCancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 		defer restoreCancel()
 		if err := l.svcCtx.Redis.SetNX(restoreCtx, key, value, remaining).Err(); err != nil {
-			l.Logger.Errorw("Telegram binding token restore failed", "user_id", userID)
+			l.Logger.Errorw("telegram binding token restore failed", "user_id", userID)
 		}
 	}()
 	lock, acquired, err := tasklock.Acquire(ctx, l.svcCtx.Redis, fmt.Sprintf("telegram:bind:lock:%d", userID), 30*time.Second)

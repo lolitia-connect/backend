@@ -11,6 +11,7 @@ import (
 	"github.com/perfect-panel/server/internal/orderaudit"
 	"github.com/perfect-panel/server/internal/orderflow"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 
 	"github.com/hibiken/asynq"
 	"github.com/perfect-panel/server/internal/model/order"
@@ -54,25 +55,25 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 
 	u, ok := l.ctx.Value(constant.CtxKeyUser).(*user.User)
 	if !ok {
-		zap.S().Error("current user is not found in context")
+		zap.S().Debugw("request rejected", zap.String("reason", "request has no authenticated user"))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
 	if req.Quantity <= 0 {
-		l.Logger.Debugf("[Purchase] Quantity is less than or equal to 0, setting to 1")
+		l.Logger.Debugw("order quantity normalized", zap.Int("quantity", 1))
 		req.Quantity = 1
 	}
 
 	// Validate quantity limit
 	if req.Quantity > MaxQuantity {
-		l.Logger.Debugw("[Purchase] Quantity exceeds maximum limit", zap.Any("quantity", req.Quantity), zap.Any("max", MaxQuantity))
+		l.Logger.Debugw("quantity exceeds maximum limit", zap.Any("quantity", req.Quantity), zap.Any("max", MaxQuantity))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), "quantity exceeds maximum limit of %d", MaxQuantity)
 	}
 
 	// find user subscription
 	userSub, err := store.User().QueryUserSubscribe(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Debugw("database operation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user subscription error: %v", err.Error())
 	}
 	if l.svcCtx.Config.Subscribe.SingleModel {
@@ -88,7 +89,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 		if ent.IsNotFound(err) {
 			return nil, xerr.NewErrCode(xerr.SubscribeNotAvailable)
 		}
-		l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
+		l.Logger.Debugw("database operation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 	// check subscribe plan status
@@ -114,7 +115,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 
 	// Validate amount to prevent overflow
 	if amount > MaxOrderAmount {
-		l.Logger.Debugw("[Purchase] Order amount exceeds maximum limit",
+		l.Logger.Debugw("order amount exceeds maximum limit",
 			zap.Any("amount", amount),
 			zap.Any("max", MaxOrderAmount),
 			zap.Any("user_id", u.Id),
@@ -144,7 +145,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 		}
 		count, err := store.Order().CountUserCouponUsage(l.ctx, u.Id, req.Coupon)
 		if err != nil {
-			l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id), zap.Any("coupon", req.Coupon))
+			l.Logger.Debugw("database operation failed", logging.Err(err))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find coupon error: %v", err.Error())
 		}
 		if couponInfo.UserLimit > 0 && count >= couponInfo.UserLimit {
@@ -159,13 +160,13 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 		if ent.IsNotFound(err) {
 			return nil, xerr.NewErrCode(xerr.PaymentMethodNotFound)
 		}
-		l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Debugw("database operation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find payment method error: %v", err.Error())
 	}
 	// query user is new purchase or renewal
 	isNew, err := store.Order().IsUserEligibleForNewOrder(l.ctx, u.Id)
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("user_id", u.Id))
+		l.Logger.Debugw("database operation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user order error: %v", err.Error())
 	}
 	// create order
@@ -190,7 +191,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 		if sub.Quota > 0 {
 			count, e := txStore.User().CountUserSubscribesByUserAndSubscribe(l.ctx, u.Id, req.SubscribeId)
 			if e != nil {
-				l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", e.Error()), zap.Any("user_id", u.Id), zap.Any("subscribe_id", req.SubscribeId))
+				l.Logger.Debugw("database operation failed", logging.Err(e))
 				return e
 			}
 			if count >= sub.Quota {
@@ -200,7 +201,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 
 		walletInfo, e := txStore.Wallet().FindOneForUpdate(l.ctx, u.Id)
 		if e != nil {
-			l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", e.Error()), zap.Any("user_id", u.Id))
+			l.Logger.Debugw("database operation failed", logging.Err(e))
 			return e
 		}
 		orderInfo.GiftAmount, orderInfo.Amount = walletInfo.Reserve(amount)
@@ -210,7 +211,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 		}
 		orderInfo.Amount += orderInfo.FeeAmount
 		if orderInfo.Amount > MaxOrderAmount {
-			l.Logger.Debugw("[Purchase] Final order amount exceeds maximum limit after fee",
+			l.Logger.Debugw("final order amount exceeds maximum limit after fee",
 				zap.Any("amount", orderInfo.Amount),
 				zap.Any("max", MaxOrderAmount),
 				zap.Any("user_id", u.Id))
@@ -220,7 +221,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 		if orderInfo.GiftAmount > 0 {
 			walletInfo.GiftAmount -= orderInfo.GiftAmount
 			if e := txStore.Wallet().UpdateBalanceFields(l.ctx, walletInfo); e != nil {
-				l.Logger.Errorw("[Purchase] Database update error", zap.Any("error", e.Error()), zap.Any("wallet", walletInfo))
+				l.Logger.Debugw("database operation failed", logging.Err(e))
 				return e
 			}
 			// create deduction record
@@ -241,10 +242,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 				ObjectID: u.Id,
 				Content:  string(content),
 			}); e != nil {
-				l.Logger.Errorw("[Purchase] Database insert error",
-					zap.Any("error", e.Error()),
-					zap.Any("deductionLog", giftLog),
-				)
+				l.Logger.Debugw("order gift log insert failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(e))
 				return e
 			}
 		}
@@ -265,7 +263,7 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 	})
 	if err != nil {
 		if !xerr.IsRejection(err) {
-			l.Logger.Errorw("[Purchase] Order transaction failed", "error", err)
+			l.Logger.Debugw("order transaction failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 		}
 		var codeErr *xerr.CodeError
 		if errors.As(err, &codeErr) {
@@ -279,14 +277,14 @@ func (l *PurchaseLogic) Purchase(req *types.PurchaseOrderRequest) (resp *types.P
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Marshal payload error", zap.Any("error", err.Error()), zap.Any("payload", payload))
+		l.Logger.Warnw("close order payload marshal failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	}
-	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(25))
+	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Enqueue task error", zap.Any("error", err.Error()), zap.Any("task", task))
+		l.Logger.Warnw("close order enqueue failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	} else {
-		l.Logger.Infow("[Purchase] Enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Debugw("close order enqueued", zap.String("order_no", orderInfo.OrderNo), zap.String("task_id", taskInfo.ID))
 	}
 
 	return &types.PurchaseOrderResponse{

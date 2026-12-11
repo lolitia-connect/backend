@@ -15,6 +15,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/email"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/queue/types"
 )
 
@@ -51,22 +52,17 @@ func resolveSubject(configured, fallback string, data map[string]interface{}) st
 	}
 	rendered, err := renderEmailTemplate("subject", configured, data)
 	if err != nil {
-		zap.S().Error("[SendEmailLogic] Execute subject template failed",
-			zap.Any("error", err.Error()),
-			zap.Any("subject", configured),
-		)
+		logging.Sugar(logging.ModuleEmail).Warnw("email subject template render failed, sending raw text", logging.Err(err))
 		return configured
 	}
 	return rendered
 }
 func (l *SendEmailLogic) ProcessTask(ctx context.Context, task *asynq.Task) error {
+	logger := logging.Sugar(logging.ModuleEmail)
 	var payload types.SendEmailPayload
 	if err := json.Unmarshal(task.Payload(), &payload); err != nil {
-		zap.S().Error("[SendEmailLogic] Unmarshal payload failed",
-			zap.Any("error", err.Error()),
-			zap.Any("payload", task.Payload()),
-		)
-		return nil
+		logger.Warnw("email payload invalid", logging.Err(err))
+		return fmt.Errorf("invalid email payload: %w", asynq.SkipRetry)
 	}
 	if payload.Type == types.EmailTypeVerify {
 		if err := normalizeVerificationType(payload.Content); err != nil {
@@ -82,8 +78,9 @@ func (l *SendEmailLogic) ProcessTask(ctx context.Context, task *asynq.Task) erro
 	}
 	sender, err := email.NewSender(l.svcCtx.Config.Email.Platform, l.svcCtx.Config.Email.PlatformConfig, l.svcCtx.Config.Site.SiteName)
 	if err != nil {
-		zap.S().Error("[SendEmailLogic] NewSender failed", zap.Any("error", err.Error()))
-		return nil
+		// A misconfigured relay cannot be fixed by retrying the task.
+		logger.Warnw("email sender unavailable", zap.String("platform", l.svcCtx.Config.Email.Platform), logging.Err(err))
+		return fmt.Errorf("create email sender: %w", asynq.SkipRetry)
 	}
 	// The operator-configured subject of a typed notification wins over the
 	// literal queued by the producer; it renders with the same data as the
@@ -104,53 +101,36 @@ func (l *SendEmailLogic) ProcessTask(ctx context.Context, task *asynq.Task) erro
 		subjectTemplate = l.svcCtx.Config.Email.TrafficExceedEmailSubject
 	case types.EmailTypeCustom:
 		if payload.Content == nil {
-			zap.S().Error("[SendEmailLogic] Custom email content is empty",
-				zap.Any("payload", payload),
-			)
-			return nil
+			return fmt.Errorf("custom email content is empty: %w", asynq.SkipRetry)
 		}
 		if tpl, ok := payload.Content["content"].(string); !ok {
-			zap.S().Error("[SendEmailLogic] Custom email content is not a string",
-				zap.Any("payload", payload),
-			)
-			return nil
+			return fmt.Errorf("custom email content is not a string: %w", asynq.SkipRetry)
 		} else {
 			content = tpl
 		}
 	default:
-		zap.S().Error("[SendEmailLogic] Unsupported email type",
-			zap.Any("type", payload.Type),
-			zap.Any("payload", payload),
-		)
-		return nil
+		return fmt.Errorf("unsupported email type %q: %w", payload.Type, asynq.SkipRetry)
 	}
 	if bodyTemplate != "" {
 		rendered, renderErr := renderEmailTemplate(payload.Type, bodyTemplate, payload.Content)
 		if renderErr != nil {
-			zap.S().Error("[SendEmailLogic] Execute template failed",
-				zap.Any("error", renderErr.Error()),
-				zap.Any("template", bodyTemplate),
-				zap.Any("data", payload.Content),
-			)
-			return nil
+			return fmt.Errorf("render email template: %w: %v", asynq.SkipRetry, renderErr)
 		}
 		content = rendered
 	}
 	subject := resolveSubject(subjectTemplate, payload.Subject, payload.Content)
 	messageLog.Subject = subject
 
-	err = email.SendContext(ctx, sender, []string{payload.Email}, subject, content)
-	if err != nil {
-		zap.S().Error("[SendEmailLogic] Send email failed", zap.Any("error", err.Error()))
+	if err := email.SendContext(ctx, sender, []string{payload.Email}, subject, content); err != nil {
+		// Transient relay problems are worth a retry; the queue records the
+		// failure once it is final.
+		logger.Debugw("email delivery failed", zap.String("platform", messageLog.Platform), logging.Err(err))
 		return err
 	}
 	messageLog.Status = 1
 	emailLog, err := messageLog.Marshal()
 	if err != nil {
-		zap.S().Error("[SendEmailLogic] Marshal message log failed",
-			zap.Any("error", err.Error()),
-			zap.Any("messageLog", messageLog),
-		)
+		logger.Warnw("email message log marshal failed", logging.Err(err))
 		return nil
 	}
 
@@ -160,10 +140,7 @@ func (l *SendEmailLogic) ProcessTask(ctx context.Context, task *asynq.Task) erro
 		ObjectID: 0,
 		Content:  string(emailLog),
 	}); err != nil {
-		zap.S().Error("[SendEmailLogic] Insert email log failed",
-			zap.Any("error", err.Error()),
-			zap.Any("emailLog", string(emailLog)),
-		)
+		logger.Warnw("email message log insert failed", logging.Err(err))
 		return nil
 	}
 	return nil

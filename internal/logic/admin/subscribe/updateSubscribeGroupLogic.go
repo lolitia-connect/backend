@@ -33,7 +33,7 @@ func (l *UpdateSubscribeGroupLogic) UpdateSubscribeGroup(req *types.UpdateSubscr
 		Description: req.Description,
 	})
 	if err != nil {
-		l.Logger.Error("[UpdateSubscribeGroup] update subscribe group failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update subscribe group failed", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update subscribe group failed: %v", err.Error())
 	}
 	return nil

@@ -7,6 +7,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"go.uber.org/zap"
 )
@@ -34,7 +35,7 @@ func (l *GetPreSendEmailCountLogic) GetPreSendEmailCount(req *types.GetPreSendEm
 		RegisterEndTime:   req.RegisterEndTime,
 	})
 	if err != nil {
-		l.Logger.Errorf("[GetPreSendEmailCount] Count error: %v", err)
+		l.Logger.Debugw("email recipient count failed", logging.Err(err))
 		return nil, xerr.NewErrMsg("Failed to count emails")
 	}
 

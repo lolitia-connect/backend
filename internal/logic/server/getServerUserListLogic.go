@@ -171,7 +171,7 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 		l.response.SetHeader("ETag", etag)
 		err = json.Unmarshal(cache, resp)
 		if err != nil {
-			l.Logger.Errorw("[ServerUserListCacheKey] json unmarshal error", zap.Any("error", err.Error()))
+			l.Logger.Debugw("json unmarshal error", zap.Any("err", err.Error()))
 			return nil, err
 		}
 		return resp, nil
@@ -194,9 +194,9 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 	})
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			l.Logger.Errorw("FilterNodeList timed out while refreshing server user list", zap.Error(err))
+			l.Logger.Debugw("filter node list timed out while refreshing server user list", zap.Error(err))
 		} else {
-			l.Logger.Errorw("FilterNodeList error", zap.Error(err))
+			l.Logger.Debugw("filter node list error", zap.Error(err))
 		}
 		return nil, err
 	}
@@ -244,14 +244,14 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 			NodeGroupIds: nodeGroupIds,
 		})
 		if err != nil {
-			l.Logger.Errorw("FilterListByNodeGroups error", zap.Any("error", err.Error()))
+			l.Logger.Debugw("filter list by node groups error", zap.Any("err", err.Error()))
 			return nil, err
 		}
 	} else {
 		// 传统模式：查询匹配节点 ID 或 tags 的订阅
 		subs, err = l.queryMatchedSubscribes(nodeIds, nodeTags)
 		if err != nil {
-			l.Logger.Errorw("FilterList error", zap.Any("error", err.Error()))
+			l.Logger.Debugw("filter list error", zap.Any("err", err.Error()))
 			return nil, err
 		}
 	}
@@ -393,7 +393,7 @@ func (l *GetServerUserListLogic) getExpiredUsers(serverNodeGroupIds []int64) ([]
 
 	expiredSubs, err := l.svcCtx.Store.User().FindUserSubscribesByStatus(l.ctx, 3)
 	if err != nil {
-		l.Logger.Errorw("query expired subscriptions failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query expired subscriptions failed", zap.Any("err", err.Error()))
 		return nil, 0
 	}
 
@@ -468,8 +468,8 @@ func (l *GetServerUserListLogic) calculateEffectiveSpeedLimit(sub *subscribe.Sub
 
 	var trafficLimitRules []types.TrafficLimit
 	if err := json.Unmarshal([]byte(sub.TrafficLimit), &trafficLimitRules); err != nil {
-		l.Logger.Errorw("[calculateEffectiveSpeedLimit] Failed to unmarshal traffic_limit",
-			zap.Any("error", err.Error()),
+		l.Logger.Debugw("failed to unmarshal traffic_limit",
+			zap.Any("err", err.Error()),
 			zap.Any("traffic_limit", sub.TrafficLimit))
 		return baseSpeedLimit
 	}
@@ -505,8 +505,8 @@ func (l *GetServerUserListLogic) calculateEffectiveSpeedLimit(sub *subscribe.Sub
 
 		usedTraffic, err := l.svcCtx.Store.TrafficLog().SumByUserSubscribeAndTimeRange(l.ctx, userSub.UserId, userSub.Id, startTime, endTime)
 		if err != nil {
-			l.Logger.Errorw("[calculateEffectiveSpeedLimit] Failed to query traffic usage",
-				zap.Any("error", err.Error()),
+			l.Logger.Errorw("failed to query traffic usage",
+				zap.Any("err", err.Error()),
 				zap.Any("user_id", userSub.UserId),
 				zap.Any("subscribe_id", userSub.Id))
 			continue

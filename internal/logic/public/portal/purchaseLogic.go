@@ -16,6 +16,7 @@ import (
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/authmethod"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/payment"
 	"github.com/perfect-panel/server/pkg/random"
 	"github.com/perfect-panel/server/pkg/tool"
@@ -65,7 +66,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 	// find subscribe plan
 	sub, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, req.SubscribeId)
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("subscribe_id", req.SubscribeId))
+		l.Logger.Debugw("subscribe query failed", zap.Int64("subscribe_id", req.SubscribeId), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 
@@ -123,7 +124,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 	// find payment method
 	paymentConfig, err := l.svcCtx.Store.Payment().FindOne(l.ctx, req.Payment)
 	if err != nil {
-		l.Logger.Error("[Purchase] Database query error", zap.Any("error", err.Error()), zap.Any("payment", req.Payment))
+		l.Logger.Debugw("payment method query failed", zap.Int64("payment_id", req.Payment), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.PaymentMethodNotFound), "find payment method error: %v", err.Error())
 	}
 
@@ -182,7 +183,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 				return err
 			}
 		}
-		l.Logger.Infow("[Purchase] Guest order", zap.Any("order_no", orderInfo.OrderNo), zap.Any("identifier", req.Identifier))
+		l.Logger.Debugw("guest order created", zap.String("order_no", orderInfo.OrderNo))
 
 		// Decrease subscribe plan stock
 		if err := store.Subscribe().ReserveInventory(l.ctx, sub.Id); err != nil {
@@ -199,7 +200,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 		return orderaudit.InsertCreated(l.ctx, store.Log(), orderInfo, orderaudit.SourceGuest)
 	})
 	if err != nil {
-		l.Logger.Errorw("[Purchase] Database transaction error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("guest order transaction failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "transaction error: %v", err.Error())
 	}
 	// Deferred task
@@ -208,14 +209,14 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 	}
 	val, err := json.Marshal(payload)
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder Task] Marshal payload error", zap.Any("error", err.Error()), zap.Any("payload", payload))
+		l.Logger.Warnw("close order payload marshal failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	}
-	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(25))
+	task := asynq.NewTask(queue.DeferCloseOrder, val, asynq.MaxRetry(5))
 	taskInfo, err := l.svcCtx.Queue.Enqueue(task, asynq.ProcessIn(CloseOrderTimeMinutes*time.Minute))
 	if err != nil {
-		l.Logger.Errorw("[CloseOrder Task] Enqueue task error", zap.Any("error", err.Error()), zap.Any("task", taskInfo))
+		l.Logger.Warnw("close order enqueue failed", zap.String("order_no", orderInfo.OrderNo), logging.Err(err))
 	} else {
-		l.Logger.Infow("[CloseOrder Task] Enqueue task success", zap.Any("TaskID", taskInfo.ID))
+		l.Logger.Debugw("close order enqueued", zap.String("order_no", orderInfo.OrderNo), zap.String("task_id", taskInfo.ID))
 	}
 	resp = &types.PortalPurchaseResponse{OrderNo: orderInfo.OrderNo, CheckoutToken: checkoutToken}
 	return resp, nil

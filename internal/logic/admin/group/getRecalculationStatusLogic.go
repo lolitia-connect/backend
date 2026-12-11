@@ -37,7 +37,7 @@ func (l *GetRecalculationStatusLogic) GetRecalculationStatus() (resp *types.Reca
 			}
 			return resp, nil
 		}
-		l.Logger.Errorw("failed to get group history", zap.Any("error", err.Error()))
+		l.Logger.Debugw("failed to get group history", zap.Any("err", err.Error()))
 		return nil, err
 	}
 

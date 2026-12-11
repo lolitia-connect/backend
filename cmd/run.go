@@ -54,7 +54,7 @@ func run() error {
 	services, resources := getServers()
 	defer func() {
 		if err := resources.Close(); err != nil {
-			zap.S().Errorf("close service resources: %v", err)
+			logging.NamedLogger(logging.ModuleShutdown).Warn("close service resources failed", logging.Err(err))
 		}
 	}()
 	defer services.Stop()
@@ -67,6 +67,9 @@ func run() error {
 	case err := <-result:
 		return err
 	case <-quit:
+		// Mark the shutdown first so infrastructure errors caused by stopping
+		// services are recorded as debug instead of raising issues.
+		logging.BeginShutdown()
 		services.Stop()
 		return <-result
 	}
@@ -78,14 +81,17 @@ func getServers() (*service.Group, *svc.ServiceContext) {
 	if _, err := os.Stat(startConfigPath); os.IsNotExist(err) {
 		if dir := filepath.Dir(startConfigPath); dir != "." {
 			if err = os.MkdirAll(dir, 0750); err != nil {
-				log.Fatalf("Please create the directory %s and place the configuration file %s in it.\n", dir, startConfigPath)
+				log.Fatalf("please create the directory %s and place the configuration file %s in it", dir, startConfigPath)
 			}
 		}
 		// create new config file
 		file, err := os.OpenFile(startConfigPath, os.O_CREATE|os.O_WRONLY, 0600)
 		if err != nil {
-			zap.S().Errorf("Please create the configuration file %s.\n", startConfigPath)
-			panic(fmt.Sprintf("Please create the configuration file %s.\n", startConfigPath))
+			zap.S().Errorw("configuration file could not be created",
+				zap.String("path", startConfigPath),
+				logging.Err(err),
+			)
+			panic(fmt.Sprintf("please create the configuration file %s\n", startConfigPath))
 		}
 		_ = file.Close()
 	}
@@ -111,7 +117,7 @@ func getServers() (*service.Group, *svc.ServiceContext) {
 	}
 	// init logger
 	if err := logging.SetUp(c.Logger); err != nil {
-		zap.S().Errorf("Logger setup failed: %v", err.Error())
+		zap.S().Errorw("logger setup failed", logging.Err(err))
 	}
 
 	// init service context

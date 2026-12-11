@@ -26,7 +26,7 @@ func NewQueryTicketWaitReplyLogic(ctx context.Context, svcCtx *svc.ServiceContex
 func (l *QueryTicketWaitReplyLogic) QueryTicketWaitReply() (resp *types.TicketWaitRelpyResponse, err error) {
 	count, err := l.svcCtx.Store.Ticket().QueryWaitReplyTotal(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("[QueryTicketWaitReply] Query Database Error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return nil, err
 	}
 	return &types.TicketWaitRelpyResponse{

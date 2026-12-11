@@ -55,7 +55,7 @@ func (a *QueueAdapter) Enqueue(taskName string, payload map[string]interface{}) 
 	if err != nil {
 		return fmt.Errorf("marshal payload: %w", err)
 	}
-	task := asynq.NewTask(taskName, data)
+	task := asynq.NewTask(taskName, data, asynq.MaxRetry(3))
 	_, err = a.client.Enqueue(task)
 	return err
 }

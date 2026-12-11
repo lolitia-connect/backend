@@ -40,16 +40,16 @@ func (c *Client) SendCode(area, mobile, code string) error {
 		"code": code,
 	})
 	if err != nil {
-		zap.S().Error("twilio send code render template error", zap.Any("error", err.Error()), zap.Any("template", c.config.Template), zap.Any("code", code))
+		zap.S().Errorw("twilio send code render template error", zap.Any("err", err.Error()), zap.Any("template", c.config.Template), zap.Any("code", code))
 	}
 	params.SetBody(text)
 	resp, err := c.client.Api.CreateMessage(params)
 	if err != nil {
-		zap.S().Error("twilio send code error", zap.Any("error", err.Error()), zap.Any("params", params))
-		return fmt.Errorf("twilio send code error: %s", err.Error())
+		zap.S().Errorw("twilio send code error", zap.Any("err", err.Error()), zap.Any("params", params))
+		return fmt.Errorf("twilio send code error: %w", err)
 	}
 	if resp.ErrorCode != nil {
-		zap.S().Error("twilio send code error", zap.Any("error_code", *resp.ErrorCode), zap.Any("error_message", *resp.ErrorMessage))
+		zap.S().Errorw("twilio send code error", zap.Any("error_code", *resp.ErrorCode), zap.Any("error_message", *resp.ErrorMessage))
 		return fmt.Errorf("twilio send code error: %s", *resp.ErrorMessage)
 	}
 	return nil

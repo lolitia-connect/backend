@@ -13,6 +13,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tasklock"
 )
 
@@ -27,6 +28,8 @@ func NewCheckSubscriptionLogic(svc *svc.ServiceContext) *CheckSubscriptionLogic 
 }
 
 func (l *CheckSubscriptionLogic) ProcessTask(ctx context.Context, _ *asynq.Task) error {
+	logger := logging.Sugar(logging.ModuleSubscription)
+	started := time.Now()
 	lock, held, err := tasklock.Acquire(ctx, l.svc.Redis, "subscription:sweep:lock", 5*time.Minute)
 	if err != nil || !held {
 		return err
@@ -36,6 +39,7 @@ func (l *CheckSubscriptionLogic) ProcessTask(ctx context.Context, _ *asynq.Task)
 	defer cancel(nil)
 	stop := lock.KeepAlive(ctx, 5*time.Minute, cancel)
 	defer stop()
+	finishedCount := 0
 	for _, status := range []uint8{2, 3} {
 		var finished []*user.Subscribe
 		err := l.svc.Store.InTx(ctx, func(store repository.Store) error {
@@ -55,16 +59,18 @@ func (l *CheckSubscriptionLogic) ProcessTask(ctx context.Context, _ *asynq.Task)
 		if err != nil {
 			return err
 		}
+		finishedCount += len(finished)
 		l.clearServerCache(ctx, finished...)
 		if status == 2 {
-			err = l.sendTrafficNotify(ctx, finishedSubscriptionIDs(finished))
+			l.sendTrafficNotify(ctx, finishedSubscriptionIDs(finished))
 		} else {
-			err = l.sendExpiredNotify(ctx, finishedSubscriptionIDs(finished))
-		}
-		if err != nil {
-			return err
+			l.sendExpiredNotify(ctx, finishedSubscriptionIDs(finished))
 		}
 	}
+	logger.Infow("subscription sweep completed",
+		zap.Int("finished_count", finishedCount),
+		logging.DurationMS(time.Since(started)),
+	)
 	return nil
 }
 
@@ -78,83 +84,78 @@ func finishedSubscriptionIDs(subscriptions []*user.Subscribe) []int64 {
 	return ids
 }
 
-func (l *CheckSubscriptionLogic) sendExpiredNotify(ctx context.Context, subs []int64) error {
-	for _, id := range subs {
-		sub, err := l.svc.Store.User().FindOneUserSubscribe(ctx, id)
-		if err != nil {
-			zap.S().Errorw("[CheckSubscription] FindOneUserSubscribe failed", zap.Any("error", err.Error()))
-			continue
-		}
-		method, err := l.svc.Store.User().FindUserAuthMethodByUserId(ctx, "email", sub.UserId)
-		if err != nil {
-			zap.S().Errorw("[CheckSubscription] FindUserAuthMethodByUserId failed", zap.Any("error", err.Error()), zap.Any("user_id", sub.UserId))
-			continue
-		}
-		var taskPayload queue.SendEmailPayload
-		taskPayload.Type = queue.EmailTypeExpiration
-		taskPayload.Email = method.AuthIdentifier
-		taskPayload.Subject = "Subscription Expired"
-		taskPayload.Content = map[string]interface{}{
+func (l *CheckSubscriptionLogic) sendExpiredNotify(ctx context.Context, subs []int64) {
+	l.notifySubscribers(ctx, subs, queue.EmailTypeExpiration, "Subscription Expired", func(sub *user.SubscribeDetails) map[string]interface{} {
+		return map[string]interface{}{
 			"SiteLogo":   l.svc.Config.Site.SiteLogo,
 			"SiteName":   l.svc.Config.Site.SiteName,
 			"ExpireDate": sub.ExpireTime.In(time.Local).Format("2006-01-02 15:04:05"),
 		}
-		payloadBuy, err := json.Marshal(taskPayload)
-		if err != nil {
-			zap.S().Errorw("[CheckSubscription] Marshal payload failed", zap.Any("error", err.Error()))
-			continue
-		}
-		task := asynq.NewTask(queue.ForthwithSendEmail, payloadBuy, asynq.MaxRetry(3))
-		taskInfo, err := l.svc.Queue.Enqueue(task)
-		if err != nil {
-			zap.S().Errorw("[CheckSubscription] Enqueue task failed", zap.Any("error", err.Error()), zap.Any("payload", string(payloadBuy)))
-			continue
-		}
-		zap.S().Infow("[CheckSubscription] Send email success",
-			zap.Any("taskID", taskInfo.ID), zap.Any("User", sub.UserId),
-			zap.Any("Email", method.AuthIdentifier),
-		)
-	}
-	return nil
+	})
 }
 
-func (l *CheckSubscriptionLogic) sendTrafficNotify(ctx context.Context, subs []int64) error {
+func (l *CheckSubscriptionLogic) sendTrafficNotify(ctx context.Context, subs []int64) {
+	l.notifySubscribers(ctx, subs, queue.EmailTypeTrafficExceed, "Subscription Traffic Exceed", func(*user.SubscribeDetails) map[string]interface{} {
+		return map[string]interface{}{
+			"SiteLogo": l.svc.Config.Site.SiteLogo,
+			"SiteName": l.svc.Config.Site.SiteName,
+		}
+	})
+}
+
+// notifySubscribers queues one e-mail per finished subscription. Failures are
+// per-recipient: the sweep already committed the state change, and failing the
+// task would repeat the whole sweep on the next scheduled run.
+func (l *CheckSubscriptionLogic) notifySubscribers(ctx context.Context, subs []int64, emailType, subject string, content func(*user.SubscribeDetails) map[string]interface{}) {
+	logger := logging.Sugar(logging.ModuleSubscription)
+	queued, failed := 0, 0
 	for _, id := range subs {
 		sub, err := l.svc.Store.User().FindOneUserSubscribe(ctx, id)
 		if err != nil {
-			zap.S().Errorw("[CheckSubscription] FindOneUserSubscribe failed", zap.Any("error", err.Error()))
+			failed++
+			logger.Debugw("subscription notification lookup failed",
+				zap.Int64("user_subscribe_id", id),
+				logging.Err(err),
+			)
 			continue
 		}
 		method, err := l.svc.Store.User().FindUserAuthMethodByUserId(ctx, "email", sub.UserId)
 		if err != nil {
-			zap.S().Errorw("[CheckSubscription] FindUserAuthMethodByUserId failed", zap.Any("error", err.Error()), zap.Any("user_id", sub.UserId))
+			failed++
+			logger.Debugw("subscription notification recipient lookup failed",
+				zap.Int64("user_id", sub.UserId),
+				logging.Err(err),
+			)
 			continue
 		}
-		var taskPayload queue.SendEmailPayload
-		taskPayload.Type = queue.EmailTypeTrafficExceed
-		taskPayload.Email = method.AuthIdentifier
-		taskPayload.Subject = "Subscription Traffic Exceed"
-		taskPayload.Content = map[string]interface{}{
-			"SiteLogo": l.svc.Config.Site.SiteLogo,
-			"SiteName": l.svc.Config.Site.SiteName,
-		}
-		payloadBuy, err := json.Marshal(taskPayload)
+		encoded, err := json.Marshal(queue.SendEmailPayload{
+			Type:    emailType,
+			Email:   method.AuthIdentifier,
+			Subject: subject,
+			Content: content(sub),
+		})
 		if err != nil {
-			zap.S().Errorw("[CheckSubscription] Marshal payload failed", zap.Any("error", err.Error()))
+			failed++
+			logger.Debugw("subscription notification payload marshal failed",
+				zap.Int64("user_id", sub.UserId),
+				logging.Err(err),
+			)
 			continue
 		}
-		task := asynq.NewTask(queue.ForthwithSendEmail, payloadBuy, asynq.MaxRetry(3))
-		taskInfo, err := l.svc.Queue.Enqueue(task)
-		if err != nil {
-			zap.S().Errorw("[CheckSubscription] Enqueue task failed", zap.Any("error", err.Error()), zap.Any("payload", string(payloadBuy)))
+		if _, err := l.svc.Queue.Enqueue(asynq.NewTask(queue.ForthwithSendEmail, encoded, asynq.MaxRetry(3))); err != nil {
+			failed++
+			logger.Warnw("subscription notification enqueue failed",
+				zap.Int64("user_id", sub.UserId),
+				logging.Err(err),
+			)
 			continue
 		}
-		zap.S().Infow("[CheckSubscription] Send email success",
-			zap.Any("taskID", taskInfo.ID), zap.Any("User", sub.UserId),
-			zap.Any("Email", method.AuthIdentifier),
-		)
+		queued++
 	}
-	return nil
+	logger.Debugw("subscription notifications enqueued",
+		zap.Int("queued", queued),
+		zap.Int("failed", failed),
+	)
 }
 
 func (l *CheckSubscriptionLogic) clearServerCache(ctx context.Context, userSubs ...*user.Subscribe) {
@@ -165,9 +166,12 @@ func (l *CheckSubscriptionLogic) clearServerCache(ctx context.Context, userSubs 
 		}
 	}
 
-	for sub, _ := range subs {
+	for sub := range subs {
 		if err := l.svc.Store.Subscribe().ClearCache(ctx, sub); err != nil {
-			zap.S().Errorw("[CheckSubscription] ClearCache failed", zap.Any("error", err.Error()), zap.Any("subscribe_id", sub))
+			logging.Sugar(logging.ModuleSubscription).Warnw("subscription cache clear failed",
+				zap.Int64("subscribe_id", sub),
+				logging.Err(err),
+			)
 		}
 	}
 }

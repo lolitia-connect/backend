@@ -6,6 +6,7 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/exchangeRate"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"go.uber.org/zap"
 )
@@ -20,10 +21,10 @@ func NewRateLogic(svcCtx *svc.ServiceContext) *RateLogic {
 }
 
 func (l *RateLogic) ProcessTask(ctx context.Context, _ *asynq.Task) error {
+	logger := logging.NamedLogger(logging.ModuleConfiguration)
 	// Retrieve system currency configuration
 	currency, err := l.svcCtx.Store.System().GetCurrencyConfig(ctx)
 	if err != nil {
-		zap.S().Errorw("[PurchaseCheckout] GetCurrencyConfig error", zap.Any("error", err.Error()))
 		return err
 	}
 	// Parse currency configuration
@@ -36,16 +37,20 @@ func (l *RateLogic) ProcessTask(ctx context.Context, _ *asynq.Task) error {
 
 	// Skip conversion if no exchange rate API key configured
 	if configs.AccessKey == "" {
-		zap.S().Debugf("[RateLogic] skip exchange rate, no access key configured")
+		logger.Debug("exchange rate refresh skipped", zap.String("reason", "no access key configured"))
 		return nil
 	}
 	// Update exchange rates
 	result, err := l.quote(configs.CurrencyUnit, "CNY", configs.AccessKey, 1)
 	if err != nil {
-		zap.S().Errorw("[RateLogic] GetExchangeRete error", zap.Any("error", err.Error()))
+		logger.Warn("exchange rate refresh failed", zap.String("base", configs.CurrencyUnit), logging.Err(err))
 		return err
 	}
 	l.svcCtx.SetCNYRate(configs.CurrencyUnit, result)
-	zap.S().Infof("[RateLogic] GetExchangeRete success, result: %+v", result)
+	logger.Info("exchange rate refreshed",
+		zap.String("base", configs.CurrencyUnit),
+		zap.String("quote", "CNY"),
+		zap.Float64("rate", result),
+	)
 	return nil
 }

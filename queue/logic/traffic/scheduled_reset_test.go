@@ -34,7 +34,9 @@ func TestScheduledTrafficResetRetriesOnlyAfterRollingBack(t *testing.T) {
 		})
 	})
 	logic := NewResetTrafficLogic(service)
-	require.ErrorIs(t, logic.ProcessTask(ctx, nil), failure)
+	// The task owns its retry budget: a failure schedules a delayed rerun and is
+	// acknowledged, so the queue never archives it as "retry exhausted".
+	require.NoError(t, logic.ProcessTask(ctx, nil))
 	unchanged := service.Ent.UserSubscribe.GetX(ctx, subscription.ID)
 	require.Equal(t, subscription.Upload, unchanged.Upload)
 	require.Equal(t, subscription.Download, unchanged.Download)
@@ -88,7 +90,9 @@ func TestScheduledResetResumesAcrossCyclesWithoutLosingNewTraffic(t *testing.T) 
 		})
 	})
 	worker := NewResetTrafficLogic(service)
-	require.ErrorIs(t, worker.ProcessTask(ctx, nil), unavailable)
+	// A failure while the yearly plan is being archived schedules a delayed
+	// rerun and is acknowledged.
+	require.NoError(t, worker.ProcessTask(ctx, nil))
 	require.Equal(t, yearly.ID, db.SystemLog.Query().OnlyX(ctx).ObjectID)
 	require.Zero(t, db.UserSubscribe.GetX(ctx, yearly.ID).Download)
 	for _, item := range []*ent.UserSubscribe{first, monthly} {

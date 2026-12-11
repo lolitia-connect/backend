@@ -17,6 +17,7 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/internal/usersession"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/oauth/apple"
 	"github.com/perfect-panel/server/pkg/oauth/facebook"
 	"github.com/perfect-panel/server/pkg/oauth/github"
@@ -60,7 +61,7 @@ type OAuthLoginGetTokenLogic struct {
 // NewOAuthLoginGetTokenLogic OAuth login get token
 func NewOAuthLoginGetTokenLogic(ctx context.Context, svcCtx *svc.ServiceContext) *OAuthLoginGetTokenLogic {
 	return &OAuthLoginGetTokenLogic{
-		Logger: zap.S(),
+		Logger: logging.Sugar(logging.ModuleOAuth),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
@@ -73,12 +74,11 @@ func (l *OAuthLoginGetTokenLogic) OAuthLoginGetToken(req *types.OAuthLoginGetTok
 	requestID := uuidx.NewUUID().String()
 	loginStatus := false
 	var userInfo *user.User
+	started := time.Now()
 
-	l.Logger.Infow("oauth login request started",
-		zap.Any("request_id", requestID),
-		zap.Any("method", req.Method),
-		zap.Any("ip", ip),
-		zap.Any("user_agent", userAgent),
+	l.Logger.Debugw("oauth login request started",
+		zap.String("request_id", requestID),
+		zap.String("method", req.Method),
 	)
 
 	defer func() {
@@ -94,10 +94,11 @@ func (l *OAuthLoginGetTokenLogic) OAuthLoginGetToken(req *types.OAuthLoginGetTok
 		// placeholder email have been written.
 		if pending, ok := err.(*oauthRegistrationPending); ok {
 			l.Logger.Infow("oauth login requires additional registration input",
-				zap.Any("request_id", requestID),
-				zap.Any("method", req.Method),
-				zap.Any("invite_required", pending.inviteRequired),
-				zap.Any("email_required", pending.emailRequired),
+				zap.String("request_id", requestID),
+				zap.String("provider", req.Method),
+				zap.Bool("invite_required", pending.inviteRequired),
+				zap.Bool("email_required", pending.emailRequired),
+				logging.DurationMS(time.Since(started)),
 			)
 			return &types.LoginResponse{
 				InviteRequired: pending.inviteRequired,
@@ -115,12 +116,21 @@ func (l *OAuthLoginGetTokenLogic) OAuthLoginGetToken(req *types.OAuthLoginGetTok
 	}
 
 	loginStatus = true
+	// One terminal record per login: the provider, the outcome and the timing.
+	// The identity itself is not logged; user_id is enough to correlate.
+	l.Logger.Infow("oauth login completed",
+		zap.String("request_id", requestID),
+		zap.String("provider", req.Method),
+		zap.String("outcome", "success"),
+		zap.Int64("user_id", userInfo.Id),
+		logging.DurationMS(time.Since(started)),
+	)
 	return &types.LoginResponse{Token: token}, nil
 }
 
 func (l *OAuthLoginGetTokenLogic) google(req *types.OAuthLoginGetTokenRequest, requestID, ip, userAgent string) (*user.User, error) {
 	startTime := time.Now()
-	l.Logger.Infow("google oauth processing started",
+	l.Logger.Debugw("google oauth processing started",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthGoogle),
 	)
@@ -130,14 +140,13 @@ func (l *OAuthLoginGetTokenLogic) google(req *types.OAuthLoginGetTokenRequest, r
 		l.Logger.Debugw("failed to parse google callback data",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthGoogle),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "parse callback data failed: %v", err)
 	}
 
 	l.Logger.Debugw("google oauth state validation started",
 		zap.Any("request_id", requestID),
-		zap.Any("state", request.State),
 	)
 
 	redirect, err := l.validateStateCode(OAuthGoogle, request.State, requestID)
@@ -158,15 +167,14 @@ func (l *OAuthLoginGetTokenLogic) google(req *types.OAuthLoginGetTokenRequest, r
 
 	l.Logger.Debugw("exchanging google authorization code for token",
 		zap.Any("request_id", requestID),
-		zap.Any("redirect_url", redirect),
 	)
 
 	token, err := client.Exchange(l.ctx, request.Code)
 	if err != nil {
-		l.Logger.Errorw("failed to exchange google authorization code",
+		l.Logger.Debugw("failed to exchange google authorization code",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthGoogle),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "exchange token failed: %v", err)
 	}
@@ -177,19 +185,17 @@ func (l *OAuthLoginGetTokenLogic) google(req *types.OAuthLoginGetTokenRequest, r
 
 	googleUserInfo, err := client.GetUserInfo(token.AccessToken)
 	if err != nil {
-		l.Logger.Errorw("failed to get google user info",
+		l.Logger.Debugw("failed to get google user info",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthGoogle),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "get user info failed: %v", err)
 	}
 
-	l.Logger.Infow("google oauth processing completed",
+	l.Logger.Debugw("google oauth processing completed",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthGoogle),
-		zap.Any("openid", googleUserInfo.OpenID),
-		zap.Any("email", googleUserInfo.Email),
 		zap.Any("duration_ms", time.Since(startTime).Milliseconds()),
 	)
 
@@ -198,7 +204,7 @@ func (l *OAuthLoginGetTokenLogic) google(req *types.OAuthLoginGetTokenRequest, r
 
 func (l *OAuthLoginGetTokenLogic) github(req *types.OAuthLoginGetTokenRequest, requestID, ip, userAgent string) (*user.User, error) {
 	startTime := time.Now()
-	l.Logger.Infow("github oauth processing started", zap.Any("request_id", requestID), zap.Any("provider", OAuthGithub))
+	l.Logger.Debugw("github oauth processing started", zap.Any("request_id", requestID), zap.Any("provider", OAuthGithub))
 
 	var request oauthRequest
 	if err := tool.CloneMapToStruct(req.Callback.(map[string]interface{}), &request); err != nil {
@@ -224,21 +230,20 @@ func (l *OAuthLoginGetTokenLogic) github(req *types.OAuthLoginGetTokenRequest, r
 
 	token, err := client.Exchange(l.ctx, request.Code)
 	if err != nil {
-		l.Logger.Errorw("failed to exchange github authorization code", zap.Any("request_id", requestID), zap.Any("error", err.Error()))
+		l.Logger.Debugw("failed to exchange github authorization code", zap.Any("request_id", requestID), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "exchange token failed: %v", err)
 	}
 
 	githubUserInfo, err := client.GetUserInfo(token.AccessToken)
 	if err != nil {
-		l.Logger.Errorw("failed to get github user info", zap.Any("request_id", requestID), zap.Any("error", err.Error()))
+		l.Logger.Debugw("failed to get github user info", zap.Any("request_id", requestID), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "get user info failed: %v", err)
 	}
 
 	openID := strconv.FormatInt(githubUserInfo.OpenID, 10)
-	l.Logger.Infow("github oauth processing completed",
+	l.Logger.Debugw("github oauth processing completed",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthGithub),
-		zap.Any("openid", openID),
 		zap.Any("duration_ms", time.Since(startTime).Milliseconds()),
 	)
 
@@ -247,7 +252,7 @@ func (l *OAuthLoginGetTokenLogic) github(req *types.OAuthLoginGetTokenRequest, r
 
 func (l *OAuthLoginGetTokenLogic) facebook(req *types.OAuthLoginGetTokenRequest, requestID, ip, userAgent string) (*user.User, error) {
 	startTime := time.Now()
-	l.Logger.Infow("facebook oauth processing started", zap.Any("request_id", requestID), zap.Any("provider", OAuthFacebook))
+	l.Logger.Debugw("facebook oauth processing started", zap.Any("request_id", requestID), zap.Any("provider", OAuthFacebook))
 
 	var request oauthRequest
 	if err := tool.CloneMapToStruct(req.Callback.(map[string]interface{}), &request); err != nil {
@@ -273,20 +278,19 @@ func (l *OAuthLoginGetTokenLogic) facebook(req *types.OAuthLoginGetTokenRequest,
 
 	token, err := client.Exchange(l.ctx, request.Code)
 	if err != nil {
-		l.Logger.Errorw("failed to exchange facebook authorization code", zap.Any("request_id", requestID), zap.Any("error", err.Error()))
+		l.Logger.Debugw("failed to exchange facebook authorization code", zap.Any("request_id", requestID), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "exchange token failed: %v", err)
 	}
 
 	facebookUserInfo, err := client.GetUserInfo(token.AccessToken)
 	if err != nil {
-		l.Logger.Errorw("failed to get facebook user info", zap.Any("request_id", requestID), zap.Any("error", err.Error()))
+		l.Logger.Debugw("failed to get facebook user info", zap.Any("request_id", requestID), zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "get user info failed: %v", err)
 	}
 
-	l.Logger.Infow("facebook oauth processing completed",
+	l.Logger.Debugw("facebook oauth processing completed",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthFacebook),
-		zap.Any("openid", facebookUserInfo.OpenID),
 		zap.Any("duration_ms", time.Since(startTime).Milliseconds()),
 	)
 
@@ -295,7 +299,7 @@ func (l *OAuthLoginGetTokenLogic) facebook(req *types.OAuthLoginGetTokenRequest,
 
 func (l *OAuthLoginGetTokenLogic) apple(req *types.OAuthLoginGetTokenRequest, requestID, ip, userAgent string) (*user.User, error) {
 	startTime := time.Now()
-	l.Logger.Infow("apple oauth processing started",
+	l.Logger.Debugw("apple oauth processing started",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthApple),
 	)
@@ -306,7 +310,6 @@ func (l *OAuthLoginGetTokenLogic) apple(req *types.OAuthLoginGetTokenRequest, re
 
 	l.Logger.Debugw("apple oauth state validation started",
 		zap.Any("request_id", requestID),
-		zap.Any("state", state),
 	)
 
 	if _, err := l.validateStateCode(OAuthApple, state, requestID); err != nil {
@@ -326,10 +329,10 @@ func (l *OAuthLoginGetTokenLogic) apple(req *types.OAuthLoginGetTokenRequest, re
 		RedirectURI:  cfg.CallbackURL(),
 	})
 	if err != nil {
-		l.Logger.Errorw("failed to create apple client",
+		l.Logger.Debugw("failed to create apple client",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthApple),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "new apple client failed: %v", err)
 	}
@@ -340,16 +343,16 @@ func (l *OAuthLoginGetTokenLogic) apple(req *types.OAuthLoginGetTokenRequest, re
 
 	resp, err := client.VerifyWebToken(l.ctx, code)
 	if err != nil {
-		l.Logger.Errorw("failed to verify apple web token",
+		l.Logger.Debugw("failed to verify apple web token",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthApple),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "verify web token failed: %v", err)
 	}
 
 	if resp.Error != "" {
-		l.Logger.Errorw("apple web token verification returned error",
+		l.Logger.Debugw("apple web token verification returned error",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthApple),
 			zap.Any("apple_error", resp.Error),
@@ -359,20 +362,20 @@ func (l *OAuthLoginGetTokenLogic) apple(req *types.OAuthLoginGetTokenRequest, re
 
 	appleUnique, err := apple.GetUniqueID(resp.IDToken)
 	if err != nil {
-		l.Logger.Errorw("failed to get apple unique id",
+		l.Logger.Debugw("failed to get apple unique id",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthApple),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "get apple unique id failed: %v", err)
 	}
 
 	appleUserInfo, err := apple.GetClaims(resp.IDToken)
 	if err != nil {
-		l.Logger.Errorw("failed to get apple user claims",
+		l.Logger.Debugw("failed to get apple user claims",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthApple),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "get apple user info failed: %v", err)
 	}
@@ -382,11 +385,9 @@ func (l *OAuthLoginGetTokenLogic) apple(req *types.OAuthLoginGetTokenRequest, re
 		email, _ = emailVal.(string)
 	}
 
-	l.Logger.Infow("apple oauth processing completed",
+	l.Logger.Debugw("apple oauth processing completed",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthApple),
-		zap.Any("unique_id", appleUnique),
-		zap.Any("email", email),
 		zap.Any("duration_ms", time.Since(startTime).Milliseconds()),
 	)
 
@@ -395,7 +396,7 @@ func (l *OAuthLoginGetTokenLogic) apple(req *types.OAuthLoginGetTokenRequest, re
 
 func (l *OAuthLoginGetTokenLogic) telegram(req *types.OAuthLoginGetTokenRequest, requestID, ip, userAgent string) (*user.User, error) {
 	startTime := time.Now()
-	l.Logger.Infow("telegram oauth processing started",
+	l.Logger.Debugw("telegram oauth processing started",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthTelegram),
 	)
@@ -445,7 +446,7 @@ func (l *OAuthLoginGetTokenLogic) telegram(req *types.OAuthLoginGetTokenRequest,
 		avatar = *callbackData.PhotoUrl
 	}
 
-	l.Logger.Infow("telegram oauth processing completed",
+	l.Logger.Debugw("telegram oauth processing completed",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", OAuthTelegram),
 		zap.Any("user_id", userID),
@@ -463,10 +464,10 @@ func (l *OAuthLoginGetTokenLogic) claimTelegramCallback(payload, requestID strin
 	allowed, err := oauthstate.ClaimSingleUse(l.ctx, l.svcCtx.Redis, key,
 		time.Now(), telegramCallbackRetryGrace, time.Duration(AuthExpire)*time.Second)
 	if err != nil {
-		l.Logger.Errorw("telegram callback replay check unavailable",
+		l.Logger.Debugw("telegram callback replay check unavailable",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthTelegram),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return err
 	}
@@ -482,11 +483,9 @@ func (l *OAuthLoginGetTokenLogic) claimTelegramCallback(payload, requestID strin
 
 func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite string, emailVerified bool, requestID, ip, userAgent string) (*user.User, error) {
 	startTime := time.Now()
-	l.Logger.Infow("user registration started",
+	l.Logger.Debugw("user registration started",
 		zap.Any("request_id", requestID),
 		zap.Any("auth_method", method),
-		zap.Any("email", email),
-		zap.Any("openid", openid),
 	)
 
 	// Resolve everything the panel requires before writing anything. Two
@@ -503,7 +502,7 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 		referer, err = l.svcCtx.Store.User().FindOneByReferCode(l.ctx, invite)
 		if err != nil {
 			if !ent.IsNotFound(err) {
-				l.Logger.Errorw("Invitation lookup failed", "request_id", requestID, "error", err)
+				l.Logger.Debugw("invitation lookup failed", "request_id", requestID, "error", err)
 			}
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InviteCodeError), "invite code is invalid: %v", err)
 		}
@@ -519,14 +518,14 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 			Avatar: avatar,
 		})
 		if err != nil {
-			l.Logger.Errorw("failed to cache pending oauth registration",
+			l.Logger.Debugw("failed to cache pending oauth registration",
 				zap.Any("request_id", requestID),
 				zap.Any("auth_method", method),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "cache pending oauth registration failed: %v", err)
 		}
-		l.Logger.Infow("registration requires additional input, provider identity cached",
+		l.Logger.Debugw("registration requires additional input, provider identity cached",
 			zap.Any("request_id", requestID),
 			zap.Any("auth_method", method),
 			zap.Any("invite_required", needInvite),
@@ -546,7 +545,6 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 		if email != "" {
 			l.Logger.Debugw("checking if email already exists",
 				zap.Any("request_id", requestID),
-				zap.Any("email", email),
 			)
 			if err := l.checkEmailExists(store, email, requestID); err != nil {
 				return err
@@ -563,9 +561,9 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 			userInfo.RefererId = referer.Id
 		}
 		if err := store.User().Insert(l.ctx, userInfo); err != nil {
-			l.Logger.Errorw("failed to create user record",
+			l.Logger.Debugw("failed to create user record",
 				zap.Any("request_id", requestID),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create user info failed: %v", err)
 		}
@@ -578,10 +576,10 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 		)
 
 		if err := store.User().Update(l.ctx, userInfo); err != nil {
-			l.Logger.Errorw("failed to update refer code",
+			l.Logger.Debugw("failed to update refer code",
 				zap.Any("request_id", requestID),
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 			return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update refer code failed: %v", err)
 		}
@@ -617,7 +615,7 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 
 	if err != nil {
 		if !xerr.IsRejection(err) {
-			l.Logger.Errorw("user registration failed", "request_id", requestID, "auth_method", method, "error", err)
+			l.Logger.Debugw("user registration failed", "request_id", requestID, "auth_method", method, "error", err)
 		}
 		return userInfo, err
 	}
@@ -627,21 +625,20 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 	if l.svcCtx.Config.Register.EnableTrial && trialSubscribe != nil {
 		// Clear subscription cache
 		if err = l.svcCtx.Store.Subscribe().ClearCache(l.ctx, trialSubscribe.SubscribeId); err != nil {
-			l.Logger.Errorw("ClearSubscribeCache failed", zap.Any("error", err.Error()), zap.Any("subscribeId", trialSubscribe.SubscribeId))
+			l.Logger.Debugw("clear subscribe cache failed", zap.Any("err", err.Error()), zap.Any("subscribe_id", trialSubscribe.SubscribeId))
 			// Don't return error, just log it
 		}
 		// Clear all server cache
 		if err = l.svcCtx.Store.Node().ClearServerAllCache(l.ctx); err != nil {
-			l.Logger.Errorf("ClearServerAllCache error: %v", err.Error())
+			l.Logger.Debugw("clear server all cache error", zap.String("err", err.Error()))
 			// Don't return error, just log it
 		}
 	}
 
-	l.Logger.Infow("user registration completed successfully",
+	l.Logger.Debugw("user registration completed successfully",
 		zap.Any("request_id", requestID),
 		zap.Any("user_id", userInfo.Id),
 		zap.Any("auth_method", method),
-		zap.Any("email", email),
 		zap.Any("refer_code", userInfo.ReferCode),
 		zap.Any("duration_ms", time.Since(startTime).Milliseconds()),
 	)
@@ -663,11 +660,10 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 		Content:  string(content),
 	})
 	if err != nil {
-		l.Logger.Errorw("failed to insert register log",
+		l.Logger.Debugw("failed to insert register log",
 			zap.Any("request_id", requestID),
 			zap.Any("user_id", userInfo.Id),
-			zap.Any("ip", ip),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 	}
 
@@ -677,10 +673,9 @@ func (l *OAuthLoginGetTokenLogic) register(email, avatar, method, openid, invite
 func (l *OAuthLoginGetTokenLogic) checkEmailExists(store repository.Store, email, requestID string) error {
 	userInfo, err := store.User().FindOneByEmail(l.ctx, email)
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("failed to check email existence",
+		l.Logger.Debugw("failed to check email existence",
 			zap.Any("request_id", requestID),
-			zap.Any("email", email),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "check email exists failed: %v", err)
 	}
@@ -690,7 +685,6 @@ func (l *OAuthLoginGetTokenLogic) checkEmailExists(store repository.Store, email
 	}
 	l.Logger.Debugw("email availability confirmed",
 		zap.Any("request_id", requestID),
-		zap.Any("email", email),
 	)
 	return nil
 }
@@ -700,7 +694,6 @@ func (l *OAuthLoginGetTokenLogic) createAuthMethod(store repository.Store, userI
 		zap.Any("request_id", requestID),
 		zap.Any("user_id", userID),
 		zap.Any("auth_type", authType),
-		zap.Any("identifier", identifier),
 		zap.Any("verified", verified),
 	)
 
@@ -711,12 +704,11 @@ func (l *OAuthLoginGetTokenLogic) createAuthMethod(store repository.Store, userI
 		Verified:       verified,
 	}
 	if err := store.User().InsertUserAuthMethods(l.ctx, authMethod); err != nil {
-		l.Logger.Errorw("failed to create auth method",
+		l.Logger.Debugw("failed to create auth method",
 			zap.Any("request_id", requestID),
 			zap.Any("user_id", userID),
 			zap.Any("auth_type", authType),
-			zap.Any("identifier", identifier),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseInsertError), "create auth method failed: %v", err)
 	}
@@ -747,11 +739,10 @@ func (l *OAuthLoginGetTokenLogic) recordLoginStatus(loginStatus bool, userInfo *
 			ObjectID: userInfo.Id,
 			Content:  string(content),
 		}); err != nil {
-			l.Logger.Errorw("failed to insert login log",
+			l.Logger.Debugw("failed to insert login log",
 				zap.Any("request_id", requestID),
 				zap.Any("user_id", userInfo.Id),
-				zap.Any("ip", ip),
-				zap.Any("error", err.Error()),
+				zap.Any("err", err.Error()),
 			)
 		}
 	}
@@ -793,7 +784,6 @@ func (l *OAuthLoginGetTokenLogic) generateToken(userInfo *user.User, requestID s
 	l.Logger.Debugw("generating jwt token",
 		zap.Any("request_id", requestID),
 		zap.Any("user_id", userInfo.Id),
-		zap.Any("session_id", sessionId),
 	)
 
 	token, err := usersession.Issue(l.ctx, l.svcCtx.Redis,
@@ -802,29 +792,27 @@ func (l *OAuthLoginGetTokenLogic) generateToken(userInfo *user.User, requestID s
 		userInfo.Id, sessionId, "oauth", "", "",
 	)
 	if err != nil {
-		l.Logger.Errorw("failed to generate jwt token",
+		l.Logger.Debugw("failed to generate jwt token",
 			zap.Any("request_id", requestID),
 			zap.Any("user_id", userInfo.Id),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err)
 	}
 
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
 	if err = l.svcCtx.Redis.Set(l.ctx, sessionIdCacheKey, userInfo.Id, time.Duration(l.svcCtx.Config.JwtAuth.AccessExpire)*time.Second).Err(); err != nil {
-		l.Logger.Errorw("failed to cache session id",
+		l.Logger.Debugw("failed to cache session id",
 			zap.Any("request_id", requestID),
 			zap.Any("user_id", userInfo.Id),
-			zap.Any("session_id", sessionId),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "set session id error: %v", err)
 	}
 
-	l.Logger.Infow("jwt token generated successfully",
+	l.Logger.Debugw("jwt token generated successfully",
 		zap.Any("request_id", requestID),
 		zap.Any("user_id", userInfo.Id),
-		zap.Any("session_id", sessionId),
 		zap.Any("duration_ms", time.Since(startTime).Milliseconds()),
 	)
 
@@ -842,7 +830,7 @@ func (l *OAuthLoginGetTokenLogic) validateStateCode(provider, state, requestID s
 	redirect, err := oauthstate.Consume(l.ctx, l.svcCtx.Redis, provider, "login", 0, state)
 	if err != nil {
 		if !oauthstate.IsRejected(err) {
-			l.Logger.Errorw("OAuth state lookup failed", "provider", provider, "error", err)
+			l.Logger.Warnw("oauth state lookup failed", zap.String("provider", provider), logging.Err(err))
 		}
 		return "", errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "get %s state code failed: %v", provider, err)
 	}
@@ -850,7 +838,6 @@ func (l *OAuthLoginGetTokenLogic) validateStateCode(provider, state, requestID s
 	l.Logger.Debugw("state code validated successfully",
 		zap.Any("request_id", requestID),
 		zap.Any("provider", provider),
-		zap.Any("redirect_url", redirect),
 	)
 	return redirect, nil
 }
@@ -863,21 +850,20 @@ func (l *OAuthLoginGetTokenLogic) getGoogleConfig(requestID string) (*auth.Googl
 
 	authMethod, err := l.svcCtx.Store.Auth().FindOneByMethod(l.ctx, OAuthGoogle)
 	if err != nil {
-		l.Logger.Errorw("failed to find google auth method",
+		l.Logger.Debugw("failed to find google auth method",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthGoogle),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find google auth method failed: %v", err)
 	}
 
 	var cfg auth.GoogleAuthConfig
 	if err = cfg.Unmarshal(authMethod.Config); err != nil {
-		l.Logger.Errorw("failed to unmarshal google config",
+		l.Logger.Debugw("failed to unmarshal google config",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthGoogle),
-			zap.Any("config", authMethod.Config),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal google config failed: %v", err)
 	}
@@ -893,18 +879,18 @@ func (l *OAuthLoginGetTokenLogic) getGoogleConfig(requestID string) (*auth.Googl
 func (l *OAuthLoginGetTokenLogic) getGithubConfig(requestID string) (*auth.GithubAuthConfig, error) {
 	authMethod, err := l.svcCtx.Store.Auth().FindOneByMethod(l.ctx, OAuthGithub)
 	if err != nil {
-		l.Logger.Errorw("failed to find github auth method",
+		l.Logger.Debugw("failed to find github auth method",
 			zap.Any("request_id", requestID),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find github auth method failed: %v", err)
 	}
 
 	var cfg auth.GithubAuthConfig
 	if err = cfg.Unmarshal(authMethod.Config); err != nil {
-		l.Logger.Errorw("failed to unmarshal github config",
+		l.Logger.Debugw("failed to unmarshal github config",
 			zap.Any("request_id", requestID),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal github config failed: %v", err)
 	}
@@ -914,18 +900,18 @@ func (l *OAuthLoginGetTokenLogic) getGithubConfig(requestID string) (*auth.Githu
 func (l *OAuthLoginGetTokenLogic) getFacebookConfig(requestID string) (*auth.FacebookAuthConfig, error) {
 	authMethod, err := l.svcCtx.Store.Auth().FindOneByMethod(l.ctx, OAuthFacebook)
 	if err != nil {
-		l.Logger.Errorw("failed to find facebook auth method",
+		l.Logger.Debugw("failed to find facebook auth method",
 			zap.Any("request_id", requestID),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find facebook auth method failed: %v", err)
 	}
 
 	var cfg auth.FacebookAuthConfig
 	if err = cfg.Unmarshal(authMethod.Config); err != nil {
-		l.Logger.Errorw("failed to unmarshal facebook config",
+		l.Logger.Debugw("failed to unmarshal facebook config",
 			zap.Any("request_id", requestID),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal facebook config failed: %v", err)
 	}
@@ -940,21 +926,20 @@ func (l *OAuthLoginGetTokenLogic) getAppleConfig(requestID string) (*auth.AppleA
 
 	authMethod, err := l.svcCtx.Store.Auth().FindOneByMethod(l.ctx, OAuthApple)
 	if err != nil {
-		l.Logger.Errorw("failed to find apple auth method",
+		l.Logger.Debugw("failed to find apple auth method",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthApple),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find apple auth method failed: %v", err)
 	}
 
 	var cfg auth.AppleAuthConfig
 	if err = cfg.Unmarshal(authMethod.Config); err != nil {
-		l.Logger.Errorw("failed to unmarshal apple config",
+		l.Logger.Debugw("failed to unmarshal apple config",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthApple),
-			zap.Any("config", authMethod.Config),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal apple config failed: %v", err)
 	}
@@ -976,21 +961,20 @@ func (l *OAuthLoginGetTokenLogic) getTelegramConfig(requestID string) (*auth.Tel
 
 	authMethod, err := l.svcCtx.Store.Auth().FindOneByMethod(l.ctx, OAuthTelegram)
 	if err != nil {
-		l.Logger.Errorw("failed to find telegram auth method",
+		l.Logger.Debugw("failed to find telegram auth method",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthTelegram),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find telegram auth method failed: %v", err)
 	}
 
 	var cfg auth.TelegramAuthConfig
 	if err = json.Unmarshal([]byte(authMethod.Config), &cfg); err != nil {
-		l.Logger.Errorw("failed to unmarshal telegram config",
+		l.Logger.Debugw("failed to unmarshal telegram config",
 			zap.Any("request_id", requestID),
 			zap.Any("provider", OAuthTelegram),
-			zap.Any("config", authMethod.Config),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "unmarshal telegram config failed: %v", err)
 	}
@@ -1006,26 +990,21 @@ func (l *OAuthLoginGetTokenLogic) findOrRegisterUser(authType, openID, email, av
 	l.Logger.Debugw("finding or registering user",
 		zap.Any("request_id", requestID),
 		zap.Any("auth_type", authType),
-		zap.Any("openid", openID),
-		zap.Any("email", email),
 	)
 
 	userAuthMethod, err := l.svcCtx.Store.User().FindUserAuthMethodByOpenID(l.ctx, authType, openID)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			l.Logger.Infow("user not found, starting registration",
+			l.Logger.Debugw("user not found, starting registration",
 				zap.Any("request_id", requestID),
 				zap.Any("auth_type", authType),
-				zap.Any("openid", openID),
-				zap.Any("email", email),
 			)
 			return l.register(email, avatar, authType, openID, invite, emailVerified, requestID, ip, userAgent)
 		}
-		l.Logger.Errorw("failed to find user auth method by openid",
+		l.Logger.Debugw("failed to find user auth method by openid",
 			zap.Any("request_id", requestID),
 			zap.Any("auth_type", authType),
-			zap.Any("openid", openID),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user auth method by openid failed: %v", err)
 	}
@@ -1041,15 +1020,15 @@ func (l *OAuthLoginGetTokenLogic) findOrRegisterUser(authType, openID, email, av
 
 	userInfo, err := l.svcCtx.Store.User().FindOne(l.ctx, userAuthMethod.UserId)
 	if err != nil {
-		l.Logger.Errorw("failed to find user by id",
+		l.Logger.Debugw("failed to find user by id",
 			zap.Any("request_id", requestID),
 			zap.Any("user_id", userAuthMethod.UserId),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find user info failed: %v", err)
 	}
 
-	l.Logger.Infow("existing user found successfully",
+	l.Logger.Debugw("existing user found successfully",
 		zap.Any("request_id", requestID),
 		zap.Any("user_id", userInfo.Id),
 		zap.Any("auth_type", authType),
@@ -1067,11 +1046,11 @@ func (l *OAuthLoginGetTokenLogic) activeTrial(store repository.Store, uid int64,
 
 	sub, err := store.Subscribe().FindOne(l.ctx, l.svcCtx.Config.Register.TrialSubscribe)
 	if err != nil {
-		l.Logger.Errorw("failed to find trial subscription template",
+		l.Logger.Debugw("failed to find trial subscription template",
 			zap.Any("request_id", requestID),
 			zap.Any("user_id", uid),
 			zap.Any("trial_subscribe_id", l.svcCtx.Config.Register.TrialSubscribe),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, err
 	}
@@ -1111,15 +1090,15 @@ func (l *OAuthLoginGetTokenLogic) activeTrial(store repository.Store, uid int64,
 	}
 
 	if err := store.User().InsertSubscribe(l.ctx, userSub); err != nil {
-		l.Logger.Errorw("failed to insert trial subscription",
+		l.Logger.Debugw("failed to insert trial subscription",
 			zap.Any("request_id", requestID),
 			zap.Any("user_id", uid),
-			zap.Any("error", err.Error()),
+			zap.Any("err", err.Error()),
 		)
 		return nil, err
 	}
 
-	l.Logger.Infow("trial subscription activated successfully",
+	l.Logger.Debugw("trial subscription activated successfully",
 		zap.Any("request_id", requestID),
 		zap.Any("user_id", uid),
 		zap.Any("subscribe_id", sub.Id),

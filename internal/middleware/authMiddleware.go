@@ -11,6 +11,7 @@ import (
 	"github.com/perfect-panel/server/pkg/constant"
 	"github.com/perfect-panel/server/pkg/hertzx"
 	"github.com/perfect-panel/server/pkg/jwt"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/requestmeta"
 	"github.com/perfect-panel/server/pkg/result"
 	"github.com/perfect-panel/server/pkg/tool"
@@ -54,13 +55,13 @@ func OptionalAuthMiddleware(svc *svc.ServiceContext) func(c *hertzx.Context) {
 func AuthenticateRequest(ctx context.Context, svc *svc.ServiceContext, token string, path string) (context.Context, error) {
 	jwtConfig := svc.Config.JwtAuth
 	if token == "" {
-		zap.S().Debug("[AuthMiddleware] Token Empty")
+		zap.S().Debugw("request rejected", zap.String("reason", "token is empty"))
 		return ctx, errors.Wrapf(xerr.NewErrCode(xerr.ErrorTokenEmpty), "Token Empty")
 	}
 
 	claims, err := jwt.ParseJwtToken(token, jwtConfig.AccessSecret)
 	if err != nil {
-		zap.S().Debug("[AuthMiddleware] ParseJwtToken", zap.Any("error", err.Error()))
+		zap.S().Debugw("jwt parse failed", logging.Err(err))
 		return ctx, errors.Wrapf(xerr.NewErrCode(xerr.ErrorTokenExpire), "Token Invalid")
 	}
 
@@ -71,12 +72,12 @@ func AuthenticateRequest(ctx context.Context, svc *svc.ServiceContext, token str
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
 	value, err := svc.Redis.Get(ctx, sessionIdCacheKey).Result()
 	if err != nil {
-		zap.S().Debug("[AuthMiddleware] Redis Get", zap.Any("error", err.Error()), zap.Any("sessionId", sessionId))
+		zap.S().Debugw("session lookup failed", zap.Int64("user_id", userId), logging.Err(err))
 		return ctx, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
 	if value != fmt.Sprintf("%v", userId) {
-		zap.S().Debug("[AuthMiddleware] Invalid Access", zap.Any("userId", userId), zap.Any("sessionId", sessionId))
+		zap.S().Debugw("session user mismatch", zap.Int64("user_id", userId))
 		return ctx, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 	if err := usersession.Check(ctx, svc.Redis, userId, claims); err != nil {
@@ -85,7 +86,7 @@ func AuthenticateRequest(ctx context.Context, svc *svc.ServiceContext, token str
 
 	userInfo, err := svc.Store.User().FindOne(ctx, userId)
 	if err != nil {
-		zap.S().Debug("[AuthMiddleware] UserModel FindOne", zap.Any("error", err.Error()), zap.Any("userId", userId))
+		zap.S().Debugw("user lookup failed", zap.Int64("user_id", userId), logging.Err(err))
 		return ctx, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Database Query Error")
 	}
 
@@ -96,7 +97,7 @@ func AuthenticateRequest(ctx context.Context, svc *svc.ServiceContext, token str
 
 	paths := strings.Split(path, "/")
 	if tool.StringSliceContains(paths, "admin") && (userInfo.IsAdmin == nil || !*userInfo.IsAdmin) {
-		zap.S().Debug("[AuthMiddleware] Not Admin User", zap.Any("userId", userId), zap.Any("sessionId", sessionId))
+		zap.S().Debugw("admin access denied", zap.Int64("user_id", userId))
 		return ctx, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 

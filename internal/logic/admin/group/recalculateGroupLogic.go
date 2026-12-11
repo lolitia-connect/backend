@@ -14,6 +14,7 @@ import (
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"go.uber.org/zap"
 )
 
@@ -112,16 +113,16 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 	}
 
 	if len(userSubscribes) == 0 {
-		l.Logger.Infof("average grouping: no valid and unlocked user subscribes found")
+		l.Logger.Debugw("average grouping skipped", zap.String("reason", "no unlocked user subscribes"))
 		return 0, nil
 	}
 
-	l.Logger.Infof("average grouping: found %d valid and unlocked user subscribes", len(userSubscribes))
+	l.Logger.Debugw("average grouping started", zap.Int("user_subscribe_count", len(userSubscribes)))
 
 	// 1.5 查询所有参与计算的节点组ID
 	calculationNodeGroups, err := store.Group().QueryCalculationNodeGroups(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query calculation node groups", zap.Any("error", err.Error()))
+		l.Logger.Debugw("calculation node group query failed", logging.Err(err))
 		return 0, err
 	}
 
@@ -131,7 +132,7 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 		calculationNodeGroupIds[ng.Id] = true
 	}
 
-	l.Logger.Infof("average grouping: found %d node groups with for_calculation=true", len(calculationNodeGroupIds))
+	l.Logger.Debugw("calculation node groups loaded", zap.Int("node_group_count", len(calculationNodeGroupIds)))
 
 	// 2. 批量查询订阅的节点组ID信息
 	subscribeIds := make([]int64, len(userSubscribes))
@@ -141,7 +142,7 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 
 	subscribeInfos, err := store.Subscribe().FindByIds(l.ctx, subscribeIds)
 	if err != nil {
-		l.Logger.Errorw("failed to query subscribe infos", zap.Any("error", err.Error()))
+		l.Logger.Debugw("subscribe query failed", logging.Err(err))
 		return 0, err
 	}
 
@@ -169,9 +170,10 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 	for _, us := range userSubscribes {
 		subInfo, ok := subInfoMap[us.SubscribeId]
 		if !ok {
-			l.Logger.Infow("subscribe not found",
-				zap.Any("user_subscribe_id", us.Id),
-				zap.Any("subscribe_id", us.SubscribeId))
+			l.Logger.Debugw("group assignment skipped",
+				zap.Int64("user_subscribe_id", us.Id),
+				zap.Int64("subscribe_id", us.SubscribeId),
+				zap.String("reason", "subscribe not found"))
 			failedCount++
 			continue
 		}
@@ -187,9 +189,9 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 			}
 
 			if len(nodeGroupIds) == 0 && len(subInfo.NodeGroupIds) > 0 {
-				l.Logger.Debugw("all node_group_ids are not for calculation, setting to 0",
-					zap.Any("subscribe_id", subInfo.Id),
-					zap.Any("total_node_groups", len(subInfo.NodeGroupIds)))
+				l.Logger.Debugw("no calculable node group for subscribe",
+					zap.Int64("subscribe_id", subInfo.Id),
+					zap.Int("node_group_count", len(subInfo.NodeGroupIds)))
 			}
 		}
 
@@ -203,8 +205,13 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 			// 更新索引，循环使用（轮询）
 			subscribeAllocationIndex[us.SubscribeId] = (currentIndex + 1) % len(nodeGroupIds)
 
-			l.Logger.Debugf("assigning user_subscribe_id=%d (subscribe_id=%d) to node_group_id=%d (index=%d, total_options=%d, mode=sequential)",
-				us.Id, us.SubscribeId, selectedNodeGroupId, currentIndex, len(nodeGroupIds))
+			l.Logger.Debugw("node group assigned",
+				zap.String("mode", "average"),
+				zap.Int64("user_subscribe_id", us.Id),
+				zap.Int64("subscribe_id", us.SubscribeId),
+				zap.Int64("node_group_id", selectedNodeGroupId),
+				zap.Int("index", currentIndex),
+				zap.Int("option_count", len(nodeGroupIds)))
 		}
 
 		// 更新 user_subscribe 的 node_group_id 字段（单个ID）
@@ -232,7 +239,7 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 		affectedCount++
 	}
 
-	l.Logger.Infof("average grouping completed: affected=%d, failed=%d", affectedCount, failedCount)
+	l.Logger.Infow("group recalculation completed", zap.String("mode", "average"), zap.Int("affected_count", affectedCount), zap.Int("failed_count", failedCount))
 
 	// 4. 创建分组历史详情记录（按节点组ID统计）
 	for nodeGroupId, users := range groupUsersMap {
@@ -258,9 +265,9 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 		if jsonData, err := json.Marshal(users); err == nil {
 			userDataJSON = string(jsonData)
 		} else {
-			l.Logger.Errorw("failed to marshal user data",
-				zap.Any("node_group_id", nodeGroupId),
-				zap.Any("error", err.Error()))
+			l.Logger.Warnw("group history user data marshal failed",
+				zap.Int64("node_group_id", nodeGroupId),
+				logging.Err(err))
 		}
 
 		// 创建历史详情（使用 node_group_id 作为分组标识）
@@ -274,8 +281,11 @@ func (l *RecalculateGroupLogic) executeAverageGrouping(store repository.Store, h
 			return 0, fmt.Errorf("write history detail for group %d: %w", nodeGroupId, err)
 		}
 
-		l.Logger.Infof("Average Group (node_group_id=%d): users=%d, nodes=%d",
-			nodeGroupId, userCount, nodeCount)
+		l.Logger.Debugw("group history detail written",
+			zap.String("mode", "average"),
+			zap.Int64("node_group_id", nodeGroupId),
+			zap.Int("user_count", userCount),
+			zap.Int("node_count", nodeCount))
 	}
 
 	return affectedCount, nil
@@ -302,12 +312,12 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 		return 0, nil
 	}
 
-	l.Logger.Infof("subscribe grouping: found %d valid and unlocked user subscribes", len(userSubscribes))
+	l.Logger.Debugw("subscribe grouping started", zap.Int("user_subscribe_count", len(userSubscribes)))
 
 	// 1.5 查询所有参与计算的节点组ID
 	calculationNodeGroups, err := store.Group().QueryCalculationNodeGroups(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query calculation node groups", zap.Any("error", err.Error()))
+		l.Logger.Debugw("calculation node group query failed", logging.Err(err))
 		return 0, err
 	}
 
@@ -317,7 +327,7 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 		calculationNodeGroupIds[ng.Id] = true
 	}
 
-	l.Logger.Infof("subscribe grouping: found %d node groups with for_calculation=true", len(calculationNodeGroupIds))
+	l.Logger.Debugw("calculation node groups loaded", zap.Int("node_group_count", len(calculationNodeGroupIds)))
 
 	// 2. 批量查询订阅的节点组ID信息
 	subscribeIds := make([]int64, len(userSubscribes))
@@ -327,7 +337,7 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 
 	subscribeInfos, err := store.Subscribe().FindByIds(l.ctx, subscribeIds)
 	if err != nil {
-		l.Logger.Errorw("failed to query subscribe infos", zap.Any("error", err.Error()))
+		l.Logger.Debugw("subscribe query failed", logging.Err(err))
 		return 0, err
 	}
 
@@ -353,9 +363,10 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 	for _, us := range userSubscribes {
 		subInfo, ok := subInfoMap[us.SubscribeId]
 		if !ok {
-			l.Logger.Infow("subscribe not found",
-				zap.Any("user_subscribe_id", us.Id),
-				zap.Any("subscribe_id", us.SubscribeId))
+			l.Logger.Debugw("group assignment skipped",
+				zap.Int64("user_subscribe_id", us.Id),
+				zap.Int64("subscribe_id", us.SubscribeId),
+				zap.String("reason", "subscribe not found"))
 			failedCount++
 			continue
 		}
@@ -371,9 +382,9 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 			}
 
 			if len(nodeGroupIds) == 0 && len(subInfo.NodeGroupIds) > 0 {
-				l.Logger.Debugw("all node_group_ids are not for calculation, setting to 0",
-					zap.Any("subscribe_id", subInfo.Id),
-					zap.Any("total_node_groups", len(subInfo.NodeGroupIds)))
+				l.Logger.Debugw("no calculable node group for subscribe",
+					zap.Int64("subscribe_id", subInfo.Id),
+					zap.Int("node_group_count", len(subInfo.NodeGroupIds)))
 			}
 		}
 
@@ -383,8 +394,12 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 			selectedNodeGroupId = nodeGroupIds[0]
 		}
 
-		l.Logger.Debugf("assigning user_subscribe_id=%d (subscribe_id=%d) to node_group_id=%d (total_options=%d, selected_first)",
-			us.Id, us.SubscribeId, selectedNodeGroupId, len(nodeGroupIds))
+		l.Logger.Debugw("node group assigned",
+			zap.String("mode", "subscribe"),
+			zap.Int64("user_subscribe_id", us.Id),
+			zap.Int64("subscribe_id", us.SubscribeId),
+			zap.Int64("node_group_id", selectedNodeGroupId),
+			zap.Int("option_count", len(nodeGroupIds)))
 
 		// 更新 user_subscribe 的 node_group_id 字段
 		if err := l.assignGroup(store, us, selectedNodeGroupId); err != nil {
@@ -408,7 +423,7 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 		affectedCount++
 	}
 
-	l.Logger.Infof("subscribe grouping completed: affected=%d, failed=%d", affectedCount, failedCount)
+	l.Logger.Infow("group recalculation completed", zap.String("mode", "subscribe"), zap.Int("affected_count", affectedCount), zap.Int("failed_count", failedCount))
 
 	// 4. 处理订阅过期/失效的用户，设置 node_group_id 为 0
 	// 查询所有没有有效订阅且未锁定的用户订阅记录
@@ -441,9 +456,9 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 		if jsonData, err := json.Marshal(users); err == nil {
 			userDataJSON = string(jsonData)
 		} else {
-			l.Logger.Errorw("failed to marshal user data",
-				zap.Any("node_group_id", nodeGroupId),
-				zap.Any("error", err.Error()))
+			l.Logger.Warnw("group history user data marshal failed",
+				zap.Int64("node_group_id", nodeGroupId),
+				logging.Err(err))
 		}
 
 		// 创建历史详情
@@ -457,8 +472,11 @@ func (l *RecalculateGroupLogic) executeSubscribeGrouping(store repository.Store,
 			return 0, fmt.Errorf("write history detail for group %d: %w", nodeGroupId, err)
 		}
 
-		l.Logger.Infof("Subscribe Group (node_group_id=%d): users=%d, nodes=%d",
-			nodeGroupId, userCount, nodeCount)
+		l.Logger.Debugw("group history detail written",
+			zap.String("mode", "subscribe"),
+			zap.Int64("node_group_id", nodeGroupId),
+			zap.Int("user_count", userCount),
+			zap.Int("node_count", nodeCount))
 	}
 
 	return affectedCount, nil
@@ -477,31 +495,30 @@ func (l *RecalculateGroupLogic) executeTrafficGrouping(store repository.Store, h
 	// 1. 获取所有设置了流量区间的节点组
 	nodeGroups, err := store.Group().QueryPositiveTrafficCalculationNodeGroups(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("failed to query node groups", zap.Any("error", err.Error()))
+		l.Logger.Debugw("traffic node group query failed", logging.Err(err))
 		return 0, err
 	}
 
 	if len(nodeGroups) == 0 {
-		l.Logger.Infow("no node groups with traffic ranges configured")
+		l.Logger.Debugw("traffic grouping skipped", zap.String("reason", "no traffic ranges configured"))
 		return 0, nil
 	}
 
-	l.Logger.Infow("executeTrafficGrouping loaded node groups",
-		zap.Any("node_groups_count", len(nodeGroups)))
+	l.Logger.Debugw("traffic node groups loaded", zap.Int("node_group_count", len(nodeGroups)))
 
 	// 2. 查询所有有效且未锁定的用户订阅及其已用流量
 	userSubscribes, err := store.User().FindUnlockedSubscribesForGroupUpdate(l.ctx, 0, 1)
 	if err != nil {
-		l.Logger.Errorw("failed to query user subscribes", zap.Any("error", err.Error()))
+		l.Logger.Debugw("user subscribe query failed", logging.Err(err))
 		return 0, err
 	}
 
 	if len(userSubscribes) == 0 {
-		l.Logger.Infow("no valid and unlocked user subscribes found")
+		l.Logger.Debugw("traffic grouping skipped", zap.String("reason", "no unlocked user subscribes"))
 		return 0, nil
 	}
 
-	l.Logger.Infow("found user subscribes for traffic-based grouping", zap.Any("count", len(userSubscribes)))
+	l.Logger.Debugw("traffic grouping started", zap.Int("user_subscribe_count", len(userSubscribes)))
 
 	// 3. 根据流量范围分配节点组ID到用户订阅
 	affectedCount := 0
@@ -548,17 +565,21 @@ func (l *RecalculateGroupLogic) executeTrafficGrouping(store repository.Store, h
 			groupUsersMap[targetNodeGroupId] = append(groupUsersMap[targetNodeGroupId], userInfo)
 			groupUserCount[targetNodeGroupId]++
 
-			l.Logger.Debugf("assigned user subscribe %d (traffic: %.2fGB) to node group %d",
-				us.Id, usedTrafficGB, targetNodeGroupId)
+			l.Logger.Debugw("node group assigned",
+				zap.String("mode", "traffic"),
+				zap.Int64("user_subscribe_id", us.Id),
+				zap.Float64("used_traffic_gb", usedTrafficGB),
+				zap.Int64("node_group_id", targetNodeGroupId))
 		} else {
-			l.Logger.Debugf("user subscribe %d (traffic: %.2fGB) not assigned to any node group",
-				us.Id, usedTrafficGB)
+			l.Logger.Debugw("node group not assigned",
+				zap.Int64("user_subscribe_id", us.Id),
+				zap.Float64("used_traffic_gb", usedTrafficGB))
 		}
 
 		affectedCount++
 	}
 
-	l.Logger.Infof("traffic-based grouping completed: affected_subscribes=%d", affectedCount)
+	l.Logger.Infow("group recalculation completed", zap.String("mode", "traffic"), zap.Int("affected_count", affectedCount))
 
 	// 4. 创建分组历史详情记录（只统计有用户的节点组）
 	nodeGroupCount := make(map[int64]int) // node_group_id -> node_count
@@ -569,9 +590,9 @@ func (l *RecalculateGroupLogic) executeTrafficGrouping(store repository.Store, h
 	for nodeGroupId, userCount := range groupUserCount {
 		userDataJSON, err := json.Marshal(groupUsersMap[nodeGroupId])
 		if err != nil {
-			l.Logger.Errorw("failed to marshal user data",
-				zap.Any("node_group_id", nodeGroupId),
-				zap.Any("error", err.Error()))
+			l.Logger.Warnw("group history user data marshal failed",
+				zap.Int64("node_group_id", nodeGroupId),
+				logging.Err(err))
 			continue
 		}
 

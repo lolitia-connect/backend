@@ -7,6 +7,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/traffic"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -49,7 +50,7 @@ func (l *FilterTrafficLogDetailsLogic) FilterTrafficLogDetails(req *types.Filter
 	} else if req.Date != "" {
 		day, err := time.ParseInLocation(time.DateOnly, req.Date, time.Local)
 		if err != nil {
-			l.Logger.Errorw("[FilterTrafficLogDetails] Date Parse Error", zap.Any("error", err.Error()))
+			l.Logger.Debugw("traffic log date parse failed", logging.Err(err))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidParams), " date parse error: %s", err.Error())
 		}
 		start = day
@@ -70,7 +71,7 @@ func (l *FilterTrafficLogDetailsLogic) FilterTrafficLogDetails(req *types.Filter
 		Size:        req.Size,
 	})
 	if err != nil {
-		l.Logger.Errorw("[FilterTrafficLogDetails] Query Database Error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("traffic log query failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), " database query error: %s", err.Error())
 	}
 

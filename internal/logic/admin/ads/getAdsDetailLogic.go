@@ -29,7 +29,7 @@ func NewGetAdsDetailLogic(ctx context.Context, svcCtx *svc.ServiceContext) *GetA
 func (l *GetAdsDetailLogic) GetAdsDetail(req *types.GetAdsDetailRequest) (resp *types.Ads, err error) {
 	data, err := l.svcCtx.Store.Ads().FindOne(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorw("find ads error", zap.Any("error", err.Error()), zap.Any("id", req.Id))
+		l.Logger.Debugw("find ads error", zap.Any("err", err.Error()), zap.Any("id", req.Id))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find ads error: %v", err.Error())
 	}
 	resp = new(types.Ads)

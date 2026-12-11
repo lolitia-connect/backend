@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/perfect-panel/server/ent"
+	"github.com/perfect-panel/server/pkg/logging"
 
 	"github.com/perfect-panel/server/internal/config"
 	"github.com/perfect-panel/server/internal/logic/auth"
@@ -59,11 +60,7 @@ func (l *AdminResetPasswordLogic) AdminResetPassword(req *types.ResetPasswordReq
 				ObjectID: userInfo.Id,
 				Content:  string(content),
 			}); err != nil {
-				l.Logger.Errorw("failed to insert login log",
-					zap.Any("user_id", userInfo.Id),
-					zap.Any("ip", req.IP),
-					zap.Any("error", err.Error()),
-				)
+				l.Logger.Debugw("login log insert failed", zap.Int64("user_id", userInfo.Id), logging.Err(err))
 			}
 		}
 	}()
@@ -117,11 +114,7 @@ func (l *AdminResetPasswordLogic) AdminResetPassword(req *types.ResetPasswordReq
 	if req.Identifier != "" {
 		bindLogic := auth.NewBindDeviceLogic(l.ctx, l.svcCtx)
 		if err := bindLogic.BindDeviceToUser(req.Identifier, req.IP, req.UserAgent, userInfo.Id); err != nil {
-			l.Logger.Errorw("failed to bind device to user",
-				zap.Any("user_id", userInfo.Id),
-				zap.Any("identifier", req.Identifier),
-				zap.Any("error", err.Error()),
-			)
+			l.Logger.Warnw("device bind failed", zap.Int64("user_id", userInfo.Id), logging.Err(err))
 			// Don't fail register if device binding fails, just log the error
 		}
 	}
@@ -137,7 +130,7 @@ func (l *AdminResetPasswordLogic) AdminResetPassword(req *types.ResetPasswordReq
 		userInfo.Id, sessionId, req.LoginType, sessionEpoch, req.Identifier,
 	)
 	if err != nil {
-		l.Logger.Error("[AdminResetPassword] token generate error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("token generation failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "token generate error: %v", err.Error())
 	}
 	sessionIdCacheKey := fmt.Sprintf("%v:%v", config.SessionIdKey, sessionId)
@@ -153,7 +146,7 @@ func (l *AdminResetPasswordLogic) AdminResetPassword(req *types.ResetPasswordReq
 func (l *AdminResetPasswordLogic) verifyCaptcha(req *types.ResetPasswordRequest) error {
 	verifyCfg, err := l.svcCtx.Store.System().GetVerifyConfig(l.ctx)
 	if err != nil {
-		l.Logger.Error("[AdminResetPasswordLogic] GetVerifyConfig error: ", zap.Any("error", err.Error()))
+		l.Logger.Debugw("verify config lookup failed", logging.Err(err))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetVerifyConfig error: %v", err.Error())
 	}
 

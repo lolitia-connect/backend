@@ -5,6 +5,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -28,7 +29,7 @@ func NewDeleteSubscribeApplicationLogic(ctx context.Context, svcCtx *svc.Service
 func (l *DeleteSubscribeApplicationLogic) DeleteSubscribeApplication(req *types.DeleteSubscribeApplicationRequest) error {
 	err := l.svcCtx.Store.Client().Delete(l.ctx, req.Id)
 	if err != nil {
-		l.Logger.Errorf("Failed to delete subscribe application with ID %d: %v", req.Id, err)
+		l.Logger.Debugw("subscribe application delete failed", zap.Int64("application_id", req.Id), logging.Err(err))
 		return errors.Wrap(xerr.NewErrCode(xerr.DatabaseDeletedError), err.Error())
 	}
 	return nil

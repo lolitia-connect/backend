@@ -60,6 +60,16 @@ func IsRejection(err error) bool {
 	return false
 }
 
+// CodeOf returns the API error code an error carries, if any. Queue handlers use
+// it to recognise terminal states without importing every business rule.
+func CodeOf(err error) (uint32, bool) {
+	var e *CodeError
+	if !errors.As(err, &e) {
+		return 0, false
+	}
+	return e.errCode, true
+}
+
 func NewErrMsg(errMsg string) *CodeError {
 	return &CodeError{errCode: ERROR, errMsg: errMsg}
 }

@@ -22,6 +22,7 @@ import (
 
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -56,7 +57,7 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 	// query client list
 	clients, err := l.svc.Store.Client().List(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("[SubscribeLogic] Query client list failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query client list failed", logging.Err(err))
 		return nil, err
 	}
 
@@ -70,7 +71,7 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 		for _, item := range clients {
 			if strings.ToLower(item.UserAgent) == agentLower {
 				targetApp = item
-				l.Logger.Debugf("[SubscribeLogic] Exact agent match found: %s", item.UserAgent)
+				l.Logger.Debugw("exact agent match found", zap.Int64("application_id", item.Id))
 				break
 			}
 		}
@@ -104,7 +105,6 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 	}
 
 	if targetApp == nil {
-		l.Logger.Debugf("[SubscribeLogic] No matching client found", zap.Any("userAgent", userAgent))
 		if defaultApp == nil {
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.ERROR), "No matching client found for user agent: %s", userAgent)
 		}
@@ -123,7 +123,10 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 	// find subscribe info
 	subscribeInfo, err := l.svc.Store.Subscribe().FindOne(l.ctx, userSubscribe.SubscribeId)
 	if err != nil && !ent.IsNotFound(err) {
-		l.Logger.Errorw("[SubscribeLogic] Find subscribe info failed", zap.Any("error", err.Error()), zap.Any("subscribeId", userSubscribe.SubscribeId))
+		l.Logger.Debugw("find subscribe info failed",
+			zap.Int64("subscribe_id", userSubscribe.SubscribeId),
+			logging.Err(err),
+		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "Find subscribe info failed: %v", err.Error())
 	}
 	if subscribeInfo == nil {
@@ -139,13 +142,16 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 	// a template can rely on its own conventions while remaining overridable.
 	defaultParams, err := targetApp.DefaultParamValues()
 	if err != nil {
-		l.Logger.Errorw("[SubscribeLogic] Parse default params failed, ignoring", zap.Any("error", err.Error()), zap.Any("appId", targetApp.Id))
+		l.Logger.Debugw("parse default params failed, using request params",
+			zap.Int64("application_id", targetApp.Id),
+			logging.Err(err),
+		)
 		defaultParams = nil
 	}
 	params := mergeParams(defaultParams, req.Params)
 	resources, err := ResourcesForApplication(l.ctx, l.svc.Store, targetApp)
 	if err != nil {
-		l.Logger.Errorw("[SubscribeLogic] Resolve subscription resources failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("resolve subscription resources failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "resolve subscription resources failed: %v", err.Error())
 	}
 
@@ -168,17 +174,17 @@ func (l *SubscribeLogic) Handler(req *types.SubscribeRequest) (resp *types.Subsc
 		adapter.WithResources(resources),
 	)
 
-	zap.S().Debugf("[SubscribeLogic] Building client config for user %d with URI %s", userSubscribe.UserId, l.getSubscribeV2URL())
+	l.Logger.Debugw("building client config", zap.Int64("user_id", userSubscribe.UserId))
 
 	// Get client config
 	adapterClient, err := a.Client()
 	if err != nil {
-		l.Logger.Errorw("[SubscribeLogic] Client error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("create adapter client failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(500), "Client error: %v", err.Error())
 	}
 	bytes, err := adapterClient.Build()
 	if err != nil {
-		l.Logger.Errorw("[SubscribeLogic] Build client config failed", zap.Any("error", err.Error()))
+		l.Logger.Debugw("build client config failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(500), "Build client config failed: %v", err.Error())
 	}
 
@@ -234,7 +240,7 @@ func (l *SubscribeLogic) getUserSubscribe(token string) (*user.Subscribe, error)
 		return nil, errors.Wrap(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe token not found")
 	}
 	if err != nil {
-		l.Logger.Errorw("[Generate Subscribe] Subscription lookup failed", "error", err)
+		l.Logger.Debugw("subscription lookup failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
 	}
 	userInfo, err := l.svc.Store.User().FindOne(l.ctx, userSub.UserId)
@@ -242,17 +248,20 @@ func (l *SubscribeLogic) getUserSubscribe(token string) (*user.Subscribe, error)
 		return nil, xerr.NewErrCode(xerr.SubscribeNotAvailable)
 	}
 	if err != nil {
-		l.Logger.Errorw("[Generate Subscribe] User lookup failed", "error", err)
+		l.Logger.Debugw("user lookup failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "failed to get user info: %v", err.Error())
 	}
 	if userInfo == nil || userInfo.DeletedAt != nil || userInfo.Enable == nil || !*userInfo.Enable {
-		l.Logger.Infow("[Generate Subscribe] user account is disabled", zap.Any("userId", userSub.UserId))
+		l.Logger.Infow("subscribe request rejected",
+			zap.Int64("user_id", userSub.UserId),
+			zap.String("reason", "user account is disabled"),
+		)
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.UserDisabled), "User account is disabled")
 	}
 
 	//  Ignore expiration check
 	//if userSub.Status > 1 {
-	// l.Logger.Infow("[Generate Subscribe]subscribe is not available", zap.Any("status", int(userSub.Status)), zap.Any("token", token))
+	// l.Logger.Infow("subscribe is not available", zap.Any("status", int(userSub.Status)), zap.Any("token", token))
 	// return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe is not available")
 	//}
 
@@ -280,7 +289,10 @@ func (l *SubscribeLogic) logSubscribeActivity(subscribeStatus bool, userSub *use
 		Content:  string(content),
 	})
 	if err != nil {
-		l.Logger.Errorw("[Generate Subscribe]insert subscribe log error: %v", zap.Any("error", err.Error()))
+		l.Logger.Warnw("subscribe activity log insert failed",
+			zap.Int64("user_id", userSub.UserId),
+			logging.Err(err),
+		)
 	}
 }
 
@@ -292,7 +304,7 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 		// 尝试获取过期节点组的节点
 		expiredNodes, err := l.getExpiredGroupNodes(userSub)
 		if err != nil {
-			l.Logger.Errorw("[Generate Subscribe]get expired group nodes error", zap.Any("error", err.Error()))
+			l.Logger.Debugw("get expired group nodes failed", logging.Err(err))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 		}
 		// 如果有符合条件的过期节点组节点，返回它们
@@ -300,13 +312,19 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 			// 按协议类型过滤节点
 			if protocolType != "" {
 				expiredNodes = filterNodesByProtocol(expiredNodes, protocolType)
-				l.Logger.Debugf("[Generate Subscribe]filtered expired nodes by protocol %s, remaining: %d", protocolType, len(expiredNodes))
+				l.Logger.Debugw("expired nodes filtered by protocol",
+					zap.String("protocol", protocolType),
+					zap.Int("node_count", len(expiredNodes)),
+				)
 			}
-			l.Logger.Debugf("[Generate Subscribe]user %d can use expired node group, nodes count: %d", userSub.UserId, len(expiredNodes))
+			l.Logger.Debugw("expired node group available for user",
+				zap.Int64("user_id", userSub.UserId),
+				zap.Int("node_count", len(expiredNodes)),
+			)
 			return expiredNodes, nil
 		}
 		// 没有配置过期节点组或不符合条件，返回 404
-		l.Logger.Debugf("[Generate Subscribe]user %d cannot use expired node group, return 404", userSub.UserId)
+		l.Logger.Debugw("expired node group not available for user", zap.Int64("user_id", userSub.UserId))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
 	}
 
@@ -319,7 +337,7 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 		return []*node.Node{}, nil
 	}
 	if err != nil {
-		l.Logger.Errorw("[Generate Subscribe]find subscribe details error: %v", zap.Any("error", err.Error()))
+		l.Logger.Debugw("find subscribe details failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe details error: %v", err.Error())
 	}
 
@@ -336,7 +354,10 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 			source = "user_subscribe.node_group_id"
 		}
 
-		l.Logger.Debugf("[Generate Subscribe]group mode, using %s: allGroupIds=%v", source, allGroupIds)
+		l.Logger.Debugw("group mode selected",
+			zap.String("source", source),
+			zap.Int("node_group_count", len(allGroupIds)),
+		)
 
 		// 过滤掉不可访问的节点组，并找到主节点组（用于标签显示）
 		var currentNodeGroup *group.NodeGroup
@@ -349,13 +370,13 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 					currentNodeGroup = ng
 				}
 			} else {
-				l.Logger.Debugf("[Generate Subscribe]node group %d is not accessible for subscribe output, skipping", gid)
+				l.Logger.Debugw("node group not accessible for subscribe output", zap.Int64("node_group_id", gid))
 			}
 		}
 		allGroupIds = accessibleGroupIds
 
 		if len(allGroupIds) == 0 {
-			l.Logger.Debugf("[Generate Subscribe]no accessible node groups found")
+			l.Logger.Debug("no accessible node groups found")
 		}
 
 		// 根据所有 node_group_ids 获取节点
@@ -376,10 +397,10 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 			_, groupNodes, err = l.svc.Store.Node().FilterNodeList(l.ctx, params)
 
 			if err != nil {
-				l.Logger.Errorw("[Generate Subscribe]filter nodes by group error", zap.Any("error", err.Error()))
+				l.Logger.Debugw("filter nodes by group failed", logging.Err(err))
 				return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "filter nodes by group error: %v", err.Error())
 			}
-			l.Logger.Debugf("[Generate Subscribe]found %d nodes for node_group_ids=%v", len(groupNodes), allGroupIds)
+			l.Logger.Debugw("group nodes loaded", zap.Int("node_count", len(groupNodes)))
 		}
 
 		// 2. 获取公共节点（NodeGroupIds 为空的节点）
@@ -392,7 +413,7 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 		})
 
 		if err != nil {
-			l.Logger.Errorw("[Generate Subscribe]filter all nodes error", zap.Any("error", err.Error()))
+			l.Logger.Debugw("filter all nodes failed", logging.Err(err))
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "filter all nodes error: %v", err.Error())
 		}
 
@@ -403,12 +424,16 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 				publicNodes = append(publicNodes, n)
 			}
 		}
-		l.Logger.Debugf("[Generate Subscribe]found %d public nodes (node_group_ids is empty)", len(publicNodes))
+		l.Logger.Debugw("public nodes loaded", zap.Int("node_count", len(publicNodes)))
 
 		// 3. 合并分组节点和公共节点（按 Id 去重，分组节点优先）
 		result := mergeGroupAndPublicNodes(groupNodes, publicNodes)
 
-		l.Logger.Debugf("[Generate Subscribe]total nodes (group + public): %d (group: %d, public: %d)", len(result), len(groupNodes), len(publicNodes))
+		l.Logger.Debugw("nodes merged",
+			zap.Int("node_count", len(result)),
+			zap.Int("group_node_count", len(groupNodes)),
+			zap.Int("public_node_count", len(publicNodes)),
+		)
 
 		// 查询节点组信息，获取节点组名称（仅当用户有分组时）
 		if currentNodeGroup != nil && currentNodeGroup.Name != "" {
@@ -416,7 +441,10 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 				// 只为分组节点设置 tag，公共节点不设置
 				if n.Tags == "" && len(n.NodeGroupIds) > 0 {
 					n.Tags = currentNodeGroup.Name
-					l.Logger.Debugf("[Generate Subscribe]set node_group name as tag for node %d: %s", n.Id, currentNodeGroup.Name)
+					l.Logger.Debugw("node tag set from node group",
+						zap.Int64("node_id", n.Id),
+						zap.String("tag", currentNodeGroup.Name),
+					)
 				}
 			}
 		}
@@ -424,7 +452,10 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 		// 按协议类型过滤节点
 		if protocolType != "" {
 			result = filterNodesByProtocol(result, protocolType)
-			l.Logger.Debugf("[Generate Subscribe]filtered by protocol %s, remaining nodes: %d", protocolType, len(result))
+			l.Logger.Debugw("nodes filtered by protocol",
+				zap.String("protocol", protocolType),
+				zap.Int("node_count", len(result)),
+			)
 		}
 
 		return result, nil
@@ -434,9 +465,12 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 	nodeIds := tool.StringToInt64Slice(subDetails.Nodes)
 	tags := tool.RemoveStringElement(strings.Split(subDetails.NodeTags, ","), "")
 
-	l.Logger.Debugf("[Generate Subscribe]tag mode, nodes: %v, NodeTags: %v", len(nodeIds), len(tags))
+	l.Logger.Debugw("tag mode selected",
+		zap.Int("node_count", len(nodeIds)),
+		zap.Int("tag_count", len(tags)),
+	)
 	if len(nodeIds) == 0 && len(tags) == 0 {
-		zap.S().Infow("[Generate Subscribe]no subscribe nodes configured")
+		l.Logger.Info("no subscribe nodes configured")
 		return []*node.Node{}, nil
 	}
 
@@ -452,16 +486,19 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 	})
 
 	if err != nil {
-		l.Logger.Errorw("[Generate Subscribe]find server details error: %v", zap.Any("error", err.Error()))
+		l.Logger.Debugw("find server details failed", logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find server details error: %v", err.Error())
 	}
 
-	l.Logger.Debugf("[Generate Subscribe]found %d nodes in tag mode", len(nodes))
+	l.Logger.Debugw("tag mode nodes loaded", zap.Int("node_count", len(nodes)))
 
 	// 按协议类型过滤节点
 	if protocolType != "" {
 		nodes = filterNodesByProtocol(nodes, protocolType)
-		l.Logger.Debugf("[Generate Subscribe]filtered by protocol %s, remaining nodes: %d", protocolType, len(nodes))
+		l.Logger.Debugw("nodes filtered by protocol",
+			zap.String("protocol", protocolType),
+			zap.Int("node_count", len(nodes)),
+		)
 	}
 
 	return nodes, nil
@@ -478,7 +515,7 @@ func (l *SubscribeLogic) isGroupEnabled() bool {
 		entsystem.Key("enabled"),
 	).Only(l.ctx)
 	if err != nil {
-		l.Logger.Debugf("[SubscribeLogic]check group enabled failed: %v", err)
+		l.Logger.Debugw("check group enabled failed", logging.Err(err))
 		return false
 	}
 	return systemConfig.Value == "true" || systemConfig.Value == "1"
@@ -489,18 +526,22 @@ func (l *SubscribeLogic) getExpiredGroupNodes(userSub *user.Subscribe) ([]*node.
 	// 1. 查询过期节点组
 	expiredGroup, err := l.svc.Ent.NodeGroup.Query().Where(entnodegroup.IsExpiredGroup(true)).First(l.ctx)
 	if err != nil {
-		l.Logger.Debugw("[SubscribeLogic]no expired node group configured", zap.Any("error", err.Error()))
+		l.Logger.Debugw("no expired node group configured", logging.Err(err))
 		return nil, err
 	}
 	if !group.IsNodeGroupTypeAccessible(expiredGroup.Type, group.NodeGroupAccessSubscribe) {
-		l.Logger.Debugf("[SubscribeLogic]expired node group %d is not accessible for subscribe output", expiredGroup.ID)
+		l.Logger.Debugw("expired node group not accessible for subscribe output", zap.Int64("node_group_id", expiredGroup.ID))
 		return nil, nil
 	}
 
 	// 2. 检查用户是否在过期天数限制内
 	expiredDays := int(time.Since(userSub.ExpireTime).Hours() / 24)
 	if expiredDays > expiredGroup.ExpiredDaysLimit {
-		l.Logger.Debugf("[SubscribeLogic]user %d subscription expired %d days, exceeds limit %d days", userSub.UserId, expiredDays, expiredGroup.ExpiredDaysLimit)
+		l.Logger.Debugw("expired node group days limit exceeded",
+			zap.Int64("user_id", userSub.UserId),
+			zap.Int("expired_days", expiredDays),
+			zap.Int("limit_days", expiredGroup.ExpiredDaysLimit),
+		)
 		return nil, nil
 	}
 
@@ -508,7 +549,11 @@ func (l *SubscribeLogic) getExpiredGroupNodes(userSub *user.Subscribe) ([]*node.
 	if expiredGroup.MaxTrafficGBExpired != nil && *expiredGroup.MaxTrafficGBExpired > 0 {
 		usedTrafficGB := (userSub.ExpiredDownload + userSub.ExpiredUpload) / (1024 * 1024 * 1024)
 		if usedTrafficGB >= *expiredGroup.MaxTrafficGBExpired {
-			l.Logger.Debugf("[SubscribeLogic]user %d expired traffic %d GB, exceeds expired group limit %d GB", userSub.UserId, usedTrafficGB, *expiredGroup.MaxTrafficGBExpired)
+			l.Logger.Debugw("expired node group traffic limit exceeded",
+				zap.Int64("user_id", userSub.UserId),
+				zap.Int64("used_traffic_gb", usedTrafficGB),
+				zap.Int64("limit_traffic_gb", *expiredGroup.MaxTrafficGBExpired),
+			)
 			return nil, nil
 		}
 	}
@@ -525,16 +570,20 @@ func (l *SubscribeLogic) getExpiredGroupNodes(userSub *user.Subscribe) ([]*node.
 		Preload:      true,
 	})
 	if err != nil {
-		l.Logger.Errorw("[SubscribeLogic]failed to query expired group nodes", zap.Any("error", err.Error()))
+		l.Logger.Debugw("query expired group nodes failed", logging.Err(err))
 		return nil, err
 	}
 
 	if len(nodes) == 0 {
-		l.Logger.Debug("[SubscribeLogic]no nodes found in expired group")
+		l.Logger.Debug("no nodes found in expired group")
 		return nil, nil
 	}
 
-	l.Logger.Infof("[SubscribeLogic]returned %d nodes from expired group for user %d (expired %d days)", len(nodes), userSub.UserId, expiredDays)
+	l.Logger.Infow("expired node group served",
+		zap.Int64("user_id", userSub.UserId),
+		zap.Int("node_count", len(nodes)),
+		zap.Int("expired_days", expiredDays),
+	)
 	return nodes, nil
 }
 
@@ -552,7 +601,10 @@ func (l *SubscribeLogic) getAccessibleNodeGroup(nodeGroupId int64, accessType st
 
 	entNodeGroup, err := l.svc.Ent.NodeGroup.Query().Where(entnodegroup.ID(nodeGroupId)).Only(l.ctx)
 	if err != nil {
-		l.Logger.Infow("[Generate Subscribe]node group not found", zap.Any("nodeGroupId", nodeGroupId), zap.Any("error", err.Error()))
+		l.Logger.Debugw("node group not found",
+			zap.Int64("node_group_id", nodeGroupId),
+			logging.Err(err),
+		)
 		return nil
 	}
 

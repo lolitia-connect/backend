@@ -30,7 +30,7 @@ func NewUpdateNodeConfigLogic(ctx context.Context, svcCtx *svc.ServiceContext) *
 func (l *UpdateNodeConfigLogic) UpdateNodeConfig(req *types.NodeConfig) error {
 	err := updateConfigFields(l.ctx, l.svcCtx, "server", convertedConfigFields(*req), config.NodeConfigKey)
 	if err != nil {
-		l.Logger.Errorw("[UpdateNodeConfig] update node config error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("update node config error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "update server config error: %v", err)
 	}
 	initialize.Node(l.svcCtx)

@@ -13,6 +13,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/order"
 	"github.com/perfect-panel/server/internal/orderstream"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/queue/types"
 )
 
@@ -31,6 +32,7 @@ func NewPublishOrderEventsLogic(svcCtx *svc.ServiceContext) *PublishOrderEventsL
 }
 
 func (l *PublishOrderEventsLogic) ProcessTask(ctx context.Context, _ *asynq.Task) error {
+	logger := logging.NamedLogger(logging.ModuleOrder)
 	events, err := l.svcCtx.Store.OrderEvent().ListUnpublished(ctx, 500)
 	if err != nil {
 		return err
@@ -49,9 +51,19 @@ func (l *PublishOrderEventsLogic) ProcessTask(ctx context.Context, _ *asynq.Task
 		if err := l.svcCtx.Redis.Publish(ctx, orderstream.Channel(event.OrderNo), strconv.FormatInt(event.Id, 10)).Err(); err != nil {
 			// Stop at the first failure so the backlog is retried in order
 			// instead of fanning out past the event that could not be sent.
-			if published > 0 {
-				zap.S().Warnf("published %d order events before a redis failure: %s", published, err.Error())
+			if logging.ShuttingDown() {
+				logger.Debug("order event publish stopped by shutdown",
+					zap.Int("published_count", published),
+					logging.Err(err),
+				)
+				return nil
 			}
+			// A Redis outage is an infrastructure failure: the task is retried
+			// and the error handler records the final outcome.
+			logger.Debug("order event publish failed",
+				zap.Int("published_count", published),
+				logging.Err(err),
+			)
 			return err
 		}
 		if _, err := l.svcCtx.Store.OrderEvent().MarkPublished(ctx, event.Id, time.Now()); err != nil {
@@ -60,7 +72,7 @@ func (l *PublishOrderEventsLogic) ProcessTask(ctx context.Context, _ *asynq.Task
 		published++
 	}
 	if published > 0 {
-		zap.S().Debugf("published %d order events", published)
+		logger.Debug("order events published", zap.Int("published", published))
 	}
 	return nil
 }

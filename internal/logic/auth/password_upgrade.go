@@ -23,9 +23,9 @@ func upgradePasswordAfterLogin(ctx context.Context, svcCtx *svc.ServiceContext, 
 	nextHash := tool.EncodePassWord(plainPassword)
 	updated, err := svcCtx.Store.User().UpgradePasswordHash(ctx, userInfo.Id, userInfo.Password, nextHash, tool.PasswordAlgoArgon2id, "")
 	if err != nil {
-		logger.Errorw("failed to upgrade password hash",
+		logger.Debugw("failed to upgrade password hash",
 			zap.Int64("user_id", userInfo.Id),
-			zap.String("error", err.Error()),
+			zap.String("err", err.Error()),
 		)
 		return
 	}

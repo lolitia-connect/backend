@@ -28,7 +28,7 @@ func NewGetAvailablePaymentMethodsLogic(ctx context.Context, svcCtx *svc.Service
 func (l *GetAvailablePaymentMethodsLogic) GetAvailablePaymentMethods() (resp *types.GetAvailablePaymentMethodsResponse, err error) {
 	data, err := l.svcCtx.Store.Payment().FindAvailableMethods(l.ctx)
 	if err != nil {
-		l.Logger.Errorw("[GetAvailablePaymentMethods] database error", zap.Any("error", err.Error()))
+		l.Logger.Debugw("database error", zap.Any("err", err.Error()))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetAvailablePaymentMethods: %v", err.Error())
 	}
 	resp = &types.GetAvailablePaymentMethodsResponse{

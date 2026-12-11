@@ -8,6 +8,7 @@ import (
 	entsystem "github.com/perfect-panel/server/ent/system"
 	"github.com/perfect-panel/server/internal/logic/admin/group"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/internal/types"
 	"go.uber.org/zap"
 
@@ -25,6 +26,7 @@ func NewRecalculateGroupLogic(svc *svc.ServiceContext) *RecalculateGroupLogic {
 }
 
 func (l *RecalculateGroupLogic) ProcessTask(ctx context.Context, t *asynq.Task) error {
+	logger := logging.Sugar(logging.ModuleConfiguration)
 	orderTriggered := t.Type() == queueTypes.OrderRecalculateGroup
 
 	// 1. Check if group management is enabled
@@ -35,13 +37,13 @@ func (l *RecalculateGroupLogic) ProcessTask(ctx context.Context, t *asynq.Task) 
 		return nil
 	}
 	if err != nil {
-		zap.S().Errorw("[RecalculateGroup] Failed to read group enabled config", zap.Any("error", err.Error()))
+		logger.Debugw("group enabled config read failed", logging.Err(err))
 		return err
 	}
 
 	// If not enabled, skip execution
 	if enabledConfig.Value != "true" && enabledConfig.Value != "1" {
-		zap.S().Debugf("[RecalculateGroup] Group management is not enabled, skipping")
+		logger.Debug("group recalculation skipped", zap.String("reason", "group management is disabled"))
 		return nil
 	}
 
@@ -50,7 +52,7 @@ func (l *RecalculateGroupLogic) ProcessTask(ctx context.Context, t *asynq.Task) 
 		Where(entsystem.Category("group"), entsystem.Key("mode")).
 		Only(ctx)
 	if err != nil {
-		zap.S().Errorw("[RecalculateGroup] Failed to read group mode config", zap.Any("error", err.Error()))
+		logger.Debugw("group mode config read failed", logging.Err(err))
 		return err
 	}
 

@@ -173,6 +173,11 @@ func TestFindCheckoutSessionByOrderReference(t *testing.T) {
 		if got := request.URL.Query().Get("created[gte]"); got != "1700000000" {
 			t.Errorf("created lower bound = %q, want %q", got, "1700000000")
 		}
+		// An upper bound could hide the Session that is still payable, so the
+		// lookup must cover everything created since the order.
+		if got := request.URL.Query().Get("created[lte]"); got != "" {
+			t.Errorf("created upper bound = %q, want none", got)
+		}
 		writer.Header().Set("Content-Type", "application/json")
 		_, _ = writer.Write([]byte(`{"object":"list","data":[
 			{"id":"cs_other","client_reference_id":"other","metadata":{"order_no":"order-1"},"amount_total":1050,"currency":"jpy"},

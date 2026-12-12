@@ -195,6 +195,93 @@ func TestSentryReportsOnlySanitizedFailures(t *testing.T) {
 	}
 }
 
+// Every error-level record used to leave as "Backend error", so unrelated
+// failures landed in one Sentry issue that named nothing. The static message
+// and the task type are what tell them apart.
+func TestSentryErrorEventNamesTheFailure(t *testing.T) {
+	events := make(chan []byte, 10)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		events <- body
+	}))
+	defer server.Close()
+	dsn := strings.Replace(server.URL, "://", "://sdk-key@", 1) + "/42"
+	defer CloseSentry()
+	local, _ := observer.New(zapcore.DebugLevel)
+	restore := zap.ReplaceGlobals(zap.New(zapcore.NewTee(local, &backendSentry)))
+	defer restore()
+	if err := ConfigureSentry(true, dsn, true); err != nil {
+		t.Fatal(err)
+	}
+
+	zap.L().Named("asynq").Error("task retries exhausted",
+		zap.String("task_type", "defer:order:close"),
+		zap.String("task_id", "cbe5ef1d-115f-4a84-ac4b-870a48507c80"),
+		zap.String("err", "order checkout is in progress"),
+	)
+	zap.L().Named("asynq").Error("task retries exhausted",
+		zap.String("task_type", "scheduler:traffic:flush"),
+		zap.String("err", "asynq: task lease expired"),
+	)
+	zap.L().Named("startup").Error("service failed")
+
+	type seen struct {
+		title, detail string
+		tags          map[string]string
+	}
+	var got []seen
+	for range 3 {
+		select {
+		case envelope := <-events:
+			lines := bytes.Split(bytes.TrimSpace(envelope), []byte("\n"))
+			var event sentry.Event
+			if err := json.Unmarshal(lines[2], &event); err != nil {
+				t.Fatal(err)
+			}
+			got = append(got, seen{event.Exception[0].Type, event.Exception[0].Value, event.Tags})
+		case <-time.After(5 * time.Second):
+			t.Fatal("timed out waiting for error envelopes")
+		}
+	}
+	if len(got) != 3 {
+		t.Fatalf("received %d events, want 3", len(got))
+	}
+	byTask := map[string]seen{}
+	var untitled int
+	for _, event := range got {
+		switch event.tags["task_type"] {
+		case "defer:order:close", "scheduler:traffic:flush":
+			byTask[event.tags["task_type"]] = event
+		default:
+			if event.title == "service failed" {
+				untitled++
+			}
+		}
+	}
+	closeTask := byTask["defer:order:close"]
+	if closeTask.title != "task retries exhausted" || closeTask.detail != "order checkout is in progress" {
+		t.Fatalf("close-task event = %+v, want the static message as title and the error text as detail", closeTask)
+	}
+	flushTask := byTask["scheduler:traffic:flush"]
+	if flushTask.title != "task retries exhausted" || flushTask.detail != "asynq: task lease expired" {
+		t.Fatalf("flush-task event = %+v", flushTask)
+	}
+	if untitled != 1 {
+		t.Fatalf("events without a task type = %d, want the one startup failure", untitled)
+	}
+	for _, event := range got {
+		for _, value := range []string{event.title, event.detail, event.tags["task_type"]} {
+			if strings.Contains(value, "cbe5ef1d") {
+				t.Fatalf("task id leaked into the issue title or tags: %+v", event)
+			}
+		}
+	}
+}
+
 func TestHertzLoggerClassifiesConnectionTimeoutAsDebug(t *testing.T) {
 	core, logs := observer.New(zapcore.DebugLevel)
 	restore := zap.ReplaceGlobals(zap.New(core))

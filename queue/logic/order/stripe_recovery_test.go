@@ -27,6 +27,7 @@ import (
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/constant"
+	"github.com/perfect-panel/server/pkg/tasklock"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/queue/types"
 	"github.com/redis/go-redis/v9"
@@ -266,6 +267,61 @@ func TestStripeAsyncFailureRechecksBeforeReleasingOrder(t *testing.T) {
 	failed.Store(true)
 	if err := NewDeferCloseOrderLogic(service).ProcessTask(ctx, check); err != nil || db.Order.GetX(ctx, row.ID).Status != order.StatusClosed {
 		t.Fatalf("definitively failed payment was not closed: %v", err)
+	}
+}
+
+// The recovery sweep enqueues the close check with no retry budget. When a
+// checkout happens to hold the order at that moment, the check used to return
+// a plain error, which exhausted the budget at once and was graded as a failed
+// core task. The order was only closed by a later sweep, and each collision
+// raised an error-level record for a normal race.
+func TestCloseCheckCollisionWithCheckoutSchedulesARecheck(t *testing.T) {
+	service, inspector := stripeTestService(t)
+	ctx, db := t.Context(), service.Ent
+	method := db.Payment.Create().SetPlatform("Stripe").SetConfig(`{"secret_key":"test","webhook_secret":"test-signature"}`).SaveX(ctx)
+	row := db.Order.Create().SetOrderNo("collision").SetMethod("Stripe").SetPaymentID(method.ID).SetType(order.TypeRecharge).SetTradeNo("cs_collision").SetPaymentAmount(100).SetPaymentCurrency("USD").SaveX(ctx)
+
+	// A checkout is mid-flight: it holds the order lock for its whole run.
+	lock, held, err := tasklock.Acquire(ctx, service.Redis, "order-checkout:"+row.OrderNo, 2*time.Minute)
+	if err != nil || !held {
+		t.Fatalf("hold checkout lock: held=%t err=%v", held, err)
+	}
+
+	check := asynq.NewTask(types.DeferCloseOrder, []byte(fmt.Sprintf(`{"order_no":%q}`, row.OrderNo)))
+	if err := NewDeferCloseOrderLogic(service).ProcessTask(ctx, check); err != nil {
+		t.Fatalf("a busy order must not fail the close check: %v", err)
+	}
+	if got := db.Order.GetX(ctx, row.ID); got.Status != order.StatusPending {
+		t.Fatalf("close ran while a checkout was in flight: status %d", got.Status)
+	}
+	scheduled, err := inspector.ListScheduledTasks("default")
+	if err != nil || len(scheduled) != 1 || scheduled[0].Type != types.DeferCloseOrder {
+		t.Fatalf("expected exactly one delayed recheck, got %d tasks: %v", len(scheduled), err)
+	}
+	var payload types.DeferCloseOrderPayload
+	if err := json.Unmarshal(scheduled[0].Payload, &payload); err != nil || payload.OrderNo != row.OrderNo || payload.Recheck != 1 {
+		t.Fatalf("recheck payload = %+v, %v", payload, err)
+	}
+	if scheduled[0].MaxRetry != 3 {
+		t.Fatalf("recheck retry budget = %d, want 3", scheduled[0].MaxRetry)
+	}
+
+	// Once the checkout is gone the recheck closes the order as usual.
+	if _, err := lock.Release(ctx); err != nil {
+		t.Fatal(err)
+	}
+	stripeLookupServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id": "cs_collision", "client_reference_id": row.OrderNo, "payment_status": "unpaid",
+			"status": "complete", "amount_total": 100, "currency": "usd",
+			"payment_intent": map[string]any{"id": "pi_collision", "status": "requires_payment_method"},
+		})
+	})
+	if err := NewDeferCloseOrderLogic(service).ProcessTask(ctx, asynq.NewTask(scheduled[0].Type, scheduled[0].Payload)); err != nil {
+		t.Fatalf("recheck: %v", err)
+	}
+	if got := db.Order.GetX(ctx, row.ID); got.Status != order.StatusClosed {
+		t.Fatalf("recheck left status %d, want closed", got.Status)
 	}
 }
 

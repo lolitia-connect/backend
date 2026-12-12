@@ -28,7 +28,6 @@ var (
 	ErrClosePending = errors.New("order close is waiting for gateway confirmation")
 )
 
-
 func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 	platform := paymentutil.ParsePlatform(current.Method)
 	if platform == paymentutil.Balance {
@@ -69,7 +68,16 @@ func (l *CloseOrderLogic) closeGateway(current *order.Order) error {
 				return fmt.Errorf("Stripe checkout reconciliation failed: %w", err)
 			}
 			if recovered == nil {
-				return fmt.Errorf("%w: stripe checkout creation has not been confirmed", ErrClosePending)
+				// No Session was ever opened for this order. While Stripe could
+				// still be holding one the checkout created without persisting
+				// its ID, closing would leave the customer able to pay for a
+				// closed order, so the close waits. Once Stripe's own expiry has
+				// passed no payment can complete any more and the order is safe
+				// to close.
+				if time.Since(current.CreatedAt) < stripe.MaxCheckoutLifetime {
+					return fmt.Errorf("%w: stripe checkout creation has not been confirmed", ErrClosePending)
+				}
+				return nil
 			}
 			expectedAmount, expectedCurrency := current.PaymentAmount, current.PaymentCurrency
 			if expectedCurrency == "" {

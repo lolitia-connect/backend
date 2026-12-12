@@ -161,10 +161,14 @@ func (c *sentryCore) Write(entry zapcore.Entry, fields []zapcore.Field) error {
 		if entry.Level >= zapcore.PanicLevel {
 			level = sentry.LevelFatal
 		}
+		title, detail := eventFailure(entry.Message, fields)
 		client.CaptureEvent(&sentry.Event{
-			Level:     level,
-			Timestamp: entry.Time,
-			Exception: []sentry.Exception{{Stacktrace: sentry.NewStacktrace()}},
+			Level:       level,
+			Timestamp:   entry.Time,
+			Logger:      logredact.Text(entry.LoggerName),
+			Tags:        eventTagValues(fields),
+			Fingerprint: []string{title, logredact.Text(entry.LoggerName)},
+			Exception:   []sentry.Exception{{Type: title, Value: detail, Stacktrace: sentry.NewStacktrace()}},
 		}, nil, nil)
 	}
 
@@ -199,6 +203,52 @@ func (c *sentryCore) Write(entry zapcore.Entry, fields []zapcore.Field) error {
 	return nil
 }
 
+// eventGroupTags are the low-cardinality fields that tell unrelated failures
+// apart. Task failures share a handful of static messages, so the task type is
+// what lets an issue be filtered down to the task it concerns.
+var eventGroupTags = []string{"task_type"}
+
+// eventTagValues resolves the grouping fields to their string values.
+func eventTagValues(fields []zapcore.Field) map[string]string {
+	var tags map[string]string
+	for _, field := range fields {
+		for _, key := range eventGroupTags {
+			if field.Key != key {
+				continue
+			}
+			encoded := zapcore.NewMapObjectEncoder()
+			field.AddTo(encoded)
+			if value, ok := encoded.Fields[key].(string); ok && value != "" {
+				if tags == nil {
+					tags = make(map[string]string, len(eventGroupTags))
+				}
+				tags[key] = logredact.Text(Clamp(value))
+			}
+		}
+	}
+	return tags
+}
+
+// eventFailure describes the failure behind an error-level record: the static
+// message for the issue title and the error text for the issue subtitle.
+func eventFailure(message string, fields []zapcore.Field) (string, string) {
+	title := logredact.Text(message)
+	if title == "" {
+		title = "Backend error"
+	}
+	for _, field := range fields {
+		if field.Key != "err" {
+			continue
+		}
+		encoded := zapcore.NewMapObjectEncoder()
+		field.AddTo(encoded)
+		if value, ok := encoded.Fields["err"].(string); ok {
+			return title, logredact.Text(Clamp(value))
+		}
+	}
+	return title, ""
+}
+
 func safeBackendEvent(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 	// Keep only symbol locations for grouping. SDK enrichment (including the
 	// machine name) and source text must not cross the reporting boundary.
@@ -210,8 +260,15 @@ func safeBackendEvent(event *sentry.Event, _ *sentry.EventHint) *sentry.Event {
 		Release:     event.Release,
 		Sdk:         event.Sdk,
 		Platform:    event.Platform,
+		Logger:      event.Logger,
+		Tags:        event.Tags,
+		Fingerprint: event.Fingerprint,
 	}
 	exception := sentry.Exception{Type: "Backend error", Value: "Backend error"}
+	if len(event.Exception) != 0 {
+		exception.Type = logredact.Text(Clamp(event.Exception[0].Type))
+		exception.Value = logredact.Text(Clamp(event.Exception[0].Value))
+	}
 	if len(event.Exception) != 0 && event.Exception[0].Stacktrace != nil {
 		stack := &sentry.Stacktrace{}
 		for _, frame := range event.Exception[0].Stacktrace.Frames {

@@ -139,6 +139,12 @@ func (c *Client) QueryPayment(ctx context.Context, tradeNo string) (*NotifyResul
 	return &NotifyResult{OrderNo: checkoutOrderNo(current), TradeNo: current.ID, Amount: FromStripeAmount(current.AmountTotal, string(current.Currency)), Currency: string(current.Currency), Paid: current.PaymentStatus == stripe.CheckoutSessionPaymentStatusPaid}, nil
 }
 
+// MaxCheckoutLifetime is the longest a Checkout Session can stay payable.
+// Stripe expires a Session at most this long after creating it, whatever an
+// integration asks for, so once an order is older than this no payment can
+// still complete against it.
+const MaxCheckoutLifetime = 24 * time.Hour
+
 // FindCheckoutSession locates a Checkout Session when the initial create request
 // succeeded remotely but its session ID was not persisted locally.
 func (c *Client) FindCheckoutSession(ctx context.Context, orderNo string, createdAfter time.Time) (*stripe.CheckoutSession, error) {

@@ -138,6 +138,12 @@ func handleTaskError(ctx context.Context, task *asynq.Task, err error) {
 		logger.Debug("task interrupted by shutdown", fields...)
 	case errors.Is(err, asynq.RevokeTask):
 		logger.Debug("task revoked", fields...)
+	case isLeaseExpired(err):
+		// The worker stopped renewing the task lease (process stall, broker
+		// outage), so the failure belongs to the worker, not the task. asynq
+		// retries it on its own while budget is left; an exhausted budget here
+		// means the stall hit the last attempt, not that the task keeps failing.
+		logger.Warn("task lease expired", fields...)
 	case errors.Is(err, asynq.SkipRetry):
 		// Terminal by design: more attempts cannot change the outcome.
 		logger.Log(terminalSkipLevel(err, core), "task stopped without retry", fields...)
@@ -150,6 +156,16 @@ func handleTaskError(ctx context.Context, task *asynq.Task, err error) {
 	default:
 		logger.Debug("task attempt failed", fields...)
 	}
+}
+
+// leaseExpiredMessage is the text asynq reports when a worker could not renew
+// its lease. The library keeps the error unexported, so the text is the only
+// way to recognise it.
+const leaseExpiredMessage = "asynq: task lease expired"
+
+// isLeaseExpired reports whether err is asynq's lease-expired error.
+func isLeaseExpired(err error) bool {
+	return err != nil && err.Error() == leaseExpiredMessage
 }
 
 // terminalSkipLevel grades a deliberate stop. Business rejections are expected;

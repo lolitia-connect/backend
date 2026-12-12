@@ -6,10 +6,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
+	"github.com/perfect-panel/server/internal/logic/public/portal"
 	"github.com/perfect-panel/server/internal/model/coupon"
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/internal/model/order"
@@ -19,6 +21,7 @@ import (
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/payment/stripe"
 	"github.com/redis/go-redis/v9"
 	stripego "github.com/stripe/stripe-go/v81"
 )
@@ -86,6 +89,19 @@ func (model *closeOrders) ClosePendingOrder(context.Context, string) (bool, erro
 		return false, nil
 	}
 	model.current.Status = order.StatusClosed
+	return true, nil
+}
+
+// ClaimPaymentSession mirrors the real transition: only a pending order with no
+// conflicting trade number accepts a recovered Session.
+func (model *closeOrders) ClaimPaymentSession(_ context.Context, _ string, tradeNo, _ string) (bool, error) {
+	if model.current.Status != order.StatusPending {
+		return false, nil
+	}
+	if model.current.TradeNo != "" && model.current.TradeNo != tradeNo {
+		return false, nil
+	}
+	model.current.TradeNo = tradeNo
 	return true, nil
 }
 
@@ -271,6 +287,131 @@ func TestConfirmationPaymentQueriesStripeProvider(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A checkout can reach Stripe without its Session ID being stored, leaving an
+// order with no trade number. The close then has to look the Session up, and
+// an order with no Session at all must not be closed while Stripe could still
+// be holding one the lookup cannot see. Stripe expires every Session within a
+// bounded lifetime, so past that point nothing can be paid and closing is safe.
+func TestCloseWaitsForUnconfirmedStripeCheckoutUntilItCannotBePaid(t *testing.T) {
+	stripeSessionServer := func(t *testing.T, body string) {
+		t.Helper()
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(body))
+		}))
+		t.Cleanup(server.Close)
+		stripego.SetBackend(stripego.APIBackend, stripego.GetBackendWithConfig(stripego.APIBackend, &stripego.BackendConfig{
+			URL: stripego.String(server.URL), HTTPClient: server.Client(), MaxNetworkRetries: stripego.Int64(0),
+		}))
+	}
+	noSession := func(t *testing.T) { stripeSessionServer(t, `{"object":"list","data":[],"has_more":false}`) }
+
+	newService := func(t *testing.T, createdAt time.Time) *svc.ServiceContext {
+		t.Helper()
+		server := miniredis.RunT(t)
+		client := redis.NewClient(&redis.Options{Addr: server.Addr()})
+		t.Cleanup(func() { _ = client.Close() })
+		return &svc.ServiceContext{Redis: client, Store: &closeStore{
+			orders: closeOrders{current: order.Order{
+				OrderNo: "unconfirmed", Status: order.StatusPending, Method: "Stripe", PaymentId: 7,
+				PaymentAmount: 1000, PaymentCurrency: "USD", CreatedAt: createdAt,
+			}},
+			payments: closePayments{method: payment.Payment{Id: 7, Platform: "Stripe", Config: `{"secret_key":"test"}`}},
+		}}
+	}
+
+	t.Run("recent order keeps waiting", func(t *testing.T) {
+		noSession(t)
+		service := newService(t, time.Now().Add(-time.Hour))
+		err := NewCloseOrderLogic(context.Background(), service).ExpireOrder(&types.CloseOrderRequest{OrderNo: "unconfirmed"})
+		if !errors.Is(err, ErrClosePending) {
+			t.Fatalf("close of an order Stripe may still hold a Session for = %v, want ErrClosePending", err)
+		}
+		if current := service.Store.(*closeStore).orders.current; current.Status != order.StatusPending {
+			t.Fatalf("order was closed while its Session could still be payable: %d", current.Status)
+		}
+	})
+
+	t.Run("order older than any Session lifetime is closed", func(t *testing.T) {
+		noSession(t)
+		service := newService(t, time.Now().Add(-stripe.MaxCheckoutLifetime-time.Hour))
+		if err := NewCloseOrderLogic(context.Background(), service).ExpireOrder(&types.CloseOrderRequest{OrderNo: "unconfirmed"}); err != nil {
+			t.Fatalf("close of an order nothing can pay any more = %v", err)
+		}
+		if current := service.Store.(*closeStore).orders.current; current.Status != order.StatusClosed {
+			t.Fatalf("order status = %d, want closed", current.Status)
+		}
+	})
+
+	// The age rule closes an order without asking Stripe to expire anything, so
+	// it is only sound while no checkout can start in the middle of it: the
+	// order is still pending, and a checkout could otherwise open a fresh,
+	// payable Session after the lookup came back empty. The checkout lock the
+	// close holds for its whole run is what rules that out.
+	t.Run("a checkout cannot start while the age rule is closing the order", func(t *testing.T) {
+		noSession(t)
+		service := newService(t, time.Now().Add(-stripe.MaxCheckoutLifetime-time.Hour))
+		done := make(chan error, 1)
+		go func() {
+			done <- NewCloseOrderLogic(context.Background(), service).ExpireOrder(&types.CloseOrderRequest{OrderNo: "unconfirmed"})
+		}()
+		// Give the close a moment to take the order lock before the checkout runs.
+		time.Sleep(50 * time.Millisecond)
+		_, err := portal.NewPurchaseCheckoutLogic(context.Background(), service).PurchaseCheckout(&types.CheckoutOrderRequest{OrderNo: "unconfirmed"})
+		// The checkout is refused either way: by the lock while the close is
+		// still running, or by the closed status once it has finished.
+		if err == nil {
+			t.Fatal("checkout opened a payable Session for an order the age rule closes")
+		}
+		if !strings.Contains(err.Error(), "already being processed") && !strings.Contains(err.Error(), "order status error") {
+			t.Fatalf("checkout during an age-based close = %v, want the lock or status refusal", err)
+		}
+		if err := <-done; err != nil {
+			t.Fatalf("close of an order nothing can pay any more = %v", err)
+		}
+		if current := service.Store.(*closeStore).orders.current; current.Status != order.StatusClosed {
+			t.Fatalf("order status = %d, want closed", current.Status)
+		}
+	})
+
+	t.Run("a Session Stripe still holds keeps the order open", func(t *testing.T) {
+		// One server answers every Stripe call, so the path each request takes
+		// is visible instead of depending on which backend was registered last.
+		canceled := false
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			switch {
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/checkout/sessions":
+				_, _ = w.Write([]byte(`{"object":"list","data":[{"id":"cs_unconfirmed","client_reference_id":"unconfirmed","status":"open","payment_status":"unpaid","amount_total":1000,"currency":"usd"}],"has_more":false}`))
+			case r.Method == http.MethodGet && r.URL.Path == "/v1/checkout/sessions/cs_unconfirmed":
+				_, _ = w.Write([]byte(`{"id":"cs_unconfirmed","client_reference_id":"unconfirmed","status":"open","payment_status":"unpaid","amount_total":1000,"currency":"usd"}`))
+			case r.Method == http.MethodPost && r.URL.Path == "/v1/checkout/sessions/cs_unconfirmed/expire":
+				canceled = true
+				_, _ = w.Write([]byte(`{"id":"cs_unconfirmed","status":"expired"}`))
+			default:
+				t.Errorf("unexpected Stripe request %s %s", r.Method, r.URL.Path)
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		defer server.Close()
+		stripego.SetBackend(stripego.APIBackend, stripego.GetBackendWithConfig(stripego.APIBackend, &stripego.BackendConfig{
+			URL: stripego.String(server.URL), HTTPClient: server.Client(), MaxNetworkRetries: stripego.Int64(0),
+		}))
+		service := newService(t, time.Now().Add(-stripe.MaxCheckoutLifetime-time.Hour))
+		if err := NewCloseOrderLogic(context.Background(), service).ExpireOrder(&types.CloseOrderRequest{OrderNo: "unconfirmed"}); err != nil {
+			t.Fatalf("close of an order with a recovered Session = %v", err)
+		}
+		// A Session Stripe still reports as open is expired first, so the
+		// customer can no longer pay for the order that is being closed.
+		if !canceled {
+			t.Fatalf("order was closed without expiring its Checkout Session (status %d)", service.Store.(*closeStore).orders.current.Status)
+		}
+		if current := service.Store.(*closeStore).orders.current; current.Status != order.StatusClosed {
+			t.Fatalf("order status = %d, want closed", current.Status)
+		}
+	})
 }
 
 func TestEPayCloseRequiresConfirmedUnpaidStateForExpiry(t *testing.T) {

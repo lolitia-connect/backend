@@ -78,6 +78,9 @@ func (l *DeferCloseOrderLogic) schedulePendingRecheck(ctx context.Context, paylo
 	logger := logging.NamedLogger(logging.ModuleOrder)
 	fields := []zap.Field{zap.String("order_no", payload.OrderNo), zap.Int("recheck", payload.Recheck)}
 	if payload.Recheck >= maxPendingRechecks {
+		// The gateway kept withholding confirmation for the whole window. The
+		// order stays open until it can be closed safely, so this is a trend to
+		// watch rather than a failure that needs someone to step in.
 		logger.Warn("close order still waiting for gateway after deadline", fields...)
 		return
 	}

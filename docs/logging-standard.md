@@ -116,7 +116,7 @@ logger := logging.NamedLogger(logging.ModuleOrder)  // *zap.Logger，用于直�
 
 | 产品 | 数据来源 | 说明 |
 | --- | --- | --- |
-| Issues | `ERROR` / `PANIC` 级别日志 | 只有系统异常与核心任务终态失败才会创建 Issue |
+| Issues | `ERROR` / `PANIC` 级别日志 | 只有系统异常与核心任务终态失败才会创建 Issue。标题为 message，副标题为 `err`，按 `message + logger` 分组 |
 | Logs | `INFO` / `WARN` / `ERROR` | 生产默认开启；`DEBUG` 不进 Sentry |
 | Metrics / Tracing | HTTP 中间件 | 见 `initialize/sentry.go` 的开关 |
 
@@ -137,7 +137,14 @@ logger := logging.NamedLogger(logging.ModuleOrder)  // *zap.Logger，用于直�
 5. 若任务自管重试预算（如 `resetTrafficLogic` 的 `retryCountKey`），则**必须**在分级记录后 `return nil`，避免队列再重试一轮。
 6. 定时任务（`scheduler`）本身就是它的重试路径：单次失败记录后 `return nil` 更合适，除非失败会导致数据不一致。
 7. `asynq.Config.ErrorHandler` 负责一次性记录 `task_type`、`task_id`、`retry_count`、`max_retry`、`err`；中间重试 `DEBUG`，耗尽后按核心/非核心记 `ERROR` / `WARN`。
+8. **租约过期**（`asynq: task lease expired`）表示 Worker 停止续租（进程卡顿、Redis 不可用），属于 **Worker 故障而非任务失败**，一律记 `WARN` + `task lease expired`，不按"重试耗尽"分级。排查方向是 Worker 与 Redis，而不是任务逻辑。
+9. **关单与结算并发**：`CloseOrder` 拿不到 `order-checkout:<orderNo>` 锁时返回 `ErrClosePending`，由 `DeferCloseOrderLogic` 走延迟复查，不产生错误记录。
+10. **关单到期仍无法确认**（`close order still waiting for gateway after deadline`）：网关在整个复查窗口内都未给出确认，订单保持开启并等待下一轮恢复扫描，记 `WARN`。Stripe 订单在超过 Checkout Session 最长有效期（`stripe.MaxCheckoutLifetime`）后不会再有付款成功，届时关单会直接通过，无需人工介入。
 8. 退避上限由 `queue/queue.go` 的 `retryDelay` 统一压到 30 分钟，避免默认指数退避在 20+ 次重试预算下拖到数天。
+
+### Sentry Issue 标题
+
+`ERROR` 级日志进入 Sentry 时，Issue 标题取自静态 message，副标题取自 `err` 字段，并按 `message + logger` 分组、带上 `task_type` 标签。因此 message 必须是静态低基数模板（见第 2 节）；`task_id`、`order_no` 等高基数字段只出现在日志属性里，不会进入标题。
 
 ### 重试预算矩阵
 

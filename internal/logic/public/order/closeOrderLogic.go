@@ -4,8 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	paymentnotify "github.com/perfect-panel/server/internal/logic/notify"
 	"time"
+
+	paymentnotify "github.com/perfect-panel/server/internal/logic/notify"
 
 	"github.com/perfect-panel/server/internal/model/log"
 	"github.com/perfect-panel/server/pkg/logging"
@@ -62,7 +63,9 @@ func (l *CloseOrderLogic) CloseOrder(req *types.CloseOrderRequest) error {
 		return err
 	}
 	if !held {
-		return fmt.Errorf("order checkout is in progress")
+		// A checkout holds the order. Its outcome decides whether this close
+		// may proceed, so this is a waiting state rather than a failure.
+		return fmt.Errorf("%w: order checkout is in progress", ErrClosePending)
 	}
 	defer lock.Release(l.ctx)
 	ctx, cancel := context.WithCancelCause(l.ctx)

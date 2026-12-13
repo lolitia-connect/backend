@@ -156,6 +156,9 @@ jobs:
           name: ppanel-server-linux-amd64
           path: .
 
+      - name: Stage binary for atomic replacement
+        run: cp ppanel-server ppanel-server.new
+
       - name: Copy binary to server
         uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
         with:
@@ -163,7 +166,7 @@ jobs:
           username: ${{ secrets.SSH_USERNAME }}
           key: ${{ secrets.SSH_KEY }}
           port: ${{ secrets.SSH_PORT || 22 }}
-          source: ppanel-server
+          source: ppanel-server.new
           target: /opt/ppanel
           overwrite: true
 
@@ -177,5 +180,6 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/ppanel
-            chmod +x ppanel-server
+            chmod +x ppanel-server.new
+            mv -f ppanel-server.new ppanel-server
             docker compose up --build -d

@@ -17,6 +17,7 @@ permissions:
   contents: write
 
 # test and build are independent and run in parallel; release and deploy wait for both.
+# release only runs on tag pushes, deploy only on pushes to master.
 jobs:
   test:
     name: Test
@@ -136,6 +137,7 @@ jobs:
   deploy:
     name: Deploy
     needs: [test, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     environment: production
 

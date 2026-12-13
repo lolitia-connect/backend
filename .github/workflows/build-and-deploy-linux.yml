@@ -1,4 +1,4 @@
-name: Build Linux Binary
+name: Build and Deploy to Linux
 
 on:
   push:
@@ -16,10 +16,30 @@ on:
 permissions:
   contents: write
 
+# test and build are independent and run in parallel; release and deploy wait for both.
 jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        run: go test -count=1 ./...
+
   build:
     name: Build Linux Binary
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
 
     steps:
       - name: Checkout
@@ -35,8 +55,19 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Test
-        run: go test -count=1 ./...
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ github.event.inputs.version }}"
+          if [ -z "$VERSION" ]; then
+            VERSION=$(git describe --tags --always --dirty)
+          fi
+          # Strip the leading "v" the Makefile's own default would also strip,
+          # so `ppanel-server version` reports the same string as release.yml.
+          VERSION="${VERSION#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       # Fork-specific: this job keeps publishing a single linux/amd64 tarball
       # and checksum for the branch pushes and manual dispatches that
@@ -51,13 +82,7 @@ jobs:
           GOARCH: amd64
         run: |
           set -euo pipefail
-          VERSION="${{ github.event.inputs.version }}"
-          if [ -z "$VERSION" ]; then
-            VERSION=$(git describe --tags --always --dirty)
-          fi
-          # Strip the leading "v" the Makefile's own default would also strip,
-          # so `ppanel-server version` reports the same string as release.yml.
-          VERSION="${VERSION#v}"
+          VERSION="${{ steps.version.outputs.version }}"
 
           echo "Building ppanel-server $VERSION"
           make linux-amd64 VERSION="$VERSION"
@@ -74,8 +99,20 @@ jobs:
             ppanel-server-*-linux-amd64.tar.gz
             checksum.txt
 
+  release:
+    name: Create Release
+    needs: [test, build]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: ppanel-server-linux-amd64
+          path: .
+
       - name: Create Release
-        if: startsWith(github.ref, 'refs/tags/')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -95,3 +132,42 @@ jobs:
           # Upload assets (will overwrite if --clobber is supported, otherwise will fail gracefully)
           echo "Uploading assets..."
           gh release upload $VERSION ppanel-server-${VERSION}-linux-amd64.tar.gz checksum.txt --clobber
+
+  deploy:
+    name: Deploy
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: ppanel-server-linux-amd64
+          path: .
+
+      - name: Copy binary to server
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          source: ppanel-server-*-linux-amd64.tar.gz
+          target: /opt/ppanel
+          strip_components: 1
+
+      - name: Restart
+        uses: appleboy/ssh-action@55dabf81b49d4120609345970c91507e2d734799 # v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          script: |
+            set -euo pipefail
+            cd /opt/ppanel
+            tar -xzf ppanel-server-*-linux-amd64.tar.gz
+            rm -f ppanel-server-*-linux-amd64.tar.gz
+            chmod +x ppanel-server
+            docker compose up --build -d

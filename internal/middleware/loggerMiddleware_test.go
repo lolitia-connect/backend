@@ -12,6 +12,8 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/pkg/hertzx"
 	"github.com/perfect-panel/server/pkg/logredact"
+	"github.com/perfect-panel/server/pkg/xerr"
+	"go.uber.org/zap/zapcore"
 )
 
 func TestOnlyKnownRefreshRejectionDowngrades503(t *testing.T) {
@@ -24,6 +26,17 @@ func TestOnlyKnownRefreshRejectionDowngrades503(t *testing.T) {
 	ctx.Error(node.ErrServerBusy)
 	if !isExpectedRetry(ctx) {
 		t.Fatal("the node refresh refusal was classified as a service failure")
+	}
+}
+
+func TestBusinessErrorInHertzXContextIsLoggedAsFailure(t *testing.T) {
+	ctx := app.NewContext(0)
+	wrapped := hertzx.NewContext(context.Background(), ctx)
+	wrapped.Error(xerr.NewErrCode(xerr.ERROR))
+
+	level, message := requestLogLevel(ctx, consts.StatusOK)
+	if level != zapcore.ErrorLevel || message != "http request failed" {
+		t.Fatalf("request log = %v/%q, want error/http request failed", level, message)
 	}
 }
 

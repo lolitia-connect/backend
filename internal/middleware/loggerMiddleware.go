@@ -85,20 +85,32 @@ func requestLogLevel(ctx *app.RequestContext, status int) (zapcore.Level, string
 	if status >= 500 && status <= 599 && !isExpectedRetry(ctx) {
 		return zapcore.ErrorLevel, "http request failed"
 	}
-	last := ctx.Errors.Last()
+	last := requestError(ctx)
 	switch {
 	case last == nil:
 		return zapcore.DebugLevel, "http request completed"
-	case isExpectedRetry(ctx), xerr.IsRejection(last.Err):
+	case isExpectedRetry(ctx), xerr.IsRejection(last):
 		return zapcore.InfoLevel, "http request rejected"
 	default:
 		return zapcore.ErrorLevel, "http request failed"
 	}
 }
 
+func requestError(ctx *app.RequestContext) error {
+	if wrapped, ok := hertzx.ContextFromRequestContext(ctx); ok {
+		if last := wrapped.Errors.Last(); last != nil {
+			return last.Err
+		}
+	}
+	if last := ctx.Errors.Last(); last != nil {
+		return last.Err
+	}
+	return nil
+}
+
 func isExpectedRetry(ctx *app.RequestContext) bool {
-	last := ctx.Errors.Last()
-	return ctx.Response.StatusCode() == consts.StatusServiceUnavailable && last != nil && errors.Is(last.Err, node.ErrServerBusy)
+	err := requestError(ctx)
+	return ctx.Response.StatusCode() == consts.StatusServiceUnavailable && err != nil && errors.Is(err, node.ErrServerBusy)
 }
 
 func responseStatus(ctx *app.RequestContext) int {

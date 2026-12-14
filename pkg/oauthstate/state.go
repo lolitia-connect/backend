@@ -32,17 +32,31 @@ func ValidateRedirect(redirect, siteHost string) error {
 	if err != nil || target.User != nil || target.Host == "" || (target.Scheme != "https" && target.Scheme != "http") || target.Fragment != "" || strings.ContainsAny(redirect, "\r\n\\") {
 		return errors.New("invalid OAuth redirect")
 	}
-	if siteHost == "" {
+	if strings.TrimSpace(siteHost) == "" {
 		return errors.New("site host is required for OAuth redirects")
 	}
-	if !strings.Contains(siteHost, "://") {
-		siteHost = "https://" + siteHost
+
+	// Site.Host accepts one host per line so a deployment can serve several
+	// browser origins while keeping OAuth callbacks origin-bound.
+	for _, configuredHost := range strings.FieldsFunc(siteHost, func(r rune) bool {
+		return r == '\r' || r == '\n' || r == ','
+	}) {
+		configuredHost = strings.TrimSpace(configuredHost)
+		if configuredHost == "" {
+			continue
+		}
+		if !strings.Contains(configuredHost, "://") {
+			configuredHost = "https://" + configuredHost
+		}
+		pin, err := url.Parse(configuredHost)
+		if err != nil || pin.User != nil || pin.Host == "" {
+			continue
+		}
+		if strings.EqualFold(target.Host, pin.Host) && strings.EqualFold(target.Scheme, pin.Scheme) {
+			return nil
+		}
 	}
-	pin, err := url.Parse(siteHost)
-	if err != nil || pin.User != nil || pin.Host == "" || !strings.EqualFold(target.Host, pin.Host) || !strings.EqualFold(target.Scheme, pin.Scheme) {
-		return errors.New("OAuth redirect does not match the configured site")
-	}
-	return nil
+	return errors.New("OAuth redirect does not match the configured site")
 }
 
 func Issue(ctx context.Context, client *redis.Client, provider, purpose string, userID int64, redirect string) (string, error) {

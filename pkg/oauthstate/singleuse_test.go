@@ -108,3 +108,19 @@ func TestRedirectMustMatchConfiguredOrigin(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRedirectMatchesAnyConfiguredOrigin(t *testing.T) {
+	configured := "api.example.com\nhttps://www.example.com, backup.example.com"
+	for _, redirect := range []string{
+		"https://api.example.com/bind/telegram/",
+		"https://www.example.com/bind/telegram/",
+		"https://backup.example.com/bind/telegram/",
+	} {
+		if err := ValidateRedirect(redirect, configured); err != nil {
+			t.Fatalf("configured redirect rejected: %s: %v", redirect, err)
+		}
+	}
+	if ValidateRedirect("https://evil.example.com/bind/telegram/", configured) == nil {
+		t.Fatal("unconfigured redirect accepted")
+	}
+}

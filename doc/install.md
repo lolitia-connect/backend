@@ -228,11 +228,12 @@ Sign in to the admin panel with the first administrator and change its password.
 
 ## Docker
 
-The image runs as unprivileged uid 65532, listens on port 8080, reads `/app/config.yaml`, and reports
-health through `ppanel healthcheck`. **The setup wizard only listens on `127.0.0.1` inside the container;
-publishing a port does not expose it.** Provide `PPANEL_DB` and `PPANEL_REDIS`, or mount a pre-filled
-configuration. Environment-based setup completes an empty file with connection details and a generated
-JWT secret, applies migrations, and creates the first administrator; the password is logged once.
+The image runs as the unprivileged `ppanel` user, listens on port 8080, reads the configured YAML file,
+and reports health through `ppanel-server healthcheck`. **The setup wizard only listens on `127.0.0.1`
+inside the container; publishing a port does not expose it.** Provide `PPANEL_DB` and `PPANEL_REDIS`, or
+mount a pre-filled configuration. Environment-based setup completes an empty file with connection details
+and a generated JWT secret, applies migrations, and creates the first administrator; the password is logged
+once.
 
 | Variable | Format | Example |
 | --- | --- | --- |
@@ -247,9 +248,9 @@ root on a Linux host.
 ### Build and start
 
 ```shell
-docker buildx build --platform linux/amd64 -t ppanel-server:latest .
+docker buildx build --load --platform linux/amd64 -t ppanel-server:latest .
 touch config.yaml
-sudo chown 65532:65532 config.yaml
+sudo chown "$(docker run --rm --entrypoint id ppanel-server:latest -u ppanel)" config.yaml
 docker run -d --name ppanel-server -p 8080:8080 \
   -e PPANEL_DB='ppanel:secret@tcp(db:3306)/ppanel' \
   -e PPANEL_REDIS='redis://:secret@redis:6379/0' \
@@ -259,21 +260,23 @@ docker logs -f ppanel-server
 ```
 
 Create `config.yaml` as a **file** before mounting it, otherwise Docker creates a directory of that name.
-It must be writable by uid 65532 while first-run setup completes it. A pre-filled file avoids environment-based
-initialization. Before using a prebuilt image, verify its release source/version matches the required fork;
-keep the same configuration, environment and persistence settings rather than starting an unconfigured image.
+It must be writable by the `ppanel` user while first-run setup completes it; the command above gets that
+user's numeric UID from the image. A pre-filled file avoids environment-based initialization. Before using a
+prebuilt image, verify its release source/version matches the required fork; keep the same configuration,
+environment and persistence settings rather than starting an unconfigured image.
 
 ### Docker Compose
 
 Use the repository's [docker-compose.yml](../docker-compose.yml) instead of maintaining a duplicate:
 it builds the image, publishes port 8080, mounts configuration, and persists logs/cache in named volumes.
-Its health check runs `/app/ppanel healthcheck --config /app/config.yaml` every 30 seconds with a
+Its health check runs `/app/ppanel-server healthcheck --config /app/config.yaml` every 30 seconds with a
 5-second timeout, 3 retries, and a 30-second start period.
 
 ```shell
 mkdir -p logs cache
 touch config.yaml
-sudo chown 65532:65532 config.yaml
+docker compose build
+sudo chown "$(docker compose run --rm --no-deps --entrypoint id ppanel -u ppanel)" config.yaml
 PPANEL_DB='ppanel:secret@tcp(db:3306)/ppanel' \
 PPANEL_REDIS='redis://:secret@redis:6379/0' docker compose up -d
 ```

@@ -176,8 +176,8 @@ cleanup task lock prevents concurrent cleanup across instances. Disabling
   from the site host (`Site.Host`, 3.11) or a payment method's own domain, and OAuth
   redirects are pinned to the configured site origin.
 - **`Port`**: Port the server listens on. Default: `8080`.
-  The container image runs as an unprivileged user (uid 65532), which cannot
-  bind a port below 1024: publish a low port with a mapping (`-p 443:8080`)
+  The container image runs as the unprivileged `ppanel` user, which cannot bind
+  a port below 1024: publish a low port with a mapping (`-p 443:8080`)
   rather than changing `Port`.
 - **`Debug`**: Enables debug mode. Default: `false`. When off, the server runs
   Hertz in release mode; when on it disables release mode and background logging.
@@ -575,7 +575,7 @@ an empty configuration file on the first start:
   already had** (`Host`, `Port`, `TLS`, `Logger`, `Trace`, `EdgeSubscribe`, …)
   by editing the YAML document in place. A deprecated `MySQL` key is removed.
 - The file must be writable by the user the server runs as; the container image
-  runs as uid 65532.
+  runs as the non-root `ppanel` user.
 
 ## 6. Health Checks
 

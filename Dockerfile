@@ -21,36 +21,29 @@ COPY . .
 
 # Build the binary with version and build time
 RUN BUILD_TIME=$(date -u +"%Y-%m-%d %H:%M:%S") && \
-    go build -ldflags="-s -w -X 'github.com/perfect-panel/server/pkg/constant.Version=${VERSION}' -X 'github.com/perfect-panel/server/pkg/constant.BuildTime=${BUILD_TIME}'" -o /app/ppanel ppanel.go
+    go build -ldflags="-s -w -X 'github.com/perfect-panel/server/pkg/constant.Version=${VERSION}' -X 'github.com/perfect-panel/server/pkg/constant.BuildTime=${BUILD_TIME}'" -o /app/ppanel-server ppanel.go
 
-# Final minimal image
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates tzdata && \
-    rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates tzdata curl \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV TZ=Asia/Shanghai
 
-# Set working directory and copy binary
-WORKDIR /app
+COPY --from=builder /app/ppanel-server /app/ppanel-server
+COPY --from=builder /build/config.yaml.example /opt/ppanel/config.yaml.example
 
-COPY --from=builder /app/ppanel /app/ppanel
-COPY --from=builder /build/config.yaml.example /app/config.yaml.example
+RUN useradd -r -s /usr/sbin/nologin -d /opt/ppanel ppanel
 
-RUN mkdir -p /app/logs /app/cache && \
-    touch /app/config.yaml && \
-    chown -R 65532:65532 /app/logs /app/cache /app/config.yaml && \
-    chmod 0600 /app/config.yaml
+RUN mkdir -p /opt/ppanel && chown -R ppanel:ppanel /opt/ppanel
+WORKDIR /opt/ppanel
 
-USER 65532:65532
+USER ppanel
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD ["/app/ppanel", "healthcheck", "--config", "/app/config.yaml"]
+    CMD ["/app/ppanel-server", "healthcheck", "--config", "/opt/ppanel/config.yaml"]
 
-# Expose the port (optional)
 EXPOSE 8080
 
-# Specify entry point
-ENTRYPOINT ["/app/ppanel"]
-CMD ["run", "--config", "config.yaml"]
+CMD ["/app/ppanel-server", "run", "--config", "/opt/ppanel/config.yaml"]

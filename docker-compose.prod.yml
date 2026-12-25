@@ -1,0 +1,26 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lolitia-connect-ppanel-backend
+    restart: on-failure
+    working_dir: /opt/ppanel
+    command: ["/app/ppanel-server", "run", "--config", "/opt/ppanel/config.yaml"]
+    ports:
+      - "8080:8080"
+    environment:
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./data:/opt/ppanel
+    healthcheck:
+      test: ["CMD", "/app/ppanel-server", "healthcheck", "--config", "/opt/ppanel/config.yaml"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"

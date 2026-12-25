@@ -7,8 +7,8 @@ services:
     restart: on-failure
     working_dir: /opt/ppanel
     command: ["/app/ppanel-server", "run", "--config", "/opt/ppanel/config.yaml"]
-    ports:
-      - "8080:8080"
+    expose:
+      - 8080
     environment:
       - TZ=Asia/Shanghai
     volumes:

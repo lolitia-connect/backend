@@ -12,7 +12,7 @@ services:
     environment:
       - TZ=Asia/Shanghai
     volumes:
-      - ./data:/opt/ppanel
+      - /opt/ppanel/data:/opt/ppanel
     healthcheck:
       test: ["CMD", "/app/ppanel-server", "healthcheck", "--config", "/opt/ppanel/config.yaml"]
       interval: 30s

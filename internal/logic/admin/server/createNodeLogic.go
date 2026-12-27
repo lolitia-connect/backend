@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 
-	"github.com/perfect-panel/server/internal/logic/admin/nekoproxy"
+	"github.com/perfect-panel/server/internal/logic/admin/alyra"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
@@ -45,8 +45,8 @@ func (l *CreateNodeLogic) CreateNode(req *types.CreateNodeRequest) error {
 	if req.Sort != nil {
 		data.Sort = *req.Sort
 	}
-	if req.Nekoproxy != nil {
-		return nekoproxy.NewLogic(l.ctx, l.svcCtx).CreateNode(&data, req.Nekoproxy)
+	if req.Alyra != nil {
+		return alyra.NewLogic(l.ctx, l.svcCtx).CreateNode(&data, req.Alyra)
 	}
 	err := l.svcCtx.Store.Node().InsertNode(l.ctx, &data)
 	if err != nil {

@@ -10,7 +10,7 @@ import (
 
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/perfect-panel/server/ent/nekoproxybinding"
+	"github.com/perfect-panel/server/ent/alyrabinding"
 	"github.com/perfect-panel/server/ent/node"
 )
 
@@ -215,23 +215,23 @@ func (_c *NodeCreate) SetID(v int64) *NodeCreate {
 	return _c
 }
 
-// SetNekoproxyBindingID sets the "nekoproxy_binding" edge to the NekoproxyBinding entity by ID.
-func (_c *NodeCreate) SetNekoproxyBindingID(id int64) *NodeCreate {
-	_c.mutation.SetNekoproxyBindingID(id)
+// SetAlyraBindingID sets the "alyra_binding" edge to the AlyraBinding entity by ID.
+func (_c *NodeCreate) SetAlyraBindingID(id int64) *NodeCreate {
+	_c.mutation.SetAlyraBindingID(id)
 	return _c
 }
 
-// SetNillableNekoproxyBindingID sets the "nekoproxy_binding" edge to the NekoproxyBinding entity by ID if the given value is not nil.
-func (_c *NodeCreate) SetNillableNekoproxyBindingID(id *int64) *NodeCreate {
+// SetNillableAlyraBindingID sets the "alyra_binding" edge to the AlyraBinding entity by ID if the given value is not nil.
+func (_c *NodeCreate) SetNillableAlyraBindingID(id *int64) *NodeCreate {
 	if id != nil {
-		_c = _c.SetNekoproxyBindingID(*id)
+		_c = _c.SetAlyraBindingID(*id)
 	}
 	return _c
 }
 
-// SetNekoproxyBinding sets the "nekoproxy_binding" edge to the NekoproxyBinding entity.
-func (_c *NodeCreate) SetNekoproxyBinding(v *NekoproxyBinding) *NodeCreate {
-	return _c.SetNekoproxyBindingID(v.ID)
+// SetAlyraBinding sets the "alyra_binding" edge to the AlyraBinding entity.
+func (_c *NodeCreate) SetAlyraBinding(v *AlyraBinding) *NodeCreate {
+	return _c.SetAlyraBindingID(v.ID)
 }
 
 // Mutation returns the NodeMutation object of the builder.
@@ -482,15 +482,15 @@ func (_c *NodeCreate) createSpec() (*Node, *sqlgraph.CreateSpec) {
 		_spec.SetField(node.FieldUpdatedAt, field.TypeTime, value)
 		_node.UpdatedAt = value
 	}
-	if nodes := _c.mutation.NekoproxyBindingIDs(); len(nodes) > 0 {
+	if nodes := _c.mutation.AlyraBindingIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   node.NekoproxyBindingTable,
-			Columns: []string{node.NekoproxyBindingColumn},
+			Table:   node.AlyraBindingTable,
+			Columns: []string{node.AlyraBindingColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(nekoproxybinding.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(alyrabinding.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

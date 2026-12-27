@@ -21,6 +21,18 @@ func (f AdsFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) 
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AdsMutation", m)
 }
 
+// The AlyraBindingFunc type is an adapter to allow the use of ordinary
+// function as AlyraBinding mutator.
+type AlyraBindingFunc func(context.Context, *ent.AlyraBindingMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f AlyraBindingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.AlyraBindingMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.AlyraBindingMutation", m)
+}
+
 // The AnnouncementFunc type is an adapter to allow the use of ordinary
 // function as Announcement mutator.
 type AnnouncementFunc func(context.Context, *ent.AnnouncementMutation) (ent.Value, error)
@@ -91,18 +103,6 @@ func (f GroupHistoryDetailFunc) Mutate(ctx context.Context, m ent.Mutation) (ent
 		return f(ctx, mv)
 	}
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.GroupHistoryDetailMutation", m)
-}
-
-// The NekoproxyBindingFunc type is an adapter to allow the use of ordinary
-// function as NekoproxyBinding mutator.
-type NekoproxyBindingFunc func(context.Context, *ent.NekoproxyBindingMutation) (ent.Value, error)
-
-// Mutate calls f(ctx, m).
-func (f NekoproxyBindingFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
-	if mv, ok := m.(*ent.NekoproxyBindingMutation); ok {
-		return f(ctx, mv)
-	}
-	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.NekoproxyBindingMutation", m)
 }
 
 // The NodeFunc type is an adapter to allow the use of ordinary

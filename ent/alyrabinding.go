@@ -9,12 +9,12 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/perfect-panel/server/ent/nekoproxybinding"
+	"github.com/perfect-panel/server/ent/alyrabinding"
 	"github.com/perfect-panel/server/ent/node"
 )
 
-// NekoproxyBinding is the model entity for the NekoproxyBinding schema.
-type NekoproxyBinding struct {
+// AlyraBinding is the model entity for the AlyraBinding schema.
+type AlyraBinding struct {
 	config `json:"-"`
 	// ID of the ent.
 	ID int64 `json:"id,omitempty"`
@@ -26,22 +26,20 @@ type NekoproxyBinding struct {
 	ForwardID string `json:"forward_id,omitempty"`
 	// SessionID holds the value of the "session_id" field.
 	SessionID string `json:"session_id,omitempty"`
-	// SyncOnSave holds the value of the "sync_on_save" field.
-	SyncOnSave bool `json:"sync_on_save,omitempty"`
-	// Last protocol-managed target port; 0 is manual, NULL is an unclassified binding
-	ManagedTargetPort *uint16 `json:"managed_target_port,omitempty"`
+	// TargetPortManual holds the value of the "target_port_manual" field.
+	TargetPortManual bool `json:"target_port_manual,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
 	UpdatedAt time.Time `json:"updated_at,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
-	// The values are being populated by the NekoproxyBindingQuery when eager-loading is set.
-	Edges        NekoproxyBindingEdges `json:"edges"`
+	// The values are being populated by the AlyraBindingQuery when eager-loading is set.
+	Edges        AlyraBindingEdges `json:"edges"`
 	selectValues sql.SelectValues
 }
 
-// NekoproxyBindingEdges holds the relations/edges for other nodes in the graph.
-type NekoproxyBindingEdges struct {
+// AlyraBindingEdges holds the relations/edges for other nodes in the graph.
+type AlyraBindingEdges struct {
 	// Node holds the value of the node edge.
 	Node *Node `json:"node,omitempty"`
 	// loadedTypes holds the information for reporting if a
@@ -51,7 +49,7 @@ type NekoproxyBindingEdges struct {
 
 // NodeOrErr returns the Node value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e NekoproxyBindingEdges) NodeOrErr() (*Node, error) {
+func (e AlyraBindingEdges) NodeOrErr() (*Node, error) {
 	if e.Node != nil {
 		return e.Node, nil
 	} else if e.loadedTypes[0] {
@@ -61,17 +59,17 @@ func (e NekoproxyBindingEdges) NodeOrErr() (*Node, error) {
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
-func (*NekoproxyBinding) scanValues(columns []string) ([]any, error) {
+func (*AlyraBinding) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case nekoproxybinding.FieldSyncOnSave:
+		case alyrabinding.FieldTargetPortManual:
 			values[i] = new(sql.NullBool)
-		case nekoproxybinding.FieldID, nekoproxybinding.FieldNodeID, nekoproxybinding.FieldManagedTargetPort:
+		case alyrabinding.FieldID, alyrabinding.FieldNodeID:
 			values[i] = new(sql.NullInt64)
-		case nekoproxybinding.FieldAPIURL, nekoproxybinding.FieldForwardID, nekoproxybinding.FieldSessionID:
+		case alyrabinding.FieldAPIURL, alyrabinding.FieldForwardID, alyrabinding.FieldSessionID:
 			values[i] = new(sql.NullString)
-		case nekoproxybinding.FieldCreatedAt, nekoproxybinding.FieldUpdatedAt:
+		case alyrabinding.FieldCreatedAt, alyrabinding.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -81,63 +79,56 @@ func (*NekoproxyBinding) scanValues(columns []string) ([]any, error) {
 }
 
 // assignValues assigns the values that were returned from sql.Rows (after scanning)
-// to the NekoproxyBinding fields.
-func (_m *NekoproxyBinding) assignValues(columns []string, values []any) error {
+// to the AlyraBinding fields.
+func (_m *AlyraBinding) assignValues(columns []string, values []any) error {
 	if m, n := len(values), len(columns); m < n {
 		return fmt.Errorf("mismatch number of scan values: %d != %d", m, n)
 	}
 	for i := range columns {
 		switch columns[i] {
-		case nekoproxybinding.FieldID:
+		case alyrabinding.FieldID:
 			value, ok := values[i].(*sql.NullInt64)
 			if !ok {
 				return fmt.Errorf("unexpected type %T for field id", value)
 			}
 			_m.ID = int64(value.Int64)
-		case nekoproxybinding.FieldNodeID:
+		case alyrabinding.FieldNodeID:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field node_id", values[i])
 			} else if value.Valid {
 				_m.NodeID = value.Int64
 			}
-		case nekoproxybinding.FieldAPIURL:
+		case alyrabinding.FieldAPIURL:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field api_url", values[i])
 			} else if value.Valid {
 				_m.APIURL = value.String
 			}
-		case nekoproxybinding.FieldForwardID:
+		case alyrabinding.FieldForwardID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field forward_id", values[i])
 			} else if value.Valid {
 				_m.ForwardID = value.String
 			}
-		case nekoproxybinding.FieldSessionID:
+		case alyrabinding.FieldSessionID:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field session_id", values[i])
 			} else if value.Valid {
 				_m.SessionID = value.String
 			}
-		case nekoproxybinding.FieldSyncOnSave:
+		case alyrabinding.FieldTargetPortManual:
 			if value, ok := values[i].(*sql.NullBool); !ok {
-				return fmt.Errorf("unexpected type %T for field sync_on_save", values[i])
+				return fmt.Errorf("unexpected type %T for field target_port_manual", values[i])
 			} else if value.Valid {
-				_m.SyncOnSave = value.Bool
+				_m.TargetPortManual = value.Bool
 			}
-		case nekoproxybinding.FieldManagedTargetPort:
-			if value, ok := values[i].(*sql.NullInt64); !ok {
-				return fmt.Errorf("unexpected type %T for field managed_target_port", values[i])
-			} else if value.Valid {
-				_m.ManagedTargetPort = new(uint16)
-				*_m.ManagedTargetPort = uint16(value.Int64)
-			}
-		case nekoproxybinding.FieldCreatedAt:
+		case alyrabinding.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field created_at", values[i])
 			} else if value.Valid {
 				_m.CreatedAt = value.Time
 			}
-		case nekoproxybinding.FieldUpdatedAt:
+		case alyrabinding.FieldUpdatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field updated_at", values[i])
 			} else if value.Valid {
@@ -150,39 +141,39 @@ func (_m *NekoproxyBinding) assignValues(columns []string, values []any) error {
 	return nil
 }
 
-// Value returns the ent.Value that was dynamically selected and assigned to the NekoproxyBinding.
+// Value returns the ent.Value that was dynamically selected and assigned to the AlyraBinding.
 // This includes values selected through modifiers, order, etc.
-func (_m *NekoproxyBinding) Value(name string) (ent.Value, error) {
+func (_m *AlyraBinding) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryNode queries the "node" edge of the NekoproxyBinding entity.
-func (_m *NekoproxyBinding) QueryNode() *NodeQuery {
-	return NewNekoproxyBindingClient(_m.config).QueryNode(_m)
+// QueryNode queries the "node" edge of the AlyraBinding entity.
+func (_m *AlyraBinding) QueryNode() *NodeQuery {
+	return NewAlyraBindingClient(_m.config).QueryNode(_m)
 }
 
-// Update returns a builder for updating this NekoproxyBinding.
-// Note that you need to call NekoproxyBinding.Unwrap() before calling this method if this NekoproxyBinding
+// Update returns a builder for updating this AlyraBinding.
+// Note that you need to call AlyraBinding.Unwrap() before calling this method if this AlyraBinding
 // was returned from a transaction, and the transaction was committed or rolled back.
-func (_m *NekoproxyBinding) Update() *NekoproxyBindingUpdateOne {
-	return NewNekoproxyBindingClient(_m.config).UpdateOne(_m)
+func (_m *AlyraBinding) Update() *AlyraBindingUpdateOne {
+	return NewAlyraBindingClient(_m.config).UpdateOne(_m)
 }
 
-// Unwrap unwraps the NekoproxyBinding entity that was returned from a transaction after it was closed,
+// Unwrap unwraps the AlyraBinding entity that was returned from a transaction after it was closed,
 // so that all future queries will be executed through the driver which created the transaction.
-func (_m *NekoproxyBinding) Unwrap() *NekoproxyBinding {
+func (_m *AlyraBinding) Unwrap() *AlyraBinding {
 	_tx, ok := _m.config.driver.(*txDriver)
 	if !ok {
-		panic("ent: NekoproxyBinding is not a transactional entity")
+		panic("ent: AlyraBinding is not a transactional entity")
 	}
 	_m.config.driver = _tx.drv
 	return _m
 }
 
 // String implements the fmt.Stringer.
-func (_m *NekoproxyBinding) String() string {
+func (_m *AlyraBinding) String() string {
 	var builder strings.Builder
-	builder.WriteString("NekoproxyBinding(")
+	builder.WriteString("AlyraBinding(")
 	builder.WriteString(fmt.Sprintf("id=%v, ", _m.ID))
 	builder.WriteString("node_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.NodeID))
@@ -196,13 +187,8 @@ func (_m *NekoproxyBinding) String() string {
 	builder.WriteString("session_id=")
 	builder.WriteString(_m.SessionID)
 	builder.WriteString(", ")
-	builder.WriteString("sync_on_save=")
-	builder.WriteString(fmt.Sprintf("%v", _m.SyncOnSave))
-	builder.WriteString(", ")
-	if v := _m.ManagedTargetPort; v != nil {
-		builder.WriteString("managed_target_port=")
-		builder.WriteString(fmt.Sprintf("%v", *v))
-	}
+	builder.WriteString("target_port_manual=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TargetPortManual))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))
@@ -213,5 +199,5 @@ func (_m *NekoproxyBinding) String() string {
 	return builder.String()
 }
 
-// NekoproxyBindings is a parsable slice of NekoproxyBinding.
-type NekoproxyBindings []*NekoproxyBinding
+// AlyraBindings is a parsable slice of AlyraBinding.
+type AlyraBindings []*AlyraBinding

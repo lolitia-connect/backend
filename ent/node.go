@@ -10,7 +10,7 @@ import (
 
 	"entgo.io/ent"
 	"entgo.io/ent/dialect/sql"
-	"github.com/perfect-panel/server/ent/nekoproxybinding"
+	"github.com/perfect-panel/server/ent/alyrabinding"
 	"github.com/perfect-panel/server/ent/node"
 )
 
@@ -55,22 +55,22 @@ type Node struct {
 
 // NodeEdges holds the relations/edges for other nodes in the graph.
 type NodeEdges struct {
-	// NekoproxyBinding holds the value of the nekoproxy_binding edge.
-	NekoproxyBinding *NekoproxyBinding `json:"nekoproxy_binding,omitempty"`
+	// AlyraBinding holds the value of the alyra_binding edge.
+	AlyraBinding *AlyraBinding `json:"alyra_binding,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
 	loadedTypes [1]bool
 }
 
-// NekoproxyBindingOrErr returns the NekoproxyBinding value or an error if the edge
+// AlyraBindingOrErr returns the AlyraBinding value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
-func (e NodeEdges) NekoproxyBindingOrErr() (*NekoproxyBinding, error) {
-	if e.NekoproxyBinding != nil {
-		return e.NekoproxyBinding, nil
+func (e NodeEdges) AlyraBindingOrErr() (*AlyraBinding, error) {
+	if e.AlyraBinding != nil {
+		return e.AlyraBinding, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: nekoproxybinding.Label}
+		return nil, &NotFoundError{label: alyrabinding.Label}
 	}
-	return nil, &NotLoadedError{edge: "nekoproxy_binding"}
+	return nil, &NotLoadedError{edge: "alyra_binding"}
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -208,9 +208,9 @@ func (_m *Node) Value(name string) (ent.Value, error) {
 	return _m.selectValues.Get(name)
 }
 
-// QueryNekoproxyBinding queries the "nekoproxy_binding" edge of the Node entity.
-func (_m *Node) QueryNekoproxyBinding() *NekoproxyBindingQuery {
-	return NewNodeClient(_m.config).QueryNekoproxyBinding(_m)
+// QueryAlyraBinding queries the "alyra_binding" edge of the Node entity.
+func (_m *Node) QueryAlyraBinding() *AlyraBindingQuery {
+	return NewNodeClient(_m.config).QueryAlyraBinding(_m)
 }
 
 // Update returns a builder for updating this Node.

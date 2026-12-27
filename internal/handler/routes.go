@@ -5,6 +5,7 @@ package handler
 
 import (
 	adminAds "github.com/perfect-panel/server/internal/handler/admin/ads"
+	adminAlyra "github.com/perfect-panel/server/internal/handler/admin/alyra"
 	adminAnnouncement "github.com/perfect-panel/server/internal/handler/admin/announcement"
 	adminApplication "github.com/perfect-panel/server/internal/handler/admin/application"
 	adminAuthMethod "github.com/perfect-panel/server/internal/handler/admin/authMethod"
@@ -14,7 +15,6 @@ import (
 	adminGroup "github.com/perfect-panel/server/internal/handler/admin/group"
 	adminLog "github.com/perfect-panel/server/internal/handler/admin/log"
 	adminMarketing "github.com/perfect-panel/server/internal/handler/admin/marketing"
-	adminNekoproxy "github.com/perfect-panel/server/internal/handler/admin/nekoproxy"
 	adminOrder "github.com/perfect-panel/server/internal/handler/admin/order"
 	adminPayment "github.com/perfect-panel/server/internal/handler/admin/payment"
 	adminRedemption "github.com/perfect-panel/server/internal/handler/admin/redemption"
@@ -386,13 +386,13 @@ func RegisterHandlers(router *hertzx.Engine, serverCtx *svc.ServiceContext) {
 	adminServerGroupRouter.Use(middleware.AuthMiddleware(serverCtx))
 
 	{
-		adminServerGroupRouter.GET("/nekoproxy/config", adminNekoproxy.GetConfigHandler(serverCtx))
-		adminServerGroupRouter.PUT("/nekoproxy/config", adminNekoproxy.UpdateConfigHandler(serverCtx))
-		adminServerGroupRouter.GET("/nekoproxy/state", adminNekoproxy.GetStateHandler(serverCtx))
-		adminServerGroupRouter.GET("/nekoproxy/binding", adminNekoproxy.GetBindingHandler(serverCtx))
-		adminServerGroupRouter.PUT("/nekoproxy/binding", adminNekoproxy.BindHandler(serverCtx))
-		adminServerGroupRouter.DELETE("/nekoproxy/binding", adminNekoproxy.UnbindHandler(serverCtx))
-		adminServerGroupRouter.POST("/nekoproxy/sync", adminNekoproxy.SyncHandler(serverCtx))
+		adminServerGroupRouter.GET("/alyra/config", adminAlyra.GetConfigHandler(serverCtx))
+		adminServerGroupRouter.PUT("/alyra/config", adminAlyra.UpdateConfigHandler(serverCtx))
+		adminServerGroupRouter.GET("/alyra/state", adminAlyra.GetStateHandler(serverCtx))
+		adminServerGroupRouter.GET("/alyra/binding", adminAlyra.GetBindingHandler(serverCtx))
+		adminServerGroupRouter.PUT("/alyra/binding", adminAlyra.BindHandler(serverCtx))
+		adminServerGroupRouter.DELETE("/alyra/binding", adminAlyra.UnbindHandler(serverCtx))
+		adminServerGroupRouter.POST("/alyra/sync", adminAlyra.SyncHandler(serverCtx))
 
 		// Create Server
 		adminServerGroupRouter.POST("/create", adminServer.CreateServerHandler(serverCtx))

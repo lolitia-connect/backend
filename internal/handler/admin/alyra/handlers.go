@@ -1,7 +1,7 @@
-package nekoproxy
+package alyra
 
 import (
-	"github.com/perfect-panel/server/internal/logic/admin/nekoproxy"
+	"github.com/perfect-panel/server/internal/logic/admin/alyra"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/hertzx"
@@ -10,14 +10,15 @@ import (
 
 func GetConfigHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
-		resp, err := nekoproxy.NewLogic(c.Request.Context(), service).Config()
+		c.Header("Cache-Control", "no-store")
+		resp, err := alyra.NewLogic(c.Request.Context(), service).Config()
 		result.HttpResult(c, resp, err)
 	}
 }
 
 func UpdateConfigHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
-		var req types.UpdateNekoproxyConfigRequest
+		var req types.UpdateAlyraConfigRequest
 		if err := c.ShouldBind(&req); err != nil {
 			result.ParamErrorResult(c, err)
 			return
@@ -26,21 +27,22 @@ func UpdateConfigHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 			result.ParamErrorResult(c, err)
 			return
 		}
-		err := nekoproxy.NewLogic(c.Request.Context(), service).UpdateConfig(&req)
+		err := alyra.NewLogic(c.Request.Context(), service).UpdateConfig(&req)
 		result.HttpResult(c, nil, err)
 	}
 }
 
 func GetStateHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
-		resp, err := nekoproxy.NewLogic(c.Request.Context(), service).State()
+		c.Header("Cache-Control", "no-store")
+		resp, err := alyra.NewLogic(c.Request.Context(), service).State()
 		result.HttpResult(c, resp, err)
 	}
 }
 
 func GetBindingHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
-		var req types.GetNekoproxyBindingRequest
+		var req types.GetAlyraBindingRequest
 		if err := c.ShouldBindQuery(&req); err != nil {
 			result.ParamErrorResult(c, err)
 			return
@@ -49,14 +51,15 @@ func GetBindingHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 			result.ParamErrorResult(c, err)
 			return
 		}
-		resp, err := nekoproxy.NewLogic(c.Request.Context(), service).NodeEntry(req.NodeID)
+		c.Header("Cache-Control", "no-store")
+		resp, err := alyra.NewLogic(c.Request.Context(), service).NodeEntry(req.NodeID)
 		result.HttpResult(c, resp, err)
 	}
 }
 
 func BindHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
-		var req types.BindNekoproxyRequest
+		var req types.BindAlyraRequest
 		if err := c.ShouldBind(&req); err != nil {
 			result.ParamErrorResult(c, err)
 			return
@@ -65,14 +68,14 @@ func BindHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 			result.ParamErrorResult(c, err)
 			return
 		}
-		err := nekoproxy.NewLogic(c.Request.Context(), service).Bind(&req)
+		err := alyra.NewLogic(c.Request.Context(), service).Bind(&req)
 		result.HttpResult(c, nil, err)
 	}
 }
 
 func UnbindHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
-		var req types.UnbindNekoproxyRequest
+		var req types.UnbindAlyraRequest
 		if err := c.ShouldBind(&req); err != nil {
 			result.ParamErrorResult(c, err)
 			return
@@ -81,14 +84,14 @@ func UnbindHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 			result.ParamErrorResult(c, err)
 			return
 		}
-		err := nekoproxy.NewLogic(c.Request.Context(), service).Unbind(&req)
+		err := alyra.NewLogic(c.Request.Context(), service).Unbind(&req)
 		result.HttpResult(c, nil, err)
 	}
 }
 
 func SyncHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
-		var req types.SyncNekoproxyRequest
+		var req types.SyncAlyraRequest
 		if err := c.ShouldBind(&req); err != nil {
 			result.ParamErrorResult(c, err)
 			return
@@ -97,7 +100,7 @@ func SyncHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 			result.ParamErrorResult(c, err)
 			return
 		}
-		resp, err := nekoproxy.NewLogic(c.Request.Context(), service).Sync(&req)
+		resp, err := alyra.NewLogic(c.Request.Context(), service).Sync(&req)
 		result.HttpResult(c, resp, err)
 	}
 }

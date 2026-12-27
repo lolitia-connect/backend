@@ -12,7 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/perfect-panel/server/ent/nekoproxybinding"
+	"github.com/perfect-panel/server/ent/alyrabinding"
 	"github.com/perfect-panel/server/ent/node"
 	"github.com/perfect-panel/server/ent/predicate"
 )
@@ -20,11 +20,11 @@ import (
 // NodeQuery is the builder for querying Node entities.
 type NodeQuery struct {
 	config
-	ctx                  *QueryContext
-	order                []node.OrderOption
-	inters               []Interceptor
-	predicates           []predicate.Node
-	withNekoproxyBinding *NekoproxyBindingQuery
+	ctx              *QueryContext
+	order            []node.OrderOption
+	inters           []Interceptor
+	predicates       []predicate.Node
+	withAlyraBinding *AlyraBindingQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
@@ -61,9 +61,9 @@ func (_q *NodeQuery) Order(o ...node.OrderOption) *NodeQuery {
 	return _q
 }
 
-// QueryNekoproxyBinding chains the current query on the "nekoproxy_binding" edge.
-func (_q *NodeQuery) QueryNekoproxyBinding() *NekoproxyBindingQuery {
-	query := (&NekoproxyBindingClient{config: _q.config}).Query()
+// QueryAlyraBinding chains the current query on the "alyra_binding" edge.
+func (_q *NodeQuery) QueryAlyraBinding() *AlyraBindingQuery {
+	query := (&AlyraBindingClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
 			return nil, err
@@ -74,8 +74,8 @@ func (_q *NodeQuery) QueryNekoproxyBinding() *NekoproxyBindingQuery {
 		}
 		step := sqlgraph.NewStep(
 			sqlgraph.From(node.Table, node.FieldID, selector),
-			sqlgraph.To(nekoproxybinding.Table, nekoproxybinding.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, node.NekoproxyBindingTable, node.NekoproxyBindingColumn),
+			sqlgraph.To(alyrabinding.Table, alyrabinding.FieldID),
+			sqlgraph.Edge(sqlgraph.O2O, false, node.AlyraBindingTable, node.AlyraBindingColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -270,26 +270,26 @@ func (_q *NodeQuery) Clone() *NodeQuery {
 		return nil
 	}
 	return &NodeQuery{
-		config:               _q.config,
-		ctx:                  _q.ctx.Clone(),
-		order:                append([]node.OrderOption{}, _q.order...),
-		inters:               append([]Interceptor{}, _q.inters...),
-		predicates:           append([]predicate.Node{}, _q.predicates...),
-		withNekoproxyBinding: _q.withNekoproxyBinding.Clone(),
+		config:           _q.config,
+		ctx:              _q.ctx.Clone(),
+		order:            append([]node.OrderOption{}, _q.order...),
+		inters:           append([]Interceptor{}, _q.inters...),
+		predicates:       append([]predicate.Node{}, _q.predicates...),
+		withAlyraBinding: _q.withAlyraBinding.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
 		path: _q.path,
 	}
 }
 
-// WithNekoproxyBinding tells the query-builder to eager-load the nodes that are connected to
-// the "nekoproxy_binding" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NodeQuery) WithNekoproxyBinding(opts ...func(*NekoproxyBindingQuery)) *NodeQuery {
-	query := (&NekoproxyBindingClient{config: _q.config}).Query()
+// WithAlyraBinding tells the query-builder to eager-load the nodes that are connected to
+// the "alyra_binding" edge. The optional arguments are used to configure the query builder of the edge.
+func (_q *NodeQuery) WithAlyraBinding(opts ...func(*AlyraBindingQuery)) *NodeQuery {
+	query := (&AlyraBindingClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
 	}
-	_q.withNekoproxyBinding = query
+	_q.withAlyraBinding = query
 	return _q
 }
 
@@ -372,7 +372,7 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 		nodes       = []*Node{}
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
-			_q.withNekoproxyBinding != nil,
+			_q.withAlyraBinding != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
@@ -393,16 +393,16 @@ func (_q *NodeQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*Node, e
 	if len(nodes) == 0 {
 		return nodes, nil
 	}
-	if query := _q.withNekoproxyBinding; query != nil {
-		if err := _q.loadNekoproxyBinding(ctx, query, nodes, nil,
-			func(n *Node, e *NekoproxyBinding) { n.Edges.NekoproxyBinding = e }); err != nil {
+	if query := _q.withAlyraBinding; query != nil {
+		if err := _q.loadAlyraBinding(ctx, query, nodes, nil,
+			func(n *Node, e *AlyraBinding) { n.Edges.AlyraBinding = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *NodeQuery) loadNekoproxyBinding(ctx context.Context, query *NekoproxyBindingQuery, nodes []*Node, init func(*Node), assign func(*Node, *NekoproxyBinding)) error {
+func (_q *NodeQuery) loadAlyraBinding(ctx context.Context, query *AlyraBindingQuery, nodes []*Node, init func(*Node), assign func(*Node, *AlyraBinding)) error {
 	fks := make([]driver.Value, 0, len(nodes))
 	nodeids := make(map[int64]*Node)
 	for i := range nodes {
@@ -410,10 +410,10 @@ func (_q *NodeQuery) loadNekoproxyBinding(ctx context.Context, query *NekoproxyB
 		nodeids[nodes[i].ID] = nodes[i]
 	}
 	if len(query.ctx.Fields) > 0 {
-		query.ctx.AppendFieldOnce(nekoproxybinding.FieldNodeID)
+		query.ctx.AppendFieldOnce(alyrabinding.FieldNodeID)
 	}
-	query.Where(predicate.NekoproxyBinding(func(s *sql.Selector) {
-		s.Where(sql.InValues(s.C(node.NekoproxyBindingColumn), fks...))
+	query.Where(predicate.AlyraBinding(func(s *sql.Selector) {
+		s.Where(sql.InValues(s.C(node.AlyraBindingColumn), fks...))
 	}))
 	neighbors, err := query.All(ctx)
 	if err != nil {

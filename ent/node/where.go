@@ -740,21 +740,21 @@ func UpdatedAtLTE(v time.Time) predicate.Node {
 	return predicate.Node(sql.FieldLTE(FieldUpdatedAt, v))
 }
 
-// HasNekoproxyBinding applies the HasEdge predicate on the "nekoproxy_binding" edge.
-func HasNekoproxyBinding() predicate.Node {
+// HasAlyraBinding applies the HasEdge predicate on the "alyra_binding" edge.
+func HasAlyraBinding() predicate.Node {
 	return predicate.Node(func(s *sql.Selector) {
 		step := sqlgraph.NewStep(
 			sqlgraph.From(Table, FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, false, NekoproxyBindingTable, NekoproxyBindingColumn),
+			sqlgraph.Edge(sqlgraph.O2O, false, AlyraBindingTable, AlyraBindingColumn),
 		)
 		sqlgraph.HasNeighbors(s, step)
 	})
 }
 
-// HasNekoproxyBindingWith applies the HasEdge predicate on the "nekoproxy_binding" edge with a given conditions (other predicates).
-func HasNekoproxyBindingWith(preds ...predicate.NekoproxyBinding) predicate.Node {
+// HasAlyraBindingWith applies the HasEdge predicate on the "alyra_binding" edge with a given conditions (other predicates).
+func HasAlyraBindingWith(preds ...predicate.AlyraBinding) predicate.Node {
 	return predicate.Node(func(s *sql.Selector) {
-		step := newNekoproxyBindingStep()
+		step := newAlyraBindingStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

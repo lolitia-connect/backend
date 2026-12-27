@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 
-	"github.com/perfect-panel/server/internal/logic/admin/nekoproxy"
+	"github.com/perfect-panel/server/internal/logic/admin/alyra"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
@@ -50,7 +50,7 @@ func (l *UpdateNodeLogic) UpdateNode(req *types.UpdateNodeRequest) error {
 		data.Sort = *req.Sort
 	}
 	data.NodeGroupIds = node.JSONInt64Slice(tool.StringSliceToInt64Slice(req.NodeGroupIds))
-	err = nekoproxy.NewLogic(l.ctx, l.svcCtx).UpdateNode(data, req.NekoproxySyncOnSave, req.NekoproxyBinding)
+	err = alyra.NewLogic(l.ctx, l.svcCtx).UpdateNode(data, req.AlyraBinding)
 	if err != nil {
 		var domainErr *xerr.CodeError
 		if errors.As(err, &domainErr) {

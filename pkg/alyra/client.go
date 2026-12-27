@@ -1,4 +1,4 @@
-package nekoproxy
+package alyra
 
 import (
 	"bytes"
@@ -16,23 +16,27 @@ import (
 	"time"
 )
 
-const apiPath = "/api/v1/l4"
+const apiPath = "/api/v1"
 
 var identifier = regexp.MustCompile(`^[A-Za-z0-9_-]{1,128}$`)
+var apiKeyPattern = regexp.MustCompile(`^(?:[0-9a-f]{48}|nkp_[0-9a-f]{48})$`)
 var errorCode = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,80}$`)
 
 type Client struct {
 	baseURL string
-	token   string
+	apiKey  string
 	http    *http.Client
 }
 
 type Service struct {
 	ID            string `json:"id"`
 	Remark        string `json:"remark"`
+	GroupName     string `json:"groupName"`
+	TeamID        string `json:"teamId"`
 	ChainID       string `json:"chainId"`
 	ChainName     string `json:"chainName"`
 	ChainDisabled bool   `json:"chainDisabled"`
+	EntryGroupID  string `json:"l4EntryGroupId"`
 	Protocol      string `json:"protocol"`
 	TargetHost    string `json:"targetHost"`
 	TargetPort    int    `json:"targetPort"`
@@ -69,6 +73,12 @@ type CreateService struct {
 	TargetPort int    `json:"targetPort"`
 	Protocol   string `json:"protocol"`
 	Remark     string `json:"remark"`
+	GroupName  string `json:"groupName,omitempty"`
+}
+
+type ServicePatch struct {
+	TargetPort uint16  `json:"targetPort,omitempty"`
+	GroupName  *string `json:"groupName,omitempty"` // An explicit empty name removes the group.
 }
 
 type IssueSession struct {
@@ -83,8 +93,12 @@ func NormalizeURL(raw string) (string, error) {
 	}
 	u.Host = strings.ToLower(u.Host)
 	u.Path = strings.TrimRight(u.Path, "/")
-	u.Path = strings.TrimSuffix(u.Path, apiPath)
-	u.Path = strings.TrimSuffix(u.Path, "/api")
+	for _, suffix := range []string{"/api/v1/l4", apiPath, "/api"} {
+		if strings.HasSuffix(u.Path, suffix) {
+			u.Path = strings.TrimSuffix(u.Path, suffix)
+			break
+		}
+	}
 	u.RawPath = ""
 	value := strings.TrimRight(u.String(), "/")
 	if len(value) > 512 {
@@ -93,22 +107,26 @@ func NormalizeURL(raw string) (string, error) {
 	return value, nil
 }
 
-func New(rawURL, token string) (*Client, error) {
+func New(rawURL, apiKey string) (*Client, error) {
 	baseURL, err := NormalizeURL(rawURL)
 	if err != nil {
 		return nil, err
 	}
-	token = strings.TrimSpace(token)
-	if !strings.HasPrefix(token, "nkp_") || len(token) <= 4 || strings.ContainsAny(token, " \r\n\t") {
-		return nil, errors.New("a Nekoproxy nkp_ API token is required")
+	apiKey = strings.TrimSpace(apiKey)
+	if !apiKeyPattern.MatchString(apiKey) {
+		return nil, errors.New("a valid Alyra API key is required")
 	}
-	return &Client{baseURL: baseURL, token: token, http: &http.Client{
+	return &Client{baseURL: baseURL, apiKey: apiKey, http: &http.Client{
 		Timeout:       15 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}}, nil
 }
 
 func (c *Client) request(ctx context.Context, method, path string, body, out any) error {
+	return c.requestAt(ctx, apiPath+path, method, body, out)
+}
+
+func (c *Client) requestAt(ctx context.Context, path, method string, body, out any) error {
 	var reader io.Reader
 	if body != nil {
 		encoded, err := json.Marshal(body)
@@ -117,23 +135,23 @@ func (c *Client) request(ctx context.Context, method, path string, body, out any
 		}
 		reader = bytes.NewReader(encoded)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+apiPath+path, reader)
+	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, reader)
 	if err != nil {
-		return errors.New("invalid Nekoproxy request")
+		return errors.New("invalid Alyra request")
 	}
-	req.Header.Set("Authorization", "Bearer "+c.token)
+	req.Header.Set("Authorization", "Bearer "+c.apiKey)
 	req.Header.Set("Accept", "application/json")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return errors.New("Nekoproxy connection failed or timed out")
+		return errors.New("Alyra connection failed or timed out")
 	}
 	defer resp.Body.Close()
 	payload, err := io.ReadAll(io.LimitReader(resp.Body, (4<<20)+1))
 	if err != nil || len(payload) > 4<<20 {
-		return errors.New("Nekoproxy response is unreadable or too large")
+		return errors.New("Alyra response is unreadable or too large")
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		var failure struct {
@@ -143,10 +161,10 @@ func (c *Client) request(ctx context.Context, method, path string, body, out any
 		if !errorCode.MatchString(failure.Error) {
 			failure.Error = "REQUEST_FAILED"
 		}
-		return fmt.Errorf("Nekoproxy HTTP %d: %s", resp.StatusCode, failure.Error)
+		return fmt.Errorf("Alyra HTTP %d: %s", resp.StatusCode, failure.Error)
 	}
 	if out != nil && json.Unmarshal(payload, out) != nil {
-		return errors.New("Nekoproxy returned an invalid API response")
+		return errors.New("Alyra returned an invalid API response")
 	}
 	return nil
 }
@@ -173,7 +191,7 @@ func listAll[T any](ctx context.Context, c *Client, path string, wrapped bool) (
 			return all, nil
 		}
 	}
-	return nil, errors.New("Nekoproxy result exceeds the synchronization limit")
+	return nil, errors.New("Alyra result exceeds the synchronization limit")
 }
 
 func (c *Client) Check(ctx context.Context) error {
@@ -202,22 +220,33 @@ func (c *Client) Service(ctx context.Context, id string) (*Service, error) {
 		return nil, err
 	}
 	if result.ID != id {
-		return nil, errors.New("Nekoproxy returned a different forward ID")
+		return nil, errors.New("Alyra returned a different forward ID")
 	}
 	return &result, nil
 }
-func (c *Client) UpdateTargetPort(ctx context.Context, id string, expected, target uint16) error {
-	if !identifier.MatchString(id) || expected == 0 || target == 0 {
-		return errors.New("invalid forward ID or target port")
+
+func (c *Client) UpdateService(ctx context.Context, id string, expected, patch ServicePatch) error {
+	if patch == (ServicePatch{}) || (expected.TargetPort == 0) != (patch.TargetPort == 0) || (expected.GroupName == nil) != (patch.GroupName == nil) {
+		return errors.New("invalid Alyra forward update")
+	}
+	service, err := c.Service(ctx, id)
+	if err != nil {
+		return err
+	}
+	if expected.TargetPort != 0 && service.TargetPort != int(expected.TargetPort) {
+		return fmt.Errorf("Alyra target port changed from %d to %d", expected.TargetPort, service.TargetPort)
+	}
+	if expected.GroupName != nil && service.GroupName != *expected.GroupName {
+		return errors.New("Alyra forward group changed; refresh and retry")
 	}
 	var result struct {
 		OK bool `json:"ok"`
 	}
-	if err := c.request(ctx, http.MethodPatch, "/services/"+id+"/target-port", map[string]uint16{"expectedTargetPort": expected, "targetPort": target}, &result); err != nil {
+	if err := c.requestAt(ctx, "/api/user/services/"+id, http.MethodPatch, patch, &result); err != nil {
 		return err
 	}
 	if !result.OK {
-		return errors.New("Nekoproxy did not confirm the target port update")
+		return errors.New("Alyra did not confirm the forward update")
 	}
 	return nil
 }
@@ -228,7 +257,7 @@ func (c *Client) Create(ctx context.Context, input CreateService) (*Service, err
 		return nil, err
 	}
 	if !identifier.MatchString(result.ID) {
-		return nil, errors.New("Nekoproxy returned an invalid forward ID")
+		return nil, errors.New("Alyra returned an invalid forward ID")
 	}
 	return &result, nil
 }
@@ -241,7 +270,7 @@ func (c *Client) Issue(ctx context.Context, id string, input IssueSession) (*Ses
 		return nil, err
 	}
 	if result.ServiceID != id || !identifier.MatchString(result.SessionID) {
-		return nil, errors.New("Nekoproxy returned an invalid forwarding session")
+		return nil, errors.New("Alyra returned an invalid forwarding session")
 	}
 	return &result, nil
 }

@@ -29,14 +29,15 @@ func TestOperatorCanRetryOneFailedForwardingEntry(t *testing.T) {
 	west := f.client.Node.Create().SetName("West").SetAddress("old-west.example.test").SetPort(1000).SaveX(ctx)
 	east := f.client.Node.Create().SetName("East").SetAddress("old-east.example.test").SetPort(1001).SaveX(ctx)
 	var revision atomic.Int32
+	const apiKey = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/v1/l4/services", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/services", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, `[{"id":"west","enabled":true},{"id":"east","enabled":true}]`)
 	})
-	mux.HandleFunc("GET /api/v1/l4/services/{id}", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/services/{id}", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, `{"id":%q,"enabled":true}`, r.PathValue("id"))
 	})
-	mux.HandleFunc("GET /api/v1/l4/sessions", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /api/v1/sessions", func(w http.ResponseWriter, r *http.Request) {
 		version := revision.Load()
 		eastPort := 2400 + version
 		if version == 1 {
@@ -45,32 +46,32 @@ func TestOperatorCanRetryOneFailedForwardingEntry(t *testing.T) {
 		fmt.Fprintf(w, `{"rows":[{"sessionId":"w1","serviceId":"west","nodeHost":"west.example.test","allocatedPort":%d,"status":"active"},{"sessionId":"e1","serviceId":"east","nodeHost":"east.example.test","allocatedPort":%d,"status":"active"}]}`, 3400+version, eastPort)
 	})
 	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer nkp_local" {
+		if r.Header.Get("Authorization") != "Bearer "+apiKey {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
 		mux.ServeHTTP(w, r)
 	}))
 	t.Cleanup(provider.Close)
-	const base = "/v1/admin/server/nekoproxy"
+	const base = "/v1/admin/server/alyra"
 	f.request(http.MethodGet, base+"/config", member, "", xerr.InvalidAccess)
-	f.request(http.MethodPut, base+"/config", admin, fmt.Sprintf(`{"api_url":%q,"api_token":"nkp_local"}`, provider.URL), http.StatusOK)
-	require.JSONEq(t, fmt.Sprintf(`{"api_url":%q,"has_api_token":true}`, provider.URL), string(f.request(http.MethodGet, base+"/config", admin, "", http.StatusOK)))
+	f.request(http.MethodPut, base+"/config", admin, fmt.Sprintf(`{"api_url":%q,"api_key":%q}`, provider.URL, apiKey), http.StatusOK)
+	require.JSONEq(t, fmt.Sprintf(`{"api_url":%q,"has_api_key":true}`, provider.URL), string(f.request(http.MethodGet, base+"/config", admin, "", http.StatusOK)))
 	bind := func(id int64, forward, session string) {
 		t.Helper()
 		f.request(http.MethodPut, base+"/binding", admin, fmt.Sprintf(`{"node_id":"%d","forward_id":%q,"session_id":%q}`, id, forward, session), http.StatusOK)
 	}
 	bind(west.ID, "west", "w1")
 	bind(east.ID, "east", "e1")
-	entry := func(id int64) types.NekoproxyNodeEntry {
+	entry := func(id int64) types.AlyraNodeEntry {
 		t.Helper()
-		var result types.NekoproxyNodeEntry
+		var result types.AlyraNodeEntry
 		require.NoError(t, json.Unmarshal(f.request(http.MethodGet, fmt.Sprintf("%s/binding?node_id=%d", base, id), admin, "", http.StatusOK), &result))
 		return result
 	}
-	syncEntries := func(body string) types.NekoproxySyncResponse {
+	syncEntries := func(body string) types.AlyraSyncResponse {
 		t.Helper()
-		var result types.NekoproxySyncResponse
+		var result types.AlyraSyncResponse
 		require.NoError(t, json.Unmarshal(f.request(http.MethodPost, base+"/sync", admin, body, http.StatusOK), &result))
 		return result
 	}

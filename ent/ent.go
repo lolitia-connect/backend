@@ -13,13 +13,13 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"github.com/perfect-panel/server/ent/ads"
+	"github.com/perfect-panel/server/ent/alyrabinding"
 	"github.com/perfect-panel/server/ent/announcement"
 	"github.com/perfect-panel/server/ent/authmethod"
 	"github.com/perfect-panel/server/ent/coupon"
 	"github.com/perfect-panel/server/ent/document"
 	"github.com/perfect-panel/server/ent/grouphistory"
 	"github.com/perfect-panel/server/ent/grouphistorydetail"
-	"github.com/perfect-panel/server/ent/nekoproxybinding"
 	"github.com/perfect-panel/server/ent/node"
 	"github.com/perfect-panel/server/ent/nodegroup"
 	"github.com/perfect-panel/server/ent/order"
@@ -113,13 +113,13 @@ func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
 			ads.Table:                             ads.ValidColumn,
+			alyrabinding.Table:                    alyrabinding.ValidColumn,
 			announcement.Table:                    announcement.ValidColumn,
 			authmethod.Table:                      authmethod.ValidColumn,
 			coupon.Table:                          coupon.ValidColumn,
 			document.Table:                        document.ValidColumn,
 			grouphistory.Table:                    grouphistory.ValidColumn,
 			grouphistorydetail.Table:              grouphistorydetail.ValidColumn,
-			nekoproxybinding.Table:                nekoproxybinding.ValidColumn,
 			node.Table:                            node.ValidColumn,
 			nodegroup.Table:                       nodegroup.ValidColumn,
 			order.Table:                           order.ValidColumn,

@@ -11,57 +11,57 @@ import (
 	"entgo.io/ent/dialect/sql"
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/schema/field"
-	"github.com/perfect-panel/server/ent/nekoproxybinding"
+	"github.com/perfect-panel/server/ent/alyrabinding"
 	"github.com/perfect-panel/server/ent/node"
 	"github.com/perfect-panel/server/ent/predicate"
 )
 
-// NekoproxyBindingQuery is the builder for querying NekoproxyBinding entities.
-type NekoproxyBindingQuery struct {
+// AlyraBindingQuery is the builder for querying AlyraBinding entities.
+type AlyraBindingQuery struct {
 	config
 	ctx        *QueryContext
-	order      []nekoproxybinding.OrderOption
+	order      []alyrabinding.OrderOption
 	inters     []Interceptor
-	predicates []predicate.NekoproxyBinding
+	predicates []predicate.AlyraBinding
 	withNode   *NodeQuery
 	// intermediate query (i.e. traversal path).
 	sql  *sql.Selector
 	path func(context.Context) (*sql.Selector, error)
 }
 
-// Where adds a new predicate for the NekoproxyBindingQuery builder.
-func (_q *NekoproxyBindingQuery) Where(ps ...predicate.NekoproxyBinding) *NekoproxyBindingQuery {
+// Where adds a new predicate for the AlyraBindingQuery builder.
+func (_q *AlyraBindingQuery) Where(ps ...predicate.AlyraBinding) *AlyraBindingQuery {
 	_q.predicates = append(_q.predicates, ps...)
 	return _q
 }
 
 // Limit the number of records to be returned by this query.
-func (_q *NekoproxyBindingQuery) Limit(limit int) *NekoproxyBindingQuery {
+func (_q *AlyraBindingQuery) Limit(limit int) *AlyraBindingQuery {
 	_q.ctx.Limit = &limit
 	return _q
 }
 
 // Offset to start from.
-func (_q *NekoproxyBindingQuery) Offset(offset int) *NekoproxyBindingQuery {
+func (_q *AlyraBindingQuery) Offset(offset int) *AlyraBindingQuery {
 	_q.ctx.Offset = &offset
 	return _q
 }
 
 // Unique configures the query builder to filter duplicate records on query.
 // By default, unique is set to true, and can be disabled using this method.
-func (_q *NekoproxyBindingQuery) Unique(unique bool) *NekoproxyBindingQuery {
+func (_q *AlyraBindingQuery) Unique(unique bool) *AlyraBindingQuery {
 	_q.ctx.Unique = &unique
 	return _q
 }
 
 // Order specifies how the records should be ordered.
-func (_q *NekoproxyBindingQuery) Order(o ...nekoproxybinding.OrderOption) *NekoproxyBindingQuery {
+func (_q *AlyraBindingQuery) Order(o ...alyrabinding.OrderOption) *AlyraBindingQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
 
 // QueryNode chains the current query on the "node" edge.
-func (_q *NekoproxyBindingQuery) QueryNode() *NodeQuery {
+func (_q *AlyraBindingQuery) QueryNode() *NodeQuery {
 	query := (&NodeClient{config: _q.config}).Query()
 	query.path = func(ctx context.Context) (fromU *sql.Selector, err error) {
 		if err := _q.prepareQuery(ctx); err != nil {
@@ -72,9 +72,9 @@ func (_q *NekoproxyBindingQuery) QueryNode() *NodeQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(nekoproxybinding.Table, nekoproxybinding.FieldID, selector),
+			sqlgraph.From(alyrabinding.Table, alyrabinding.FieldID, selector),
 			sqlgraph.To(node.Table, node.FieldID),
-			sqlgraph.Edge(sqlgraph.O2O, true, nekoproxybinding.NodeTable, nekoproxybinding.NodeColumn),
+			sqlgraph.Edge(sqlgraph.O2O, true, alyrabinding.NodeTable, alyrabinding.NodeColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -82,21 +82,21 @@ func (_q *NekoproxyBindingQuery) QueryNode() *NodeQuery {
 	return query
 }
 
-// First returns the first NekoproxyBinding entity from the query.
-// Returns a *NotFoundError when no NekoproxyBinding was found.
-func (_q *NekoproxyBindingQuery) First(ctx context.Context) (*NekoproxyBinding, error) {
+// First returns the first AlyraBinding entity from the query.
+// Returns a *NotFoundError when no AlyraBinding was found.
+func (_q *AlyraBindingQuery) First(ctx context.Context) (*AlyraBinding, error) {
 	nodes, err := _q.Limit(1).All(setContextOp(ctx, _q.ctx, ent.OpQueryFirst))
 	if err != nil {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{nekoproxybinding.Label}
+		return nil, &NotFoundError{alyrabinding.Label}
 	}
 	return nodes[0], nil
 }
 
 // FirstX is like First, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) FirstX(ctx context.Context) *NekoproxyBinding {
+func (_q *AlyraBindingQuery) FirstX(ctx context.Context) *AlyraBinding {
 	node, err := _q.First(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -104,22 +104,22 @@ func (_q *NekoproxyBindingQuery) FirstX(ctx context.Context) *NekoproxyBinding {
 	return node
 }
 
-// FirstID returns the first NekoproxyBinding ID from the query.
-// Returns a *NotFoundError when no NekoproxyBinding ID was found.
-func (_q *NekoproxyBindingQuery) FirstID(ctx context.Context) (id int64, err error) {
+// FirstID returns the first AlyraBinding ID from the query.
+// Returns a *NotFoundError when no AlyraBinding ID was found.
+func (_q *AlyraBindingQuery) FirstID(ctx context.Context) (id int64, err error) {
 	var ids []int64
 	if ids, err = _q.Limit(1).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryFirstID)); err != nil {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{nekoproxybinding.Label}
+		err = &NotFoundError{alyrabinding.Label}
 		return
 	}
 	return ids[0], nil
 }
 
 // FirstIDX is like FirstID, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) FirstIDX(ctx context.Context) int64 {
+func (_q *AlyraBindingQuery) FirstIDX(ctx context.Context) int64 {
 	id, err := _q.FirstID(ctx)
 	if err != nil && !IsNotFound(err) {
 		panic(err)
@@ -127,10 +127,10 @@ func (_q *NekoproxyBindingQuery) FirstIDX(ctx context.Context) int64 {
 	return id
 }
 
-// Only returns a single NekoproxyBinding entity found by the query, ensuring it only returns one.
-// Returns a *NotSingularError when more than one NekoproxyBinding entity is found.
-// Returns a *NotFoundError when no NekoproxyBinding entities are found.
-func (_q *NekoproxyBindingQuery) Only(ctx context.Context) (*NekoproxyBinding, error) {
+// Only returns a single AlyraBinding entity found by the query, ensuring it only returns one.
+// Returns a *NotSingularError when more than one AlyraBinding entity is found.
+// Returns a *NotFoundError when no AlyraBinding entities are found.
+func (_q *AlyraBindingQuery) Only(ctx context.Context) (*AlyraBinding, error) {
 	nodes, err := _q.Limit(2).All(setContextOp(ctx, _q.ctx, ent.OpQueryOnly))
 	if err != nil {
 		return nil, err
@@ -139,14 +139,14 @@ func (_q *NekoproxyBindingQuery) Only(ctx context.Context) (*NekoproxyBinding, e
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{nekoproxybinding.Label}
+		return nil, &NotFoundError{alyrabinding.Label}
 	default:
-		return nil, &NotSingularError{nekoproxybinding.Label}
+		return nil, &NotSingularError{alyrabinding.Label}
 	}
 }
 
 // OnlyX is like Only, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) OnlyX(ctx context.Context) *NekoproxyBinding {
+func (_q *AlyraBindingQuery) OnlyX(ctx context.Context) *AlyraBinding {
 	node, err := _q.Only(ctx)
 	if err != nil {
 		panic(err)
@@ -154,10 +154,10 @@ func (_q *NekoproxyBindingQuery) OnlyX(ctx context.Context) *NekoproxyBinding {
 	return node
 }
 
-// OnlyID is like Only, but returns the only NekoproxyBinding ID in the query.
-// Returns a *NotSingularError when more than one NekoproxyBinding ID is found.
+// OnlyID is like Only, but returns the only AlyraBinding ID in the query.
+// Returns a *NotSingularError when more than one AlyraBinding ID is found.
 // Returns a *NotFoundError when no entities are found.
-func (_q *NekoproxyBindingQuery) OnlyID(ctx context.Context) (id int64, err error) {
+func (_q *AlyraBindingQuery) OnlyID(ctx context.Context) (id int64, err error) {
 	var ids []int64
 	if ids, err = _q.Limit(2).IDs(setContextOp(ctx, _q.ctx, ent.OpQueryOnlyID)); err != nil {
 		return
@@ -166,15 +166,15 @@ func (_q *NekoproxyBindingQuery) OnlyID(ctx context.Context) (id int64, err erro
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{nekoproxybinding.Label}
+		err = &NotFoundError{alyrabinding.Label}
 	default:
-		err = &NotSingularError{nekoproxybinding.Label}
+		err = &NotSingularError{alyrabinding.Label}
 	}
 	return
 }
 
 // OnlyIDX is like OnlyID, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) OnlyIDX(ctx context.Context) int64 {
+func (_q *AlyraBindingQuery) OnlyIDX(ctx context.Context) int64 {
 	id, err := _q.OnlyID(ctx)
 	if err != nil {
 		panic(err)
@@ -182,18 +182,18 @@ func (_q *NekoproxyBindingQuery) OnlyIDX(ctx context.Context) int64 {
 	return id
 }
 
-// All executes the query and returns a list of NekoproxyBindings.
-func (_q *NekoproxyBindingQuery) All(ctx context.Context) ([]*NekoproxyBinding, error) {
+// All executes the query and returns a list of AlyraBindings.
+func (_q *AlyraBindingQuery) All(ctx context.Context) ([]*AlyraBinding, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryAll)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return nil, err
 	}
-	qr := querierAll[[]*NekoproxyBinding, *NekoproxyBindingQuery]()
-	return withInterceptors[[]*NekoproxyBinding](ctx, _q, qr, _q.inters)
+	qr := querierAll[[]*AlyraBinding, *AlyraBindingQuery]()
+	return withInterceptors[[]*AlyraBinding](ctx, _q, qr, _q.inters)
 }
 
 // AllX is like All, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) AllX(ctx context.Context) []*NekoproxyBinding {
+func (_q *AlyraBindingQuery) AllX(ctx context.Context) []*AlyraBinding {
 	nodes, err := _q.All(ctx)
 	if err != nil {
 		panic(err)
@@ -201,20 +201,20 @@ func (_q *NekoproxyBindingQuery) AllX(ctx context.Context) []*NekoproxyBinding {
 	return nodes
 }
 
-// IDs executes the query and returns a list of NekoproxyBinding IDs.
-func (_q *NekoproxyBindingQuery) IDs(ctx context.Context) (ids []int64, err error) {
+// IDs executes the query and returns a list of AlyraBinding IDs.
+func (_q *AlyraBindingQuery) IDs(ctx context.Context) (ids []int64, err error) {
 	if _q.ctx.Unique == nil && _q.path != nil {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIDs)
-	if err = _q.Select(nekoproxybinding.FieldID).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(alyrabinding.FieldID).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
 }
 
 // IDsX is like IDs, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) IDsX(ctx context.Context) []int64 {
+func (_q *AlyraBindingQuery) IDsX(ctx context.Context) []int64 {
 	ids, err := _q.IDs(ctx)
 	if err != nil {
 		panic(err)
@@ -223,16 +223,16 @@ func (_q *NekoproxyBindingQuery) IDsX(ctx context.Context) []int64 {
 }
 
 // Count returns the count of the given query.
-func (_q *NekoproxyBindingQuery) Count(ctx context.Context) (int, error) {
+func (_q *AlyraBindingQuery) Count(ctx context.Context) (int, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryCount)
 	if err := _q.prepareQuery(ctx); err != nil {
 		return 0, err
 	}
-	return withInterceptors[int](ctx, _q, querierCount[*NekoproxyBindingQuery](), _q.inters)
+	return withInterceptors[int](ctx, _q, querierCount[*AlyraBindingQuery](), _q.inters)
 }
 
 // CountX is like Count, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) CountX(ctx context.Context) int {
+func (_q *AlyraBindingQuery) CountX(ctx context.Context) int {
 	count, err := _q.Count(ctx)
 	if err != nil {
 		panic(err)
@@ -241,7 +241,7 @@ func (_q *NekoproxyBindingQuery) CountX(ctx context.Context) int {
 }
 
 // Exist returns true if the query has elements in the graph.
-func (_q *NekoproxyBindingQuery) Exist(ctx context.Context) (bool, error) {
+func (_q *AlyraBindingQuery) Exist(ctx context.Context) (bool, error) {
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryExist)
 	switch _, err := _q.FirstID(ctx); {
 	case IsNotFound(err):
@@ -254,7 +254,7 @@ func (_q *NekoproxyBindingQuery) Exist(ctx context.Context) (bool, error) {
 }
 
 // ExistX is like Exist, but panics if an error occurs.
-func (_q *NekoproxyBindingQuery) ExistX(ctx context.Context) bool {
+func (_q *AlyraBindingQuery) ExistX(ctx context.Context) bool {
 	exist, err := _q.Exist(ctx)
 	if err != nil {
 		panic(err)
@@ -262,18 +262,18 @@ func (_q *NekoproxyBindingQuery) ExistX(ctx context.Context) bool {
 	return exist
 }
 
-// Clone returns a duplicate of the NekoproxyBindingQuery builder, including all associated steps. It can be
+// Clone returns a duplicate of the AlyraBindingQuery builder, including all associated steps. It can be
 // used to prepare common query builders and use them differently after the clone is made.
-func (_q *NekoproxyBindingQuery) Clone() *NekoproxyBindingQuery {
+func (_q *AlyraBindingQuery) Clone() *AlyraBindingQuery {
 	if _q == nil {
 		return nil
 	}
-	return &NekoproxyBindingQuery{
+	return &AlyraBindingQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]nekoproxybinding.OrderOption{}, _q.order...),
+		order:      append([]alyrabinding.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
-		predicates: append([]predicate.NekoproxyBinding{}, _q.predicates...),
+		predicates: append([]predicate.AlyraBinding{}, _q.predicates...),
 		withNode:   _q.withNode.Clone(),
 		// clone intermediate query.
 		sql:  _q.sql.Clone(),
@@ -283,7 +283,7 @@ func (_q *NekoproxyBindingQuery) Clone() *NekoproxyBindingQuery {
 
 // WithNode tells the query-builder to eager-load the nodes that are connected to
 // the "node" edge. The optional arguments are used to configure the query builder of the edge.
-func (_q *NekoproxyBindingQuery) WithNode(opts ...func(*NodeQuery)) *NekoproxyBindingQuery {
+func (_q *AlyraBindingQuery) WithNode(opts ...func(*NodeQuery)) *AlyraBindingQuery {
 	query := (&NodeClient{config: _q.config}).Query()
 	for _, opt := range opts {
 		opt(query)
@@ -302,15 +302,15 @@ func (_q *NekoproxyBindingQuery) WithNode(opts ...func(*NodeQuery)) *NekoproxyBi
 //		Count int `json:"count,omitempty"`
 //	}
 //
-//	client.NekoproxyBinding.Query().
-//		GroupBy(nekoproxybinding.FieldNodeID).
+//	client.AlyraBinding.Query().
+//		GroupBy(alyrabinding.FieldNodeID).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
-func (_q *NekoproxyBindingQuery) GroupBy(field string, fields ...string) *NekoproxyBindingGroupBy {
+func (_q *AlyraBindingQuery) GroupBy(field string, fields ...string) *AlyraBindingGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
-	grbuild := &NekoproxyBindingGroupBy{build: _q}
+	grbuild := &AlyraBindingGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = nekoproxybinding.Label
+	grbuild.label = alyrabinding.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -324,23 +324,23 @@ func (_q *NekoproxyBindingQuery) GroupBy(field string, fields ...string) *Nekopr
 //		NodeID int64 `json:"node_id,omitempty"`
 //	}
 //
-//	client.NekoproxyBinding.Query().
-//		Select(nekoproxybinding.FieldNodeID).
+//	client.AlyraBinding.Query().
+//		Select(alyrabinding.FieldNodeID).
 //		Scan(ctx, &v)
-func (_q *NekoproxyBindingQuery) Select(fields ...string) *NekoproxyBindingSelect {
+func (_q *AlyraBindingQuery) Select(fields ...string) *AlyraBindingSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
-	sbuild := &NekoproxyBindingSelect{NekoproxyBindingQuery: _q}
-	sbuild.label = nekoproxybinding.Label
+	sbuild := &AlyraBindingSelect{AlyraBindingQuery: _q}
+	sbuild.label = alyrabinding.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
 
-// Aggregate returns a NekoproxyBindingSelect configured with the given aggregations.
-func (_q *NekoproxyBindingQuery) Aggregate(fns ...AggregateFunc) *NekoproxyBindingSelect {
+// Aggregate returns a AlyraBindingSelect configured with the given aggregations.
+func (_q *AlyraBindingQuery) Aggregate(fns ...AggregateFunc) *AlyraBindingSelect {
 	return _q.Select().Aggregate(fns...)
 }
 
-func (_q *NekoproxyBindingQuery) prepareQuery(ctx context.Context) error {
+func (_q *AlyraBindingQuery) prepareQuery(ctx context.Context) error {
 	for _, inter := range _q.inters {
 		if inter == nil {
 			return fmt.Errorf("ent: uninitialized interceptor (forgotten import ent/runtime?)")
@@ -352,7 +352,7 @@ func (_q *NekoproxyBindingQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !nekoproxybinding.ValidColumn(f) {
+		if !alyrabinding.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -366,19 +366,19 @@ func (_q *NekoproxyBindingQuery) prepareQuery(ctx context.Context) error {
 	return nil
 }
 
-func (_q *NekoproxyBindingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*NekoproxyBinding, error) {
+func (_q *AlyraBindingQuery) sqlAll(ctx context.Context, hooks ...queryHook) ([]*AlyraBinding, error) {
 	var (
-		nodes       = []*NekoproxyBinding{}
+		nodes       = []*AlyraBinding{}
 		_spec       = _q.querySpec()
 		loadedTypes = [1]bool{
 			_q.withNode != nil,
 		}
 	)
 	_spec.ScanValues = func(columns []string) ([]any, error) {
-		return (*NekoproxyBinding).scanValues(nil, columns)
+		return (*AlyraBinding).scanValues(nil, columns)
 	}
 	_spec.Assign = func(columns []string, values []any) error {
-		node := &NekoproxyBinding{config: _q.config}
+		node := &AlyraBinding{config: _q.config}
 		nodes = append(nodes, node)
 		node.Edges.loadedTypes = loadedTypes
 		return node.assignValues(columns, values)
@@ -394,16 +394,16 @@ func (_q *NekoproxyBindingQuery) sqlAll(ctx context.Context, hooks ...queryHook)
 	}
 	if query := _q.withNode; query != nil {
 		if err := _q.loadNode(ctx, query, nodes, nil,
-			func(n *NekoproxyBinding, e *Node) { n.Edges.Node = e }); err != nil {
+			func(n *AlyraBinding, e *Node) { n.Edges.Node = e }); err != nil {
 			return nil, err
 		}
 	}
 	return nodes, nil
 }
 
-func (_q *NekoproxyBindingQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*NekoproxyBinding, init func(*NekoproxyBinding), assign func(*NekoproxyBinding, *Node)) error {
+func (_q *AlyraBindingQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*AlyraBinding, init func(*AlyraBinding), assign func(*AlyraBinding, *Node)) error {
 	ids := make([]int64, 0, len(nodes))
-	nodeids := make(map[int64][]*NekoproxyBinding)
+	nodeids := make(map[int64][]*AlyraBinding)
 	for i := range nodes {
 		fk := nodes[i].NodeID
 		if _, ok := nodeids[fk]; !ok {
@@ -431,7 +431,7 @@ func (_q *NekoproxyBindingQuery) loadNode(ctx context.Context, query *NodeQuery,
 	return nil
 }
 
-func (_q *NekoproxyBindingQuery) sqlCount(ctx context.Context) (int, error) {
+func (_q *AlyraBindingQuery) sqlCount(ctx context.Context) (int, error) {
 	_spec := _q.querySpec()
 	_spec.Node.Columns = _q.ctx.Fields
 	if len(_q.ctx.Fields) > 0 {
@@ -440,8 +440,8 @@ func (_q *NekoproxyBindingQuery) sqlCount(ctx context.Context) (int, error) {
 	return sqlgraph.CountNodes(ctx, _q.driver, _spec)
 }
 
-func (_q *NekoproxyBindingQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(nekoproxybinding.Table, nekoproxybinding.Columns, sqlgraph.NewFieldSpec(nekoproxybinding.FieldID, field.TypeInt64))
+func (_q *AlyraBindingQuery) querySpec() *sqlgraph.QuerySpec {
+	_spec := sqlgraph.NewQuerySpec(alyrabinding.Table, alyrabinding.Columns, sqlgraph.NewFieldSpec(alyrabinding.FieldID, field.TypeInt64))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -450,14 +450,14 @@ func (_q *NekoproxyBindingQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, nekoproxybinding.FieldID)
+		_spec.Node.Columns = append(_spec.Node.Columns, alyrabinding.FieldID)
 		for i := range fields {
-			if fields[i] != nekoproxybinding.FieldID {
+			if fields[i] != alyrabinding.FieldID {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(nekoproxybinding.FieldNodeID)
+			_spec.Node.AddColumnOnce(alyrabinding.FieldNodeID)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -483,12 +483,12 @@ func (_q *NekoproxyBindingQuery) querySpec() *sqlgraph.QuerySpec {
 	return _spec
 }
 
-func (_q *NekoproxyBindingQuery) sqlQuery(ctx context.Context) *sql.Selector {
+func (_q *AlyraBindingQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(nekoproxybinding.Table)
+	t1 := builder.Table(alyrabinding.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = nekoproxybinding.Columns
+		columns = alyrabinding.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {
@@ -515,28 +515,28 @@ func (_q *NekoproxyBindingQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	return selector
 }
 
-// NekoproxyBindingGroupBy is the group-by builder for NekoproxyBinding entities.
-type NekoproxyBindingGroupBy struct {
+// AlyraBindingGroupBy is the group-by builder for AlyraBinding entities.
+type AlyraBindingGroupBy struct {
 	selector
-	build *NekoproxyBindingQuery
+	build *AlyraBindingQuery
 }
 
 // Aggregate adds the given aggregation functions to the group-by query.
-func (_g *NekoproxyBindingGroupBy) Aggregate(fns ...AggregateFunc) *NekoproxyBindingGroupBy {
+func (_g *AlyraBindingGroupBy) Aggregate(fns ...AggregateFunc) *AlyraBindingGroupBy {
 	_g.fns = append(_g.fns, fns...)
 	return _g
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_g *NekoproxyBindingGroupBy) Scan(ctx context.Context, v any) error {
+func (_g *AlyraBindingGroupBy) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _g.build.ctx, ent.OpQueryGroupBy)
 	if err := _g.build.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*NekoproxyBindingQuery, *NekoproxyBindingGroupBy](ctx, _g.build, _g, _g.build.inters, v)
+	return scanWithInterceptors[*AlyraBindingQuery, *AlyraBindingGroupBy](ctx, _g.build, _g, _g.build.inters, v)
 }
 
-func (_g *NekoproxyBindingGroupBy) sqlScan(ctx context.Context, root *NekoproxyBindingQuery, v any) error {
+func (_g *AlyraBindingGroupBy) sqlScan(ctx context.Context, root *AlyraBindingQuery, v any) error {
 	selector := root.sqlQuery(ctx).Select()
 	aggregation := make([]string, 0, len(_g.fns))
 	for _, fn := range _g.fns {
@@ -563,28 +563,28 @@ func (_g *NekoproxyBindingGroupBy) sqlScan(ctx context.Context, root *NekoproxyB
 	return sql.ScanSlice(rows, v)
 }
 
-// NekoproxyBindingSelect is the builder for selecting fields of NekoproxyBinding entities.
-type NekoproxyBindingSelect struct {
-	*NekoproxyBindingQuery
+// AlyraBindingSelect is the builder for selecting fields of AlyraBinding entities.
+type AlyraBindingSelect struct {
+	*AlyraBindingQuery
 	selector
 }
 
 // Aggregate adds the given aggregation functions to the selector query.
-func (_s *NekoproxyBindingSelect) Aggregate(fns ...AggregateFunc) *NekoproxyBindingSelect {
+func (_s *AlyraBindingSelect) Aggregate(fns ...AggregateFunc) *AlyraBindingSelect {
 	_s.fns = append(_s.fns, fns...)
 	return _s
 }
 
 // Scan applies the selector query and scans the result into the given value.
-func (_s *NekoproxyBindingSelect) Scan(ctx context.Context, v any) error {
+func (_s *AlyraBindingSelect) Scan(ctx context.Context, v any) error {
 	ctx = setContextOp(ctx, _s.ctx, ent.OpQuerySelect)
 	if err := _s.prepareQuery(ctx); err != nil {
 		return err
 	}
-	return scanWithInterceptors[*NekoproxyBindingQuery, *NekoproxyBindingSelect](ctx, _s.NekoproxyBindingQuery, _s, _s.inters, v)
+	return scanWithInterceptors[*AlyraBindingQuery, *AlyraBindingSelect](ctx, _s.AlyraBindingQuery, _s, _s.inters, v)
 }
 
-func (_s *NekoproxyBindingSelect) sqlScan(ctx context.Context, root *NekoproxyBindingQuery, v any) error {
+func (_s *AlyraBindingSelect) sqlScan(ctx context.Context, root *AlyraBindingQuery, v any) error {
 	selector := root.sqlQuery(ctx)
 	aggregation := make([]string, 0, len(_s.fns))
 	for _, fn := range _s.fns {

@@ -42,17 +42,17 @@ const (
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
 	FieldUpdatedAt = "updated_at"
-	// EdgeNekoproxyBinding holds the string denoting the nekoproxy_binding edge name in mutations.
-	EdgeNekoproxyBinding = "nekoproxy_binding"
+	// EdgeAlyraBinding holds the string denoting the alyra_binding edge name in mutations.
+	EdgeAlyraBinding = "alyra_binding"
 	// Table holds the table name of the node in the database.
 	Table = "nodes"
-	// NekoproxyBindingTable is the table that holds the nekoproxy_binding relation/edge.
-	NekoproxyBindingTable = "nekoproxy_bindings"
-	// NekoproxyBindingInverseTable is the table name for the NekoproxyBinding entity.
-	// It exists in this package in order to avoid circular dependency with the "nekoproxybinding" package.
-	NekoproxyBindingInverseTable = "nekoproxy_bindings"
-	// NekoproxyBindingColumn is the table column denoting the nekoproxy_binding relation/edge.
-	NekoproxyBindingColumn = "node_id"
+	// AlyraBindingTable is the table that holds the alyra_binding relation/edge.
+	AlyraBindingTable = "alyra_bindings"
+	// AlyraBindingInverseTable is the table name for the AlyraBinding entity.
+	// It exists in this package in order to avoid circular dependency with the "alyrabinding" package.
+	AlyraBindingInverseTable = "alyra_bindings"
+	// AlyraBindingColumn is the table column denoting the alyra_binding relation/edge.
+	AlyraBindingColumn = "node_id"
 )
 
 // Columns holds all SQL columns for node fields.
@@ -200,16 +200,16 @@ func ByUpdatedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldUpdatedAt, opts...).ToFunc()
 }
 
-// ByNekoproxyBindingField orders the results by nekoproxy_binding field.
-func ByNekoproxyBindingField(field string, opts ...sql.OrderTermOption) OrderOption {
+// ByAlyraBindingField orders the results by alyra_binding field.
+func ByAlyraBindingField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
-		sqlgraph.OrderByNeighborTerms(s, newNekoproxyBindingStep(), sql.OrderByField(field, opts...))
+		sqlgraph.OrderByNeighborTerms(s, newAlyraBindingStep(), sql.OrderByField(field, opts...))
 	}
 }
-func newNekoproxyBindingStep() *sqlgraph.Step {
+func newAlyraBindingStep() *sqlgraph.Step {
 	return sqlgraph.NewStep(
 		sqlgraph.From(Table, FieldID),
-		sqlgraph.To(NekoproxyBindingInverseTable, FieldID),
-		sqlgraph.Edge(sqlgraph.O2O, false, NekoproxyBindingTable, NekoproxyBindingColumn),
+		sqlgraph.To(AlyraBindingInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2O, false, AlyraBindingTable, AlyraBindingColumn),
 	)
 }

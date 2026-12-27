@@ -9,6 +9,9 @@ import (
 // Ads is the predicate function for ads builders.
 type Ads func(*sql.Selector)
 
+// AlyraBinding is the predicate function for alyrabinding builders.
+type AlyraBinding func(*sql.Selector)
+
 // Announcement is the predicate function for announcement builders.
 type Announcement func(*sql.Selector)
 
@@ -26,9 +29,6 @@ type GroupHistory func(*sql.Selector)
 
 // GroupHistoryDetail is the predicate function for grouphistorydetail builders.
 type GroupHistoryDetail func(*sql.Selector)
-
-// NekoproxyBinding is the predicate function for nekoproxybinding builders.
-type NekoproxyBinding func(*sql.Selector)
 
 // Node is the predicate function for node builders.
 type Node func(*sql.Selector)

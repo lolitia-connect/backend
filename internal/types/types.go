@@ -334,19 +334,19 @@ type CreateNodeGroupRequest struct {
 }
 
 type CreateNodeRequest struct {
-	Nekoproxy    *NekoproxyNodeOptions `json:"nekoproxy,omitempty"`
-	Name         string                `json:"name"`
-	Tags         []string              `json:"tags,omitempty"`
-	Port         uint16                `json:"port"`
-	Address      string                `json:"address"`
-	ServerId     int64                 `json:"server_id,string"`
-	Protocol     string                `json:"protocol"`
-	ProtocolId   string                `json:"protocol_id"`
-	Enabled      *bool                 `json:"enabled"`
-	NodeType     string                `json:"node_type,omitempty"`
-	IsHidden     *bool                 `json:"is_hidden,omitempty"`
-	Sort         *int                  `json:"sort,omitempty" validate:"omitempty,gte=0"`
-	NodeGroupIds []string              `json:"node_group_ids,omitempty"`
+	Alyra        *AlyraNodeOptions `json:"alyra,omitempty"`
+	Name         string            `json:"name"`
+	Tags         []string          `json:"tags,omitempty"`
+	Port         uint16            `json:"port"`
+	Address      string            `json:"address"`
+	ServerId     int64             `json:"server_id,string"`
+	Protocol     string            `json:"protocol"`
+	ProtocolId   string            `json:"protocol_id"`
+	Enabled      *bool             `json:"enabled"`
+	NodeType     string            `json:"node_type,omitempty"`
+	IsHidden     *bool             `json:"is_hidden,omitempty"`
+	Sort         *int              `json:"sort,omitempty" validate:"omitempty,gte=0"`
+	NodeGroupIds []string          `json:"node_group_ids,omitempty"`
 }
 
 type CreateOrderRequest struct {
@@ -2917,21 +2917,20 @@ type UpdateNodeGroupRequest struct {
 }
 
 type UpdateNodeRequest struct {
-	NekoproxyBinding    *NekoproxyBindingUpdate `json:"nekoproxy_binding,omitempty"`
-	NekoproxySyncOnSave *bool                   `json:"nekoproxy_sync_on_save,omitempty"`
-	Id                  int64                   `json:"id,string"`
-	Name                string                  `json:"name"`
-	Tags                []string                `json:"tags,omitempty"`
-	Port                uint16                  `json:"port"`
-	Address             string                  `json:"address"`
-	ServerId            int64                   `json:"server_id,string"`
-	Protocol            string                  `json:"protocol"`
-	ProtocolId          string                  `json:"protocol_id"`
-	Enabled             *bool                   `json:"enabled"`
-	NodeType            string                  `json:"node_type,omitempty"`
-	IsHidden            *bool                   `json:"is_hidden,omitempty"`
-	Sort                *int                    `json:"sort,omitempty" validate:"omitempty,gte=0"`
-	NodeGroupIds        []string                `json:"node_group_ids,omitempty"`
+	AlyraBinding *AlyraBindingUpdate `json:"alyra_binding,omitempty"`
+	Id           int64               `json:"id,string"`
+	Name         string              `json:"name"`
+	Tags         []string            `json:"tags,omitempty"`
+	Port         uint16              `json:"port"`
+	Address      string              `json:"address"`
+	ServerId     int64               `json:"server_id,string"`
+	Protocol     string              `json:"protocol"`
+	ProtocolId   string              `json:"protocol_id"`
+	Enabled      *bool               `json:"enabled"`
+	NodeType     string              `json:"node_type,omitempty"`
+	IsHidden     *bool               `json:"is_hidden,omitempty"`
+	Sort         *int                `json:"sort,omitempty" validate:"omitempty,gte=0"`
+	NodeGroupIds []string            `json:"node_group_ids,omitempty"`
 }
 
 type UpdateOrderStatusRequest struct {

@@ -20,7 +20,7 @@ func (Node) Annotations() []schema.Annotation {
 
 func (Node) Edges() []ent.Edge {
 	return []ent.Edge{
-		edge.To("nekoproxy_binding", NekoproxyBinding.Type).Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("alyra_binding", AlyraBinding.Type).Unique().Annotations(entsql.OnDelete(entsql.Cascade)),
 	}
 }
 

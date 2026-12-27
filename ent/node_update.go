@@ -12,7 +12,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqlgraph"
 	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
-	"github.com/perfect-panel/server/ent/nekoproxybinding"
+	"github.com/perfect-panel/server/ent/alyrabinding"
 	"github.com/perfect-panel/server/ent/node"
 	"github.com/perfect-panel/server/ent/predicate"
 )
@@ -229,23 +229,23 @@ func (_u *NodeUpdate) SetUpdatedAt(v time.Time) *NodeUpdate {
 	return _u
 }
 
-// SetNekoproxyBindingID sets the "nekoproxy_binding" edge to the NekoproxyBinding entity by ID.
-func (_u *NodeUpdate) SetNekoproxyBindingID(id int64) *NodeUpdate {
-	_u.mutation.SetNekoproxyBindingID(id)
+// SetAlyraBindingID sets the "alyra_binding" edge to the AlyraBinding entity by ID.
+func (_u *NodeUpdate) SetAlyraBindingID(id int64) *NodeUpdate {
+	_u.mutation.SetAlyraBindingID(id)
 	return _u
 }
 
-// SetNillableNekoproxyBindingID sets the "nekoproxy_binding" edge to the NekoproxyBinding entity by ID if the given value is not nil.
-func (_u *NodeUpdate) SetNillableNekoproxyBindingID(id *int64) *NodeUpdate {
+// SetNillableAlyraBindingID sets the "alyra_binding" edge to the AlyraBinding entity by ID if the given value is not nil.
+func (_u *NodeUpdate) SetNillableAlyraBindingID(id *int64) *NodeUpdate {
 	if id != nil {
-		_u = _u.SetNekoproxyBindingID(*id)
+		_u = _u.SetAlyraBindingID(*id)
 	}
 	return _u
 }
 
-// SetNekoproxyBinding sets the "nekoproxy_binding" edge to the NekoproxyBinding entity.
-func (_u *NodeUpdate) SetNekoproxyBinding(v *NekoproxyBinding) *NodeUpdate {
-	return _u.SetNekoproxyBindingID(v.ID)
+// SetAlyraBinding sets the "alyra_binding" edge to the AlyraBinding entity.
+func (_u *NodeUpdate) SetAlyraBinding(v *AlyraBinding) *NodeUpdate {
+	return _u.SetAlyraBindingID(v.ID)
 }
 
 // Mutation returns the NodeMutation object of the builder.
@@ -253,9 +253,9 @@ func (_u *NodeUpdate) Mutation() *NodeMutation {
 	return _u.mutation
 }
 
-// ClearNekoproxyBinding clears the "nekoproxy_binding" edge to the NekoproxyBinding entity.
-func (_u *NodeUpdate) ClearNekoproxyBinding() *NodeUpdate {
-	_u.mutation.ClearNekoproxyBinding()
+// ClearAlyraBinding clears the "alyra_binding" edge to the AlyraBinding entity.
+func (_u *NodeUpdate) ClearAlyraBinding() *NodeUpdate {
+	_u.mutation.ClearAlyraBinding()
 	return _u
 }
 
@@ -398,28 +398,28 @@ func (_u *NodeUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(node.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if _u.mutation.NekoproxyBindingCleared() {
+	if _u.mutation.AlyraBindingCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   node.NekoproxyBindingTable,
-			Columns: []string{node.NekoproxyBindingColumn},
+			Table:   node.AlyraBindingTable,
+			Columns: []string{node.AlyraBindingColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(nekoproxybinding.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(alyrabinding.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NekoproxyBindingIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.AlyraBindingIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   node.NekoproxyBindingTable,
-			Columns: []string{node.NekoproxyBindingColumn},
+			Table:   node.AlyraBindingTable,
+			Columns: []string{node.AlyraBindingColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(nekoproxybinding.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(alyrabinding.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -646,23 +646,23 @@ func (_u *NodeUpdateOne) SetUpdatedAt(v time.Time) *NodeUpdateOne {
 	return _u
 }
 
-// SetNekoproxyBindingID sets the "nekoproxy_binding" edge to the NekoproxyBinding entity by ID.
-func (_u *NodeUpdateOne) SetNekoproxyBindingID(id int64) *NodeUpdateOne {
-	_u.mutation.SetNekoproxyBindingID(id)
+// SetAlyraBindingID sets the "alyra_binding" edge to the AlyraBinding entity by ID.
+func (_u *NodeUpdateOne) SetAlyraBindingID(id int64) *NodeUpdateOne {
+	_u.mutation.SetAlyraBindingID(id)
 	return _u
 }
 
-// SetNillableNekoproxyBindingID sets the "nekoproxy_binding" edge to the NekoproxyBinding entity by ID if the given value is not nil.
-func (_u *NodeUpdateOne) SetNillableNekoproxyBindingID(id *int64) *NodeUpdateOne {
+// SetNillableAlyraBindingID sets the "alyra_binding" edge to the AlyraBinding entity by ID if the given value is not nil.
+func (_u *NodeUpdateOne) SetNillableAlyraBindingID(id *int64) *NodeUpdateOne {
 	if id != nil {
-		_u = _u.SetNekoproxyBindingID(*id)
+		_u = _u.SetAlyraBindingID(*id)
 	}
 	return _u
 }
 
-// SetNekoproxyBinding sets the "nekoproxy_binding" edge to the NekoproxyBinding entity.
-func (_u *NodeUpdateOne) SetNekoproxyBinding(v *NekoproxyBinding) *NodeUpdateOne {
-	return _u.SetNekoproxyBindingID(v.ID)
+// SetAlyraBinding sets the "alyra_binding" edge to the AlyraBinding entity.
+func (_u *NodeUpdateOne) SetAlyraBinding(v *AlyraBinding) *NodeUpdateOne {
+	return _u.SetAlyraBindingID(v.ID)
 }
 
 // Mutation returns the NodeMutation object of the builder.
@@ -670,9 +670,9 @@ func (_u *NodeUpdateOne) Mutation() *NodeMutation {
 	return _u.mutation
 }
 
-// ClearNekoproxyBinding clears the "nekoproxy_binding" edge to the NekoproxyBinding entity.
-func (_u *NodeUpdateOne) ClearNekoproxyBinding() *NodeUpdateOne {
-	_u.mutation.ClearNekoproxyBinding()
+// ClearAlyraBinding clears the "alyra_binding" edge to the AlyraBinding entity.
+func (_u *NodeUpdateOne) ClearAlyraBinding() *NodeUpdateOne {
+	_u.mutation.ClearAlyraBinding()
 	return _u
 }
 
@@ -845,28 +845,28 @@ func (_u *NodeUpdateOne) sqlSave(ctx context.Context) (_node *Node, err error) {
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(node.FieldUpdatedAt, field.TypeTime, value)
 	}
-	if _u.mutation.NekoproxyBindingCleared() {
+	if _u.mutation.AlyraBindingCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   node.NekoproxyBindingTable,
-			Columns: []string{node.NekoproxyBindingColumn},
+			Table:   node.AlyraBindingTable,
+			Columns: []string{node.AlyraBindingColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(nekoproxybinding.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(alyrabinding.FieldID, field.TypeInt64),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
 	}
-	if nodes := _u.mutation.NekoproxyBindingIDs(); len(nodes) > 0 {
+	if nodes := _u.mutation.AlyraBindingIDs(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2O,
 			Inverse: false,
-			Table:   node.NekoproxyBindingTable,
-			Columns: []string{node.NekoproxyBindingColumn},
+			Table:   node.AlyraBindingTable,
+			Columns: []string{node.AlyraBindingColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IDSpec: sqlgraph.NewFieldSpec(nekoproxybinding.FieldID, field.TypeInt64),
+				IDSpec: sqlgraph.NewFieldSpec(alyrabinding.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

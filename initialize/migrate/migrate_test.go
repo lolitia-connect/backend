@@ -54,7 +54,7 @@ func TestMySQLSubscriptionResourceMigrations(t *testing.T) {
 	version, dirty, err := migration.Version()
 	require.NoError(t, err)
 	require.False(t, dirty)
-	require.EqualValues(t, 2176, version)
+	require.EqualValues(t, 2178, version)
 	require.ErrorIs(t, migration.Up(), NoChange)
 
 	rows, err := database.QueryContext(ctx, `SELECT builtin_key, name, type, config, enabled, parent_id, sort

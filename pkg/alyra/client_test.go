@@ -1,4 +1,4 @@
-package nekoproxy
+package alyra
 
 import (
 	"context"
@@ -10,10 +10,11 @@ import (
 	"testing"
 )
 
-func TestTokenClientUsesOnlyPublicAPIAndPagesResults(t *testing.T) {
+func TestAlyraClientUsesAPIKeyAndPagesResults(t *testing.T) {
+	apiKey := strings.Repeat("a", 48)
 	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/proxy/api/v1/l4/services" || r.Header.Get("Authorization") != "Bearer nkp_test" {
+		if r.URL.Path != "/proxy/api/v1/services" || r.Header.Get("Authorization") != "Bearer "+apiKey {
 			t.Errorf("unexpected request path or authentication")
 		}
 		calls++
@@ -24,7 +25,7 @@ func TestTokenClientUsesOnlyPublicAPIAndPagesResults(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(rows)
 	}))
 	defer server.Close()
-	client, err := New(server.URL+"/proxy/api/v1/l4/", "nkp_test")
+	client, err := New(server.URL+"/proxy/api/v1/", apiKey)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,15 +33,22 @@ func TestTokenClientUsesOnlyPublicAPIAndPagesResults(t *testing.T) {
 	if err != nil || len(rows) != 501 || calls != 2 {
 		t.Fatalf("pagination: rows=%d calls=%d error=%v", len(rows), calls, err)
 	}
+	if _, err := New(server.URL, "nkp_"+strings.Repeat("b", 48)); err != nil {
+		t.Fatalf("legacy API key was rejected: %v", err)
+	}
+	if _, err := New(server.URL, "nkp_test"); err == nil {
+		t.Fatal("malformed API key was accepted")
+	}
 }
 
-func TestTokenClientRejectsRedirectsAndRedactsRemoteErrors(t *testing.T) {
+func TestAlyraClientRejectsRedirectsAndRedactsRemoteErrors(t *testing.T) {
 	redirected := false
 	destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { redirected = true }))
 	defer destination.Close()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, destination.URL, http.StatusFound) }))
 	defer server.Close()
-	client, _ := New(server.URL, "nkp_secret")
+	apiKey := strings.Repeat("a", 48)
+	client, _ := New(server.URL, apiKey)
 	if err := client.Check(context.Background()); err == nil || redirected || strings.Contains(err.Error(), "nkp_secret") {
 		t.Fatalf("unsafe redirect handling: %v", err)
 	}
@@ -50,6 +58,16 @@ func TestTokenClientRejectsRedirectsAndRedactsRemoteErrors(t *testing.T) {
 	})
 	if err := client.Check(context.Background()); err == nil || strings.Contains(err.Error(), "nkp_secret") {
 		t.Fatalf("unsafe error: %v", err)
+	}
+}
+
+func TestServiceCarriesConfiguredEntryGroup(t *testing.T) {
+	var service Service
+	if err := json.Unmarshal([]byte(`{"id":"l4s-1","l4EntryGroupId":"group-fixed"}`), &service); err != nil {
+		t.Fatal(err)
+	}
+	if service.EntryGroupID != "group-fixed" {
+		t.Fatalf("entry group was not decoded: %+v", service)
 	}
 }
 

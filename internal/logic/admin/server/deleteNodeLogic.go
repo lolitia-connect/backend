@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 
+	alyraLogic "github.com/perfect-panel/server/internal/logic/admin/alyra"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/xerr"
@@ -31,6 +32,11 @@ func (l *DeleteNodeLogic) DeleteNode(req *types.DeleteNodeRequest) error {
 	if err != nil {
 		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[DeleteNode] Query Database Error")
+	}
+
+	if err := alyraLogic.NewLogic(l.ctx, l.svcCtx).DeleteForwardForNode(req.Id); err != nil {
+		l.Logger.Debugw("delete Alyra forward error", zap.Any("err", err.Error()))
+		return xerr.NewErrMsg(err.Error())
 	}
 
 	err = nodeStore.DeleteNode(l.ctx, req.Id)

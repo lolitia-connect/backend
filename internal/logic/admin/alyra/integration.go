@@ -279,6 +279,48 @@ func (l *Logic) Unbind(req *types.UnbindAlyraRequest) error {
 	return err
 }
 
+func (l *Logic) DeleteForwardForNode(nodeID int64) error {
+	binding, err := l.svc.Store.Ent().AlyraBinding.Query().
+		Where(entbinding.NodeID(nodeID)).Only(l.ctx)
+	if ent.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	config, client, err := l.client()
+	if err != nil {
+		return err
+	}
+	if binding.APIURL != config.APIURL {
+		return inputError("the node is bound to a different Alyra API address")
+	}
+	if err := client.Delete(l.ctx, binding.ForwardID); err != nil {
+		return remoteError(err)
+	}
+	return nil
+}
+
+func (l *Logic) DeleteForward(req *types.DeleteAlyraForwardRequest) error {
+	config, client, err := l.client()
+	if err != nil {
+		return err
+	}
+	bound, err := l.svc.Store.Ent().AlyraBinding.Query().
+		Where(entbinding.APIURL(config.APIURL), entbinding.ForwardID(req.ForwardID)).
+		Exist(l.ctx)
+	if err != nil {
+		return err
+	}
+	if bound {
+		return inputError("unbind this Alyra forward from its node before deleting it")
+	}
+	if err := client.Delete(l.ctx, req.ForwardID); err != nil {
+		return remoteError(err)
+	}
+	return nil
+}
+
 func (l *Logic) Sync(req *types.SyncAlyraRequest) (*types.AlyraSyncResponse, error) {
 	config, client, err := l.client()
 	if err != nil {

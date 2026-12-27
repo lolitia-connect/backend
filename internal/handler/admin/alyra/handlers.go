@@ -89,6 +89,22 @@ func UnbindHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	}
 }
 
+func DeleteForwardHandler(service *svc.ServiceContext) func(*hertzx.Context) {
+	return func(c *hertzx.Context) {
+		var req types.DeleteAlyraForwardRequest
+		if err := c.ShouldBind(&req); err != nil {
+			result.ParamErrorResult(c, err)
+			return
+		}
+		if err := service.Validate(&req); err != nil {
+			result.ParamErrorResult(c, err)
+			return
+		}
+		err := alyra.NewLogic(c.Request.Context(), service).DeleteForward(&req)
+		result.HttpResult(c, nil, err)
+	}
+}
+
 func SyncHandler(service *svc.ServiceContext) func(*hertzx.Context) {
 	return func(c *hertzx.Context) {
 		var req types.SyncAlyraRequest

@@ -94,6 +94,10 @@ type AlyraBindingUpdate struct {
 	SessionID        string              `json:"session_id,omitempty" validate:"max=128"`
 }
 
+type DeleteAlyraForwardRequest struct {
+	ForwardID string `json:"forward_id" validate:"required,max=128"`
+}
+
 type SyncAlyraRequest struct {
 	NodeID int64 `json:"node_id,string,omitempty" validate:"gte=0"`
 }

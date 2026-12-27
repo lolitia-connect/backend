@@ -501,6 +501,50 @@ func TestAlyraLoadsLegacyNekoproxyConnection(t *testing.T) {
 	}
 }
 
+func TestAlyraDeleteForwardForNodeRemovesRemoteServiceBeforeNodeDelete(t *testing.T) {
+	f := setupIntegration(t)
+	if err := f.logic.Bind(&types.BindAlyraRequest{NodeID: 1, ForwardID: "l4s-1", SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.logic.DeleteForwardForNode(1); err != nil {
+		t.Fatal(err)
+	}
+	if f.deletes != 1 || f.client.AlyraBinding.Query().CountX(t.Context()) != 1 {
+		t.Fatalf("remote cleanup did not run without deleting the local binding: deletes=%d bindings=%d", f.deletes, f.client.AlyraBinding.Query().CountX(t.Context()))
+	}
+
+	f = setupIntegration(t)
+	if err := f.logic.Bind(&types.BindAlyraRequest{NodeID: 1, ForwardID: "l4s-1", SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	f.unavailable = true
+	if err := f.logic.DeleteForwardForNode(1); err == nil {
+		t.Fatal("remote failure was ignored")
+	}
+	if f.deletes != 0 || f.client.AlyraBinding.Query().CountX(t.Context()) != 1 {
+		t.Fatal("remote failure should preserve the local binding")
+	}
+}
+
+func TestAlyraDeleteForwardRejectsBoundServices(t *testing.T) {
+	f := setupIntegration(t)
+	if err := f.logic.DeleteForward(&types.DeleteAlyraForwardRequest{ForwardID: "l4s-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if f.deletes != 1 {
+		t.Fatalf("unbound forward was not deleted: %d", f.deletes)
+	}
+	if err := f.logic.Bind(&types.BindAlyraRequest{NodeID: 1, ForwardID: "l4s-1", SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.logic.DeleteForward(&types.DeleteAlyraForwardRequest{ForwardID: "l4s-1"}); err == nil || f.deletes != 1 {
+		t.Fatalf("bound forward was deleted: err=%v deletes=%d", err, f.deletes)
+	}
+	if err := f.logic.DeleteForward(&types.DeleteAlyraForwardRequest{ForwardID: "bad id"}); err == nil {
+		t.Fatal("invalid forward ID was accepted")
+	}
+}
+
 func TestAlyraConfigMasksAPIKeyAndSeparatesServers(t *testing.T) {
 	f := setupIntegration(t)
 	config, err := f.logic.Config()

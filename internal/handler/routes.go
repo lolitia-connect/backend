@@ -392,6 +392,7 @@ func RegisterHandlers(router *hertzx.Engine, serverCtx *svc.ServiceContext) {
 		adminServerGroupRouter.GET("/alyra/binding", adminAlyra.GetBindingHandler(serverCtx))
 		adminServerGroupRouter.PUT("/alyra/binding", adminAlyra.BindHandler(serverCtx))
 		adminServerGroupRouter.DELETE("/alyra/binding", adminAlyra.UnbindHandler(serverCtx))
+		adminServerGroupRouter.DELETE("/alyra/forward", adminAlyra.DeleteForwardHandler(serverCtx))
 		adminServerGroupRouter.POST("/alyra/sync", adminAlyra.SyncHandler(serverCtx))
 
 		// Create Server

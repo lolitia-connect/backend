@@ -87,6 +87,27 @@ func TestQuotaTaskPersistsPartialGrantAndIgnoresRedelivery(t *testing.T) {
 	require.Equal(t, activeID, resetEntry.ObjectID)
 }
 
+func TestQuotaGrantCanGiftWithoutExtendingSubscription(t *testing.T) {
+	service, db := quotaFixture(t)
+	ctx := t.Context()
+	seedSubscription(t, db, 41, nil)
+	user := db.User.Create().SetID(7).SetPassword("fixture").SaveX(ctx)
+	wallet := db.UserWallet.Create().SetUserID(user.ID).SetGiftAmount(75).SaveX(ctx)
+	before := db.UserSubscribe.GetX(ctx, 41)
+	storedTask := seedTask(t, db, 41)
+
+	logic := NewQuotaTaskLogic(service)
+	subscribes, err := logic.getSubscribes(ctx, []int64{41})
+	require.NoError(t, err)
+	require.NoError(t, logic.processSubscribes(ctx, subscribes, modeltask.QuotaContent{
+		GiftType: 1, GiftValue: 100,
+	}, storedTask))
+
+	after := db.UserSubscribe.GetX(ctx, 41)
+	require.True(t, before.ExpireTime.Equal(after.ExpireTime))
+	require.Equal(t, int64(175), db.UserWallet.GetX(ctx, wallet.ID).GiftAmount)
+}
+
 func TestQuotaGrantRetriesStorageOutagesUntilProgressCommits(t *testing.T) {
 	service, db := quotaFixture(t)
 	ctx := t.Context()

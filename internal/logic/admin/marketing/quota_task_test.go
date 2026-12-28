@@ -58,6 +58,9 @@ func TestQuotaGrantQueuesAndAppliesOnlyToThePreviewedAudience(t *testing.T) {
 		t.Fatalf("quota preview = %+v, %v", preCount, err)
 	}
 	create := NewCreateQuotaTaskLogic(ctx, service)
+	if err := create.CreateQuotaTask(&types.CreateQuotaTaskRequest{Subscribers: group}); err == nil || db.Task.Query().CountX(ctx) != 0 {
+		t.Fatal("empty quota task was created without an action")
+	}
 	if err := create.CreateQuotaTask(&types.CreateQuotaTaskRequest{Subscribers: group, StartTime: at.AddDate(0, 0, -60).UnixMilli(), ResetTraffic: true}); err == nil || db.Task.Query().CountX(ctx) != 0 {
 		t.Fatal("empty preview created a quota task")
 	}

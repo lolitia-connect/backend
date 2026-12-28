@@ -137,6 +137,38 @@ func TestQuotaGrantExtendsFromLockedRowNotSnapshot(t *testing.T) {
 	}
 }
 
+func TestQuotaGrantPreservesNoExpiryWhenAddingDays(t *testing.T) {
+	service, client := quotaFixture(t)
+	ctx := context.Background()
+	noExpiry := time.Unix(0, 0)
+	seedSubscription(t, client, 1, func(create *ent.UserSubscribeCreate) {
+		create.SetExpireTime(noExpiry)
+	})
+	info := seedTask(t, client, 1)
+
+	logic := NewQuotaTaskLogic(service)
+	subscribes, err := logic.getSubscribes(ctx, []int64{1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := logic.processSubscribes(ctx, subscribes, task.QuotaContent{
+		Days: 3, ResetTraffic: true, GiftType: 0,
+	}, info); err != nil {
+		t.Fatal(err)
+	}
+
+	stored := client.UserSubscribe.GetX(ctx, 1)
+	if !stored.ExpireTime.Equal(noExpiry) {
+		t.Fatalf("no-expiry subscription became finite: expiry = %s, want %s", stored.ExpireTime, noExpiry)
+	}
+	if stored.Upload != 0 || stored.Download != 0 {
+		t.Fatalf("traffic was not reset: upload=%d download=%d", stored.Upload, stored.Download)
+	}
+	if count := client.SystemLog.Query().Where(entsystemlog.TypeEQ(modellog.TypeGift.Uint8())).CountX(ctx); count != 0 {
+		t.Fatalf("no-gift quota task created %d gift logs", count)
+	}
+}
+
 // TestQuotaResetTrafficZeroesCountersAndLogs covers the ResetTraffic branch:
 // counters are zeroed on the locked row (including traffic that landed after the
 // snapshot) and a reset-traffic system log is written.

@@ -33,6 +33,11 @@ func NewCreateQuotaTaskLogic(ctx context.Context, svcCtx *svc.ServiceContext) *C
 }
 
 func (l *CreateQuotaTaskLogic) CreateQuotaTask(req *types.CreateQuotaTaskRequest) error {
+	hasGift := req.GiftValue > 0 && (req.GiftType == 1 || req.GiftType == 2)
+	if req.Days == 0 && !req.ResetTraffic && !hasGift {
+		return xerr.NewErrCodeMsg(xerr.InvalidParams, "at least one quota action is required")
+	}
+
 	subscribeIDs, err := tool.ParsePositiveIDs(req.Subscribers)
 	if err != nil {
 		return xerr.NewErrCodeMsg(xerr.InvalidParams, "invalid subscribers: "+err.Error())

@@ -256,16 +256,13 @@ func (l *QuotaTaskLogic) processSubscription(ctx context.Context, store reposito
 
 	grant := user.QuotaGrant{}
 
-	// 处理时间延长 - 修复逻辑：只要Days不为0就处理，不管ExpireTime是否为0
-	if content.Days != 0 {
+	// Unix epoch is the no-expiry sentinel; extending it would turn an unlimited subscription into a dated one.
+	if content.Days != 0 && current.ExpireTime.Unix() != 0 {
 		expireTime := current.ExpireTime
-		if expireTime.Unix() == 0 || expireTime.Before(now) {
-			// 如果没有过期时间或已过期，从现在开始计算
-			expireTime = now.AddDate(0, 0, int(content.Days))
-		} else {
-			// 在原有过期时间基础上延长
-			expireTime = expireTime.AddDate(0, 0, int(content.Days))
+		if expireTime.Before(now) {
+			expireTime = now
 		}
+		expireTime = expireTime.AddDate(0, 0, int(content.Days))
 		grant.ExpireTime = &expireTime
 		// 如果订阅延长到未来时间，设置为激活状态
 		if expireTime.After(now) && current.Status != 1 {

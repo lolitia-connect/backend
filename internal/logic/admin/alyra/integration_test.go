@@ -36,6 +36,7 @@ type fixture struct {
 	url          string
 	port         int
 	targetPort   int
+	targetType   string
 	groupName    string
 	entryGroupID string
 	issuedGroup  string
@@ -74,7 +75,7 @@ func setupIntegration(t *testing.T) *fixture {
 			fmt.Fprint(w, `{"error":"API_TOKEN_REQUIRED"}`)
 			return
 		}
-		service := remote.Service{ID: "l4s-1", Enabled: true, TargetPort: f.targetPort, GroupName: f.groupName, EntryGroupID: f.entryGroupID}
+		service := remote.Service{ID: "l4s-1", TargetType: f.targetType, Enabled: true, TargetPort: f.targetPort, GroupName: f.groupName, EntryGroupID: f.entryGroupID}
 		session := remote.Session{ServiceID: "l4s-1", SessionID: "session-1", NodeHost: "entry.example.com", AllocatedPort: f.port, Status: "active", EntryGroupID: f.entryGroupID}
 		switch {
 		case r.Method == http.MethodPatch && r.URL.Path == "/api/user/services/l4s-1":
@@ -187,6 +188,64 @@ func TestAlyraBindingSyncConstraintsAndCascade(t *testing.T) {
 	}
 	if f.client.AlyraBinding.Query().CountX(ctx) != 0 || f.deletes != 0 {
 		t.Fatal("local deletion must only cascade the local binding")
+	}
+}
+
+func TestAlyraNatGatewayBindingsPreserveNodeAddressAndUpdatePort(t *testing.T) {
+	f := setupIntegration(t)
+	f.targetType = remote.TargetTypeNatGateway
+	ctx := t.Context()
+
+	if err := f.logic.Bind(&types.BindAlyraRequest{NodeID: 1, ForwardID: "l4s-1", SessionID: "session-1"}); err != nil {
+		t.Fatal(err)
+	}
+	assertEndpoint := func(wantPort uint16) {
+		t.Helper()
+		stored := f.client.Node.GetX(ctx, 1)
+		if stored.Address != "old.example.com" || stored.Port != wantPort {
+			t.Fatalf("NAT binding endpoint = %s:%d, want old.example.com:%d", stored.Address, stored.Port, wantPort)
+		}
+	}
+	assertEndpoint(2345)
+
+	f.port = 3456
+	result, err := f.logic.Sync(&types.SyncAlyraRequest{NodeID: 1})
+	if err != nil || result.Updated != 1 || len(result.Errors) != 0 {
+		t.Fatalf("NAT binding sync failed: %+v %v", result, err)
+	}
+	assertEndpoint(3456)
+
+	f.seedProtocols(t)
+	data, err := f.logic.svc.Store.Node().FindOneNode(ctx, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data.Name = "updated NAT node"
+	f.port = 4567
+	if err := f.logic.UpdateNode(data, &types.AlyraBindingUpdate{Action: "sync"}); err != nil {
+		t.Fatal(err)
+	}
+	assertEndpoint(4567)
+	if stored := f.client.Node.GetX(ctx, 1); stored.Name != "updated NAT node" {
+		t.Fatalf("node metadata was not saved: %+v", stored)
+	}
+}
+
+func TestAlyraNatGatewayCreateNodePreservesSuppliedAddress(t *testing.T) {
+	f := setupIntegration(t)
+	f.targetType = remote.TargetTypeNatGateway
+	f.seedProtocols(t)
+	data := &node.Node{
+		Name: "NAT node", Address: "gateway.example.test", NodeType: "landing",
+		ServerId: 99, Protocol: "vless", ProtocolId: "2",
+	}
+	options := &types.AlyraNodeOptions{ForwardID: "l4s-1", SessionID: "session-1"}
+	if err := f.logic.CreateNode(data, options); err != nil {
+		t.Fatal(err)
+	}
+	stored := f.client.Node.GetX(t.Context(), data.Id)
+	if stored.Address != "gateway.example.test" || stored.Port != 2345 {
+		t.Fatalf("created NAT node endpoint = %s:%d", stored.Address, stored.Port)
 	}
 }
 

@@ -28,8 +28,11 @@ type Client struct {
 	http    *http.Client
 }
 
+const TargetTypeNatGateway = "nat_gateway"
+
 type Service struct {
 	ID            string `json:"id"`
+	TargetType    string `json:"targetType,omitempty"`
 	Remark        string `json:"remark"`
 	GroupName     string `json:"groupName"`
 	TeamID        string `json:"teamId"`

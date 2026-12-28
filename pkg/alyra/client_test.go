@@ -61,13 +61,13 @@ func TestAlyraClientRejectsRedirectsAndRedactsRemoteErrors(t *testing.T) {
 	}
 }
 
-func TestServiceCarriesConfiguredEntryGroup(t *testing.T) {
+func TestServiceCarriesConfiguredEntryGroupAndTargetType(t *testing.T) {
 	var service Service
-	if err := json.Unmarshal([]byte(`{"id":"l4s-1","l4EntryGroupId":"group-fixed"}`), &service); err != nil {
+	if err := json.Unmarshal([]byte(`{"id":"l4s-1","l4EntryGroupId":"group-fixed","targetType":"nat_gateway"}`), &service); err != nil {
 		t.Fatal(err)
 	}
-	if service.EntryGroupID != "group-fixed" {
-		t.Fatalf("entry group was not decoded: %+v", service)
+	if service.EntryGroupID != "group-fixed" || service.TargetType != TargetTypeNatGateway {
+		t.Fatalf("service metadata was not decoded: %+v", service)
 	}
 }
 

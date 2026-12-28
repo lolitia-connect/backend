@@ -21,6 +21,7 @@ type AlyraSession struct {
 type AlyraForward struct {
 	ID           string         `json:"id"`
 	Name         string         `json:"name"`
+	TargetType   string         `json:"target_type,omitempty"`
 	GroupName    string         `json:"group_name,omitempty"`
 	TeamID       string         `json:"team_id,omitempty"`
 	ChainID      string         `json:"chain_id"`

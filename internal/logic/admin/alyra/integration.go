@@ -175,7 +175,7 @@ func (l *Logic) State() (*types.AlyraState, error) {
 			entries = []types.AlyraSession{}
 		}
 		state.Forwards = append(state.Forwards, types.AlyraForward{
-			ID: service.ID, Name: service.Remark, GroupName: service.GroupName, TeamID: service.TeamID,
+			ID: service.ID, Name: service.Remark, TargetType: service.TargetType, GroupName: service.GroupName, TeamID: service.TeamID,
 			ChainID: service.ChainID, ChainName: service.ChainName, EntryGroupID: service.EntryGroupID, Protocol: service.Protocol,
 			TargetHost: service.TargetHost, TargetPort: service.TargetPort,
 			Enabled: service.Enabled && !service.ChainDisabled, Paused: service.Paused, Sessions: entries,
@@ -260,7 +260,11 @@ func (l *Logic) Bind(req *types.BindAlyraRequest) error {
 		if err := saveBinding(l.ctx, store.Ent(), n.ID, config.APIURL, req.ForwardID, req.SessionID, manual); err != nil {
 			return err
 		}
-		return store.Ent().Node.UpdateOneID(n.ID).SetAddress(host).SetPort(port).Exec(l.ctx)
+		update := store.Ent().Node.UpdateOneID(n.ID).SetPort(port)
+		if session.service.TargetType != remote.TargetTypeNatGateway {
+			update.SetAddress(host)
+		}
+		return update.Exec(l.ctx)
 	})
 	if ent.IsConstraintError(err) {
 		return inputError("this Alyra forward is already bound to another node")
@@ -342,9 +346,9 @@ func (l *Logic) Sync(req *types.SyncAlyraRequest) (*types.AlyraSyncResponse, err
 	if err != nil {
 		return nil, remoteError(err)
 	}
-	usable := make(map[string]bool)
+	serviceByID := make(map[string]remote.Service, len(services))
 	for _, service := range services {
-		usable[service.ID] = service.Enabled && !service.Paused && !service.ChainDisabled
+		serviceByID[service.ID] = service
 	}
 	entries := make(map[string]remote.Session)
 	for _, session := range sessions {
@@ -353,8 +357,9 @@ func (l *Logic) Sync(req *types.SyncAlyraRequest) (*types.AlyraSyncResponse, err
 	result := &types.AlyraSyncResponse{Errors: []types.AlyraSyncError{}}
 	for _, binding := range bindings {
 		session, exists := entries[binding.SessionID]
+		service, serviceExists := serviceByID[binding.ForwardID]
 		host, port, failure := session.Endpoint()
-		if !exists || session.ServiceID != binding.ForwardID || !usable[binding.ForwardID] {
+		if !exists || session.ServiceID != binding.ForwardID || !serviceExists || !service.Enabled || service.Paused || service.ChainDisabled {
 			failure = errors.New("forward or session is missing, disabled or paused; rebind an active session")
 		}
 		var serverID int64
@@ -365,7 +370,11 @@ func (l *Logic) Sync(req *types.SyncAlyraRequest) (*types.AlyraSyncResponse, err
 					return err
 				}
 				serverID = n.ServerID
-				count, err := store.Ent().Node.Update().Where(entnode.ID(n.ID), entnode.HasAlyraBindingWith(entbinding.ID(binding.ID), entbinding.APIURL(config.APIURL), entbinding.ForwardID(binding.ForwardID), entbinding.SessionID(binding.SessionID))).SetAddress(host).SetPort(port).Save(l.ctx)
+				update := store.Ent().Node.Update().Where(entnode.ID(n.ID), entnode.HasAlyraBindingWith(entbinding.ID(binding.ID), entbinding.APIURL(config.APIURL), entbinding.ForwardID(binding.ForwardID), entbinding.SessionID(binding.SessionID))).SetPort(port)
+				if service.TargetType != remote.TargetTypeNatGateway {
+					update.SetAddress(host)
+				}
+				count, err := update.Save(l.ctx)
 				if err != nil {
 					return err
 				}
@@ -505,10 +514,14 @@ func (l *Logic) UpdateNode(data *node.Node, change *types.AlyraBindingUpdate) er
 	if err != nil {
 		return remoteError(err)
 	}
-	data.Address, data.Port, err = entry.Endpoint()
+	entryHost, entryPort, err := entry.Endpoint()
 	if err != nil {
 		return remoteError(err)
 	}
+	if entry.service.TargetType != remote.TargetTypeNatGateway {
+		data.Address = entryHost
+	}
+	data.Port = entryPort
 	manual, port, err := targetPort(l.ctx, l.svc.Store, data, manual, requested)
 	if err != nil {
 		return err
@@ -681,7 +694,15 @@ func (l *Logic) CreateNode(data *node.Node, options *types.AlyraNodeOptions) err
 	}
 	forwardID, created := service.ID, options.Create != nil
 	if err == nil {
-		data.Address, data.Port, err = session.Endpoint()
+		var entryPort uint16
+		var entryHost string
+		entryHost, entryPort, err = session.Endpoint()
+		if err == nil {
+			if service.TargetType != remote.TargetTypeNatGateway {
+				data.Address = entryHost
+			}
+			data.Port = entryPort
+		}
 	}
 	if err == nil {
 		err = l.saveWithForward(client, service, port, options.GroupName, func(store repository.Store) error {

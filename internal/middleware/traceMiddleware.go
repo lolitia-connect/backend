@@ -37,17 +37,22 @@ func requestAttributes(ctx *app.RequestContext) []attribute.KeyValue {
 	protocolName, protocolVersion := protocolParts(ctx.Request.Header.GetProtocol())
 	clientHost, clientPort := remoteAddressParts(ctx.RemoteAddr())
 	uri := ctx.URI()
+	full, query := string(uri.FullURI()), string(uri.QueryString())
+	if ctx.QueryArgs().Has("secret_key") {
+		full, _, _ = strings.Cut(full, "?")
+		query = ""
+	}
 
 	return []attribute.KeyValue{
 		semconv.HTTPRequestMethodKey.String(string(ctx.Method())),
 		semconv.HTTPUserAgentKey.String(string(ctx.UserAgent())),
 		semconv.HTTPRequestContentLengthKey.Int64(int64(ctx.Request.Header.ContentLength())),
 
-		semconv.URLFullKey.String(string(uri.FullURI())),
+		semconv.URLFullKey.String(full),
 		semconv.URLSchemeKey.String(string(uri.Scheme())),
 		semconv.URLFragmentKey.String(string(uri.Hash())),
 		semconv.URLPathKey.String(string(uri.Path())),
-		semconv.URLQueryKey.String(string(uri.QueryString())),
+		semconv.URLQueryKey.String(query),
 
 		semconv.NetworkProtocolNameKey.String(protocolName),
 		semconv.NetworkProtocolVersionKey.String(protocolVersion),
@@ -144,6 +149,9 @@ func TraceMiddleware(_ *svc.ServiceContext) app.HandlerFunc {
 			}
 		}
 
-		span.SetAttributes(semconv.HTTPResponseBodySizeKey.Int(len(ctx.Response.Body())))
+		// Body drains a Hertz stream before the transport can flush its first event.
+		if !ctx.Response.IsBodyStream() {
+			span.SetAttributes(semconv.HTTPResponseBodySizeKey.Int(len(ctx.Response.Body())))
+		}
 	}
 }

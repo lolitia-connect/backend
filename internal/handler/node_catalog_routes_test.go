@@ -157,6 +157,52 @@ func TestSubscriberMapFollowsTheServerAddress(t *testing.T) {
 	require.Equal(t, [6]string{}, location(), "the previous address's map marker must not follow the server")
 }
 
+func TestAdminServerDetailUsesExactIDAndHidesSecrets(t *testing.T) {
+	f := newRouteFixture(t)
+	ctx := t.Context()
+	_, admin := f.account(true)
+	_, member := f.account(false)
+	const detail = "/v1/admin/server/detail"
+	const id = 9007199254740993
+	other := f.client.Server.Create().SetID(id - 1).SetName("West").SaveX(ctx)
+	// Fetching the whole catalog would also try to decode this unrelated snapshot.
+	require.NoError(t, f.service.Redis.Set(ctx, fmt.Sprintf(node.StatusCacheKey, other.ID), "broken", 0).Err())
+	created := time.UnixMilli(1700000000123).UTC()
+	updated := created.Add(1234 * time.Millisecond)
+	reported := updated.Add(2 * time.Second)
+	edge := f.client.Server.Create().SetID(id).SetName("West").SetCreatedAt(created).SetUpdatedAt(updated).
+		SetLastReportedAt(reported).SetLastUpdateAt(updated).SetLastUpdateStatus("PENDING").
+		SetLastUpdateVersion("v1-old").SetUpdateNonce("private-command").SetUpdateVersion("latest").
+		SetProtocols(`[{"id":"a","type":"vless","port":443,"reality_private_key":"private-key","cert_dns_env":"private-env"}]`).SaveX(ctx)
+	path := fmt.Sprintf("%s?id=%d", detail, edge.ID)
+	f.request(http.MethodGet, path, "", "", xerr.ErrorTokenEmpty)
+	f.request(http.MethodGet, path, member, "", xerr.InvalidAccess)
+	for _, query := range []string{"", "?id=0", "?id=-1", "?id=1.5", "?id=9223372036854775808"} {
+		f.request(http.MethodGet, detail+query, admin, "", xerr.InvalidParams)
+	}
+	f.request(http.MethodGet, detail+"?id=1", admin, "", xerr.NodeNotExist)
+	raw := f.request(http.MethodGet, path, admin, "", http.StatusOK)
+	var got types.Server
+	require.NoError(t, json.Unmarshal(raw, &got))
+	require.Equal(t, edge.ID, got.Id)
+	require.Equal(t, created.UnixMilli(), got.CreatedAt)
+	require.Equal(t, updated.UnixMilli(), got.UpdatedAt)
+	require.Equal(t, reported.UnixMilli(), got.LastReportedAt)
+	require.Equal(t, updated.UnixMilli(), got.LastUpdateAt)
+	require.True(t, got.UpdatePending)
+	require.Equal(t, "PENDING", got.LastUpdateStatus)
+	require.Equal(t, "v1-old", got.LastUpdateVersion)
+	require.Len(t, got.Protocols, 1)
+	require.Equal(t, "a", got.Protocols[0].Id)
+	require.NotContains(t, string(raw), "private-")
+	require.NotContains(t, string(raw), "update_nonce")
+	var wire struct{ Status map[string]json.RawMessage }
+	require.NoError(t, json.Unmarshal(raw, &wire))
+	require.Equal(t, `""`, string(wire.Status["version"]))
+	require.Equal(t, "0", string(wire.Status["uptime"]))
+	require.Equal(t, "0", string(wire.Status["updated_at"]))
+}
+
 func TestServerDashboardReconcilesProtocolReportsWithSubscriptionUsage(t *testing.T) {
 	f := newRouteFixture(t)
 	ctx := t.Context()
@@ -171,7 +217,10 @@ func TestServerDashboardReconcilesProtocolReportsWithSubscriptionUsage(t *testin
 	f.request(http.MethodPost, editor+"/create", operator, config, http.StatusOK)
 	edge := f.client.Server.Query().OnlyX(ctx)
 	store := f.service.Store.Node()
-	require.NoError(t, store.UpdateStatusCache(ctx, edge.ID, &node.Status{Cpu: 0.2, Mem: 0.6, Disk: 0.4}))
+	sampledAt := time.Now().Add(-time.Minute).UnixMilli()
+	require.NoError(t, store.UpdateStatusCache(ctx, edge.ID, &node.Status{
+		Cpu: 0.2, Mem: 0.6, Disk: 0.4, Version: "v2.3.4", Uptime: 86401, UpdatedAt: sampledAt,
+	}))
 	require.NoError(t, store.UpdateOnlineUserSubscribe(ctx, edge.ID, "vless:a", node.OnlineUserSubscribe{sub.ID: {"192.0.2.12"}, sub.ID + 1: {"192.0.2.99"}}))
 	require.NoError(t, store.UpdateOnlineUserSubscribe(ctx, edge.ID, "vmess:b", node.OnlineUserSubscribe{sub.ID: {"2001:db8::12"}}))
 	for _, heartbeat := range []struct {
@@ -182,8 +231,14 @@ func TestServerDashboardReconcilesProtocolReportsWithSubscriptionUsage(t *testin
 		var page types.FilterServerListResponse
 		require.NoError(t, json.Unmarshal(f.request(http.MethodGet, editor+"/list?search=West", operator, "", http.StatusOK), &page))
 		require.Len(t, page.List, 1)
-		status := page.List[0].Status
+		var detail types.Server
+		require.NoError(t, json.Unmarshal(f.request(http.MethodGet, fmt.Sprintf("%s/detail?id=%d", editor, edge.ID), operator, "", http.StatusOK), &detail))
+		require.Equal(t, page.List[0], detail)
+		status := detail.Status
 		require.Equal(t, heartbeat.status, status.Status)
+		require.Equal(t, "v2.3.4", status.Version)
+		require.EqualValues(t, 86401, status.Uptime)
+		require.Equal(t, sampledAt, status.UpdatedAt)
 		require.Equal(t, [3]float64{0.2, 0.6, 0.4}, [3]float64{status.Cpu, status.Mem, status.Disk})
 		require.Len(t, status.Online, 1)
 		user := status.Online[0]

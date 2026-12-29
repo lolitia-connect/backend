@@ -77,7 +77,7 @@ func filterServerProtocols(protocols []types.Protocol, requested []string) []typ
 		protocolSet[selector] = struct{}{}
 	}
 
-	var filtered []types.Protocol
+	filtered := make([]types.Protocol, 0, len(protocols))
 	for _, protocol := range protocols {
 		if !protocol.Enable {
 			continue

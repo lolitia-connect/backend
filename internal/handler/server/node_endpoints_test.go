@@ -126,11 +126,12 @@ func TestNodeReportRoutesIngestPayloadsAndRejectMalformedRequests(t *testing.T) 
 	pin := strings.Repeat("ab", 32)
 	status, err := proto.Marshal(&serverv1.PushServerStatusRequest{Cpu: 0.25, Mem: 0.5, Disk: 0.75, UpdatedAt: 1234})
 	require.NoError(t, err)
-	response := f.request(http.MethodPost, f.v1("status"), status, protoType, protoAccept, ut.Header{Key: certificateSHA256Header, Value: pin})
+	response := f.request(http.MethodPost, f.v1("status"), status, protoType, protoAccept,
+		ut.Header{Key: certificateSHA256Header, Value: pin}, ut.Header{Key: "X-Node-Version", Value: "v1.2.3"}, ut.Header{Key: "X-Node-Uptime", Value: "123456"})
 	requireNodeResultCode(t, response, true, 200)
 	cached, err := f.service.Store.Node().StatusCache(ctx, f.serverID)
 	require.NoError(t, err)
-	require.Equal(t, node.Status{Cpu: 0.25, Mem: 0.5, Disk: 0.75, UpdatedAt: 1234}, cached)
+	require.Equal(t, node.Status{Cpu: 0.25, Mem: 0.5, Disk: 0.75, UpdatedAt: 1234, Version: "v1.2.3", Uptime: 123456}, cached)
 	server, err := f.service.Store.Node().FindOneServer(ctx, f.serverID)
 	require.NoError(t, err)
 	protocols, err := server.UnmarshalProtocols()
@@ -173,6 +174,32 @@ func TestNodeReportRoutesIngestPayloadsAndRejectMalformedRequests(t *testing.T) 
 	stored := f.service.Store.Ent().UserSubscribe.GetX(ctx, subscription.ID)
 	require.EqualValues(t, 7, stored.Upload)
 	require.EqualValues(t, 19, stored.Download)
+}
+
+func TestNodeStatusJSONAcceptsLegacyAndOptionalMetadata(t *testing.T) {
+	f := newNodeHTTPFixture(t)
+	report := func(body string, headers ...ut.Header) node.Status {
+		t.Helper()
+		headers = append(headers, ut.Header{Key: "Content-Type", Value: "application/json"})
+		response := f.request(http.MethodPost, f.v1("status"), []byte(body), headers...)
+		requireNodeResultCode(t, response, false, 200)
+		cached, err := f.service.Store.Node().StatusCache(t.Context(), f.serverID)
+		require.NoError(t, err)
+		return cached
+	}
+	status := report(`{"cpu":0,"updated_at":1700000000123}`,
+		ut.Header{Key: "X-Node-Version", Value: "v1.3.0"}, ut.Header{Key: "X-Node-Uptime", Value: "789"})
+	require.Equal(t, node.Status{Version: "v1.3.0", Uptime: 789, UpdatedAt: 1700000000123}, status)
+	legacy := report(`{"mem":2,"updated_at":1700000000456}`)
+	require.Equal(t, node.Status{Mem: 2, UpdatedAt: 1700000000456}, legacy)
+	before := time.Now().UnixMilli()
+	invalid := report(`{"disk":3}`, ut.Header{Key: "X-Node-Version", Value: strings.Repeat("x", 129)},
+		ut.Header{Key: "X-Node-Uptime", Value: "18446744073709551616"})
+	require.Empty(t, invalid.Version)
+	require.Zero(t, invalid.Uptime)
+	require.EqualValues(t, 3, invalid.Disk)
+	require.GreaterOrEqual(t, invalid.UpdatedAt, before)
+	require.LessOrEqual(t, invalid.UpdatedAt, time.Now().UnixMilli())
 }
 
 func TestDeviceRoutesEnforceLeaseAndReturnClientErrors(t *testing.T) {

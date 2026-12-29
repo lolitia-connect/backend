@@ -2,6 +2,8 @@ package server
 
 import (
 	"context"
+	"strconv"
+	"strings"
 
 	"github.com/cloudwego/hertz/pkg/app"
 	"github.com/perfect-panel/server/internal/logic/server"
@@ -24,12 +26,22 @@ func ServerPushStatusHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 		}
 		req.ServerCommon = commonReq
 		req.CertPinSHA256 = string(ctx.GetHeader(certificateSHA256Header))
+		if version := strings.TrimSpace(string(ctx.GetHeader("X-Node-Version"))); len(version) <= 128 {
+			req.Version = version
+		}
+		if uptime, err := strconv.ParseUint(string(ctx.GetHeader("X-Node-Uptime")), 10, 64); err == nil {
+			req.Uptime = uptime
+		}
 		if validateErr := svcCtx.Validate(&req); validateErr != nil {
 			writeParamError(ctx, validateErr)
 			return
 		}
 
 		l := server.NewServerPushStatusLogic(c, svcCtx)
-		writeServerReportResult(ctx, l.ServerPushStatus(&req))
+		err = l.ServerPushStatus(&req)
+		if err != nil {
+			ctx.Error(err)
+		}
+		writeServerReportResult(ctx, err)
 	}
 }

@@ -73,5 +73,9 @@ func (l *PushOnlineUsersLogic) PushOnlineUsers(req *types.OnlineUsersRequest) er
 		return err
 	}
 
-	return node.RenewDeviceLeases(l.ctx, l.svcCtx.Redis, onlineUsers)
+	if err := node.RenewDeviceLeases(l.ctx, l.svcCtx.Redis, onlineUsers); err != nil {
+		return err
+	}
+	node.PublishServerDownlink(l.ctx, l.svcCtx.Redis, req.ServerId, node.ServerAliveDownlinkEvent(req.Protocol, req.ProtocolId))
+	return nil
 }

@@ -2,12 +2,13 @@ package server
 
 import (
 	"context"
-	"github.com/perfect-panel/server/ent"
 	"time"
 
+	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
@@ -24,7 +25,7 @@ type FilterServerListLogic struct {
 // NewFilterServerListLogic Filter Server List
 func NewFilterServerListLogic(ctx context.Context, svcCtx *svc.ServiceContext) *FilterServerListLogic {
 	return &FilterServerListLogic{
-		Logger: zap.S(),
+		Logger: logging.Sugar(logging.ModuleServer),
 		ctx:    ctx,
 		svcCtx: svcCtx,
 	}
@@ -38,48 +39,21 @@ func (l *FilterServerListLogic) FilterServerList(req *types.FilterServerListRequ
 		Search: req.Search,
 	})
 	if err != nil {
-		l.Logger.Debugw("query database error", zap.Any("err", err.Error()))
-		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[FilterServerList] Query Database Error")
+		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "query servers: %v", err)
 	}
 
-	list := make([]types.Server, 0)
-
+	list := make([]types.Server, 0, len(data))
 	for _, datum := range data {
-		var server types.Server
-		tool.DeepCopy(&server, datum)
-		server.UpdatePending = datum.UpdateNonce != ""
-		server.LastUpdateStatus = datum.LastUpdateStatus
-		server.LastUpdateVersion = datum.LastUpdateVersion
-		server.LastUpdateError = datum.LastUpdateError
-		if datum.LastUpdateAt != nil {
-			server.LastUpdateAt = datum.LastUpdateAt.UnixMilli()
-		}
-
-		// handler protocols
-		var protocols []types.Protocol
-		dst, err := datum.UnmarshalProtocols()
+		protocols, err := datum.UnmarshalProtocols()
 		if err != nil {
-			l.Logger.Errorw("unmarshal protocols error", zap.String("err", err.Error()))
+			l.Logger.Errorw("decode server protocols failed", zap.Int64("server_id", datum.Id), logging.Err(err))
 			continue
 		}
-		tool.DeepCopy(&protocols, dst)
-		server.Protocols = protocols
-
-		nodeStatus, err := nodeStore.StatusCache(l.ctx, datum.Id)
+		server, err := serverResponse(l.ctx, l.svcCtx, datum, protocols)
 		if err != nil {
-			if !errors.Is(err, redis.Nil) {
-				l.Logger.Debugw("get node status error", zap.Any("err", err.Error()), zap.Any("node_id", datum.Id))
-			}
-			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "GetNodeStatus Error")
+			return nil, err
 		}
-		server.Status = types.ServerStatus{
-			Mem:    nodeStatus.Mem,
-			Cpu:    nodeStatus.Cpu,
-			Disk:   nodeStatus.Disk,
-			Online: l.handlerServerStatus(datum.Id, protocols),
-			Status: l.handlerServerStaus(datum.LastReportedAt),
-		}
-		list = append(list, server)
+		list = append(list, *server)
 	}
 
 	return &types.FilterServerListResponse{
@@ -88,17 +62,53 @@ func (l *FilterServerListLogic) FilterServerList(req *types.FilterServerListRequ
 	}, nil
 }
 
-func (l *FilterServerListLogic) handlerServerStatus(id int64, protocols []types.Protocol) []types.ServerOnlineUser {
+func serverResponse(ctx context.Context, svcCtx *svc.ServiceContext, data *node.Server, protocols []node.Protocol) (*types.Server, error) {
+	load, err := svcCtx.Store.Node().StatusCache(ctx, data.Id)
+	if err != nil {
+		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get server status: %v", err)
+	}
+	server := &types.Server{
+		Id:                data.Id,
+		Name:              data.Name,
+		Country:           data.Country,
+		City:              data.City,
+		Address:           data.Address,
+		Sort:              data.Sort,
+		LastReportedAt:    tool.UnixMilliPtr(data.LastReportedAt),
+		UpdatePending:     data.UpdateNonce != "",
+		LastUpdateAt:      tool.UnixMilliPtr(data.LastUpdateAt),
+		LastUpdateStatus:  data.LastUpdateStatus,
+		LastUpdateVersion: data.LastUpdateVersion,
+		LastUpdateError:   data.LastUpdateError,
+		CreatedAt:         tool.UnixMilli(data.CreatedAt),
+		UpdatedAt:         tool.UnixMilli(data.UpdatedAt),
+		Status: types.ServerStatus{
+			Mem:       load.Mem,
+			Cpu:       load.Cpu,
+			Disk:      load.Disk,
+			Version:   load.Version,
+			Uptime:    load.Uptime,
+			UpdatedAt: load.UpdatedAt,
+			Online:    serverOnlineUsers(ctx, svcCtx, data.Id, protocols),
+			Status:    serverHealth(data.LastReportedAt),
+		},
+	}
+	tool.DeepCopy(&server.Protocols, protocols)
+	return server, nil
+}
+
+func serverOnlineUsers(ctx context.Context, svcCtx *svc.ServiceContext, id int64, protocols []node.Protocol) []types.ServerOnlineUser {
 	result := make([]types.ServerOnlineUser, 0)
-	nodeStore := l.svcCtx.Store.Node()
-	userStore := l.svcCtx.Store.User()
+	nodeStore := svcCtx.Store.Node()
+	userStore := svcCtx.Store.User()
+	logger := logging.Sugar(logging.ModuleServer)
 
 	for _, protocol := range protocols {
 		// query online user
-		data, err := nodeStore.OnlineUserSubscribe(l.ctx, id, protocol.Type+":"+protocol.Id)
+		data, err := nodeStore.OnlineUserSubscribe(ctx, id, protocol.Type+":"+protocol.Id)
 		if err != nil {
 			if !errors.Is(err, redis.Nil) {
-				l.Logger.Errorw("online user subscribe error", zap.Any("err", err.Error()), zap.Any("node_id", id), zap.Any("protocol", protocol.Id))
+				logger.Errorw("query online subscriptions failed", zap.Int64("server_id", id), zap.String("protocol_id", protocol.Id), logging.Err(err))
 			}
 			continue
 		}
@@ -129,10 +139,10 @@ func (l *FilterServerListLogic) handlerServerStatus(id int64, protocols []types.
 			mapResult[item.SubscribeId] = exist
 		} else {
 			// get subscribe info
-			info, err := userStore.FindOneUserSubscribe(l.ctx, item.SubscribeId)
+			info, err := userStore.FindOneUserSubscribe(ctx, item.SubscribeId)
 			if err != nil {
 				if !ent.IsNotFound(err) {
-					l.Logger.Errorw("find one subscribe error", zap.Any("err", err.Error()), zap.Any("subscribe_id", item.SubscribeId))
+					logger.Errorw("find subscription failed", zap.Int64("subscribe_id", item.SubscribeId), logging.Err(err))
 				}
 				continue
 			}
@@ -159,16 +169,12 @@ func (l *FilterServerListLogic) handlerServerStatus(id int64, protocols []types.
 	return result
 }
 
-func (l *FilterServerListLogic) handlerServerStaus(last *time.Time) string {
-	if last == nil {
+func serverHealth(last *time.Time) string {
+	if last == nil || time.Since(*last) > 5*time.Minute {
 		return "offline"
 	}
-	if time.Since(*last) > time.Minute*5 {
-		return "offline"
-	}
-	if time.Since(*last) > time.Minute*3 {
+	if time.Since(*last) > 3*time.Minute {
 		return "warning"
 	}
 	return "online"
-
 }

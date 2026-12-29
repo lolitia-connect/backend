@@ -9,17 +9,16 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/xerr"
-	"go.uber.org/zap"
+	pkgerrors "github.com/pkg/errors"
 )
 
 type NodeUpdateLogic struct {
-	Logger *zap.SugaredLogger
 	ctx    context.Context
 	svcCtx *svc.ServiceContext
 }
 
 func NewNodeUpdateLogic(ctx context.Context, svcCtx *svc.ServiceContext) *NodeUpdateLogic {
-	return &NodeUpdateLogic{Logger: zap.S(), ctx: ctx, svcCtx: svcCtx}
+	return &NodeUpdateLogic{ctx: ctx, svcCtx: svcCtx}
 }
 
 func (l *NodeUpdateLogic) GetCommand(serverID int64) (*node.ServerUpdateCommand, error) {
@@ -28,8 +27,7 @@ func (l *NodeUpdateLogic) GetCommand(serverID int64) (*node.ServerUpdateCommand,
 		return nil, xerr.NewErrCode(xerr.NodeNotExist)
 	}
 	if err != nil {
-		l.Logger.Errorw("get node update command failed", zap.Int64("server_id", serverID), zap.Error(err))
-		return nil, xerr.NewErrCode(xerr.DatabaseQueryError)
+		return nil, pkgerrors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get node update command: %v", err)
 	}
 	return command, nil
 }
@@ -40,8 +38,7 @@ func (l *NodeUpdateLogic) Report(serverID int64, req *types.ServerUpdateReportRe
 		return xerr.NewErrCode(xerr.NodeNotExist)
 	}
 	if err != nil {
-		l.Logger.Errorw("save node update result failed", zap.Int64("server_id", serverID), zap.Error(err))
-		return xerr.NewErrCode(xerr.DatabaseUpdateError)
+		return pkgerrors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "save node update result: %v", err)
 	}
 	if !updated {
 		return xerr.NewErrCodeMsg(409, "UPDATE_COMMAND_CHANGED")

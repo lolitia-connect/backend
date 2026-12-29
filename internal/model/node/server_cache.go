@@ -65,7 +65,13 @@ func InvalidateServerCaches(ctx context.Context, client *redis.Client, ids ...in
 		pipe.Incr(ctx, fmt.Sprintf(ServerCacheGenerationKey, serverID))
 	}
 	_, err := pipe.Exec(ctx)
-	return err
+	if err != nil {
+		return err
+	}
+	for serverID := range seen {
+		PublishServerDownlink(ctx, client, serverID, "cache")
+	}
+	return nil
 }
 
 func InvalidateServerUserListKeys(ctx context.Context, client *redis.Client, keys ...string) error {

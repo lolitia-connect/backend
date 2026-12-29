@@ -81,6 +81,18 @@
   流量明细使用本地日历日边界 `[开始日零点, 结束日次日零点)`，未提供日期时仍默认查询今日。
   单个用户订阅流量接口的 `start_time` / `end_time` 使用 Unix 毫秒时间戳，包含开始时刻、不包含结束时刻。
 
+### 管理端服务器详情
+
+`GET /v1/admin/server/detail?id=<id>` 需要管理员会话和 64 位正整数 ID。按 ID 直接查询单台服务器，
+`data` 直接返回与 `GET /v1/admin/server/list` 列表项同结构的 `Server` 对象。参数错误返回业务码
+`400`，服务器不存在返回 `30002`。详情省略列表编辑器所需的协议凭据；`update_pending` 仅表示有待处理的更新，不返回命令 nonce。
+
+列表和详情的 `created_at`、`updated_at`、`last_reported_at`、`last_update_at` 均为 Unix 毫秒数，缺失时为 `0`。
+`last_reported_at` 用于判断在线状态。`status.updated_at` 为缓存中最近一次负载上报的采样时间（Unix 毫秒），
+无样本时为 `0`，因此可以区分无数据与 CPU 负载为零。`status.version` 是 ppnode 运行版本，
+不是 `last_update_version`；`status.uptime` 是系统运行秒数。缺少[状态元数据](../api/server/v1/README.md)
+或缓存过期时两者分别为 `""` 和 `0`。
+
 ### V2 订单的支付方式
 
 `POST /v2/public/orders` 的 `payment_id` 使用 JSON 整数。正数为支付渠道 ID，`-1` 为余额支付，允许已登录用户购买、续费和重置流量。游客购买和余额充值必须使用正数渠道 ID；`0` 和其他负数均无效。余额结账沿用钱包扣款与订单状态事务，并通过 `Idempotency-Key` 保证重试不会重复扣款。购买、续费或重置流量时，如果已预扣的赠金使应付金额归零，订单所有者可通过 V1 或 V2 结账。服务端直接将该订单标记为已支付并排队履约，跳过外部支付网关和再次扣款。

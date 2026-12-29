@@ -90,6 +90,21 @@ Plugin support replies commit the message and the ticket status together on Mari
   The per-user subscription traffic endpoint accepts Unix-millisecond `start_time` / `end_time`
   bounds, including the start and excluding the end.
 
+### Administrator server details
+
+`GET /v1/admin/server/detail?id=<id>` requires an administrator session and a positive int64 ID.
+It looks up one server and returns the `Server` object directly in `data`, like an item in
+`GET /v1/admin/server/list`. Invalid IDs return business code `400`; missing servers return `30002`.
+The detail view omits protocol credentials used by the list editor. `update_pending` indicates an
+outstanding command without disclosing its nonce.
+
+Both views use numeric Unix milliseconds for `created_at`, `updated_at`, `last_reported_at` and
+`last_update_at` (zero when absent). `last_reported_at` drives liveness. `status.updated_at` is the
+sample time of the last cached load report, or zero when no sample is available. An idle CPU can
+therefore have `status.cpu = 0` with a nonzero sample time. `status.version` is the running ppnode
+build, not `last_update_version`; `status.uptime` is system uptime in seconds. They default to `""`
+and `0` when the [status metadata](../api/server/v1/README.md) is missing or the cache expires.
+
 ### V2 order payment methods
 
 `POST /v2/public/orders` accepts `payment_id` as a JSON integer. Positive values identify payment channels; `-1` selects balance payment for signed-in purchases, renewals, and traffic resets. Guest purchases and wallet recharges require a positive channel ID. Zero and other negative values are invalid. Balance checkout uses the existing wallet debit and order status transaction, with `Idempotency-Key` preventing duplicate debits on retries. If reserved gift credit leaves zero due on a signed-in purchase, renewal, or traffic reset, the order owner can check out in either API version. The server records the order as paid and queues fulfillment without contacting the selected provider or debiting the wallet again.

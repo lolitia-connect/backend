@@ -3,16 +3,41 @@ package node
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	entserver "github.com/perfect-panel/server/ent/server"
+	"github.com/perfect-panel/server/pkg/logging"
+	"github.com/redis/go-redis/v9"
+	"go.uber.org/zap"
 )
 
 var (
 	ErrServerUpdatePending = errors.New("server update already pending")
 	ErrServerUpdateChanged = errors.New("server update command changed")
 )
+
+func ServerUpdateChannel(id int64) string {
+	return fmt.Sprintf("server:update:%d", id)
+}
+
+func ServerAliveDownlinkEvent(protocol, protocolID string) string {
+	return "alive:" + protocol + ":" + protocolID
+}
+
+func PublishServerDownlink(ctx context.Context, client *redis.Client, id int64, event string) {
+	if client == nil || id <= 0 || event == "" {
+		return
+	}
+	if err := client.Publish(ctx, ServerUpdateChannel(id), event).Err(); err != nil {
+		eventType := event
+		if strings.HasPrefix(eventType, "alive:") {
+			eventType = "alive"
+		}
+		logging.Sugar(logging.ModuleServer).Debugw("publish node downlink event failed", zap.Int64("server_id", id), zap.String("event_type", eventType), logging.Err(err))
+	}
+}
 
 type ServerUpdateCommand struct {
 	Nonce   string `json:"nonce"`

@@ -55,6 +55,19 @@ func TestLoggedRequestLineRedactsSubscriptionToken(t *testing.T) {
 	}
 }
 
+func TestDownlinkTraceDoesNotExposeNodeSecret(t *testing.T) {
+	ctx := app.NewContext(0)
+	ctx.Request.SetRequestURI("/v1/server/downlink/events?server_id=7&secret_key=nodecredential")
+	for _, attr := range requestAttributes(ctx) {
+		if strings.Contains(attr.Value.AsString(), "nodecredential") {
+			t.Fatalf("node secret exposed in trace attribute %s", attr.Key)
+		}
+	}
+	if string(ctx.QueryArgs().Peek("secret_key")) != "nodecredential" {
+		t.Fatal("trace redaction modified the authenticated request")
+	}
+}
+
 func TestLoggedQueryRedactsNodeSecret(t *testing.T) {
 	got := logredact.Text("secret_key=nodecredential&protocol=vless")
 

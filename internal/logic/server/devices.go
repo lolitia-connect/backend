@@ -68,6 +68,9 @@ func (service DeviceService) ClaimServerDevice(ctx context.Context, request *typ
 		if decision < 0 {
 			continue
 		}
+		if decision == 1 {
+			node.PublishServerDownlink(ctx, service.Service.Redis, request.ServerId, node.ServerAliveDownlinkEvent(request.Protocol, request.ProtocolId))
+		}
 		return &types.ClaimServerDeviceResponse{Allowed: decision == 1, TTLSeconds: int64(node.Expiry.Seconds())}, nil
 	}
 	return nil, node.ErrServerBusy

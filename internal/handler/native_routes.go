@@ -37,6 +37,8 @@ func RegisterNativeHandlers(router *server.Hertz, serverCtx *svc.ServiceContext)
 	serverGroup.GET("/alivelist", serverHandler.GetServerAliveListHandler(serverCtx))
 	serverGroup.POST("/device", serverHandler.ClaimServerDeviceHandler(serverCtx))
 	serverGroup.GET("/update/command", serverHandler.GetServerUpdateCommandHandler(serverCtx))
+	serverGroup.GET("/update/events", serverHandler.StreamServerUpdateEventsHandler(serverCtx))
+	serverGroup.GET("/downlink/events", serverHandler.StreamServerDownlinkEventsHandler(serverCtx))
 	serverGroup.POST("/update/report", serverHandler.ReportServerUpdateStatusHandler(serverCtx))
 
 	router.GET("/v2/server/:server_id", serverHandler.QueryServerProtocolConfigHandler(serverCtx))

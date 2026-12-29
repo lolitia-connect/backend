@@ -401,8 +401,9 @@ func RegisterHandlers(router *hertzx.Engine, serverCtx *svc.ServiceContext) {
 		// Delete Server
 		adminServerGroupRouter.POST("/delete", adminServer.DeleteServerHandler(serverCtx))
 
-		// Filter Server List
+		// Server list and detail
 		adminServerGroupRouter.GET("/list", adminServer.FilterServerListHandler(serverCtx))
+		adminServerGroupRouter.GET("/detail", adminServer.GetServerDetailHandler(serverCtx))
 
 		// Create Node
 		adminServerGroupRouter.POST("/node/create", adminServer.CreateNodeHandler(serverCtx))

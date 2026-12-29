@@ -15,6 +15,11 @@ Protobuf 二进制传输，覆盖以下端点：
 JSON。GET 接口只需使用 `Accept` 协商响应格式。既有的 `server_id`、`protocol`
 与 `secret_key` 查询参数保持不变。
 
+`POST /v1/server/status` 的 JSON 与 Protobuf 正文均保留 `cpu`、`mem`、`disk` 和 `updated_at`
+（Unix 毫秒）。未提供正数时间戳时使用面板接收时间。可选请求头 `X-Node-Version`（运行版本，最多 128 字节）
+和 `X-Node-Uptime`（系统运行秒数，十进制无符号整数）随负载写入同一份服务器 Redis 快照，保留 300 秒。
+旧节点没有这些头也可正常上报，无需修改 Protobuf 定义。反向代理应透传这两个头及已有的 `X-Node-Certificate-SHA256`。
+
 所有成功的 Protobuf 信封均使用 `code = 200` 和 `message = "success"`。失败响应
 使用 `Result`；带业务数据的成功响应使用强类型 `data` 字段。
 `GET /v2/server/{server_id}` 定义了与既有 PPanel 节点对接一致的 DNS、出站和

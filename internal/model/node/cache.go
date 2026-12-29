@@ -27,6 +27,8 @@ type (
 		Cpu       float64 `json:"cpu"`
 		Mem       float64 `json:"mem"`
 		Disk      float64 `json:"disk"`
+		Version   string  `json:"version"`
+		Uptime    uint64  `json:"uptime"`
 		UpdatedAt int64   `json:"updated_at"`
 	}
 

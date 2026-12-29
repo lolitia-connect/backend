@@ -1097,6 +1097,10 @@ type GetServerConfigResponse struct {
 	Config   interface{} `json:"config"`
 }
 
+type GetServerDetailRequest struct {
+	Id int64 `form:"id" validate:"required,gt=0"`
+}
+
 type GetServerProtocolsRequest struct {
 	Id int64 `form:"id"`
 }
@@ -2416,9 +2420,10 @@ type ServerPushStatusRequest struct {
 	Mem       float64 `json:"mem"`
 	Disk      float64 `json:"disk"`
 	UpdatedAt int64   `json:"updated_at"`
-	// CertPinSHA256 is transport metadata read from the
-	// X-Node-Certificate-SHA256 request header, not part of the body.
+	// Optional HTTP metadata shared by JSON and Protobuf reports.
 	CertPinSHA256 string `json:"-"`
+	Version       string `json:"-"`
+	Uptime        uint64 `json:"-"`
 }
 
 type ServerPushUserTrafficRequest struct {
@@ -2440,12 +2445,15 @@ type ServerRuleGroup struct {
 }
 
 type ServerStatus struct {
-	Cpu      float64            `json:"cpu"`
-	Mem      float64            `json:"mem"`
-	Disk     float64            `json:"disk"`
-	Protocol string             `json:"protocol"`
-	Online   []ServerOnlineUser `json:"online"`
-	Status   string             `json:"status"`
+	Cpu       float64            `json:"cpu"`
+	Mem       float64            `json:"mem"`
+	Disk      float64            `json:"disk"`
+	Version   string             `json:"version"`
+	Uptime    uint64             `json:"uptime"`
+	UpdatedAt int64              `json:"updated_at"`
+	Protocol  string             `json:"protocol"`
+	Online    []ServerOnlineUser `json:"online"`
+	Status    string             `json:"status"`
 }
 
 type ServerTotalDataResponse struct {

@@ -31,6 +31,18 @@ type Server struct {
 	Protocols *string `json:"protocols,omitempty"`
 	// LastReportedAt holds the value of the "last_reported_at" field.
 	LastReportedAt *time.Time `json:"last_reported_at,omitempty"`
+	// UpdateNonce holds the value of the "update_nonce" field.
+	UpdateNonce string `json:"update_nonce,omitempty"`
+	// UpdateVersion holds the value of the "update_version" field.
+	UpdateVersion string `json:"update_version,omitempty"`
+	// LastUpdateAt holds the value of the "last_update_at" field.
+	LastUpdateAt *time.Time `json:"last_update_at,omitempty"`
+	// LastUpdateStatus holds the value of the "last_update_status" field.
+	LastUpdateStatus string `json:"last_update_status,omitempty"`
+	// LastUpdateVersion holds the value of the "last_update_version" field.
+	LastUpdateVersion string `json:"last_update_version,omitempty"`
+	// LastUpdateError holds the value of the "last_update_error" field.
+	LastUpdateError string `json:"last_update_error,omitempty"`
 	// Longitude holds the value of the "longitude" field.
 	Longitude string `json:"longitude,omitempty"`
 	// Latitude holds the value of the "latitude" field.
@@ -53,9 +65,9 @@ func (*Server) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case server.FieldID, server.FieldSort:
 			values[i] = new(sql.NullInt64)
-		case server.FieldName, server.FieldCountry, server.FieldCity, server.FieldAddress, server.FieldProtocols, server.FieldLongitude, server.FieldLatitude, server.FieldLongitudeCenter, server.FieldLatitudeCenter:
+		case server.FieldName, server.FieldCountry, server.FieldCity, server.FieldAddress, server.FieldProtocols, server.FieldUpdateNonce, server.FieldUpdateVersion, server.FieldLastUpdateStatus, server.FieldLastUpdateVersion, server.FieldLastUpdateError, server.FieldLongitude, server.FieldLatitude, server.FieldLongitudeCenter, server.FieldLatitudeCenter:
 			values[i] = new(sql.NullString)
-		case server.FieldLastReportedAt, server.FieldCreatedAt, server.FieldUpdatedAt:
+		case server.FieldLastReportedAt, server.FieldLastUpdateAt, server.FieldCreatedAt, server.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -121,6 +133,43 @@ func (_m *Server) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.LastReportedAt = new(time.Time)
 				*_m.LastReportedAt = value.Time
+			}
+		case server.FieldUpdateNonce:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field update_nonce", values[i])
+			} else if value.Valid {
+				_m.UpdateNonce = value.String
+			}
+		case server.FieldUpdateVersion:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field update_version", values[i])
+			} else if value.Valid {
+				_m.UpdateVersion = value.String
+			}
+		case server.FieldLastUpdateAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field last_update_at", values[i])
+			} else if value.Valid {
+				_m.LastUpdateAt = new(time.Time)
+				*_m.LastUpdateAt = value.Time
+			}
+		case server.FieldLastUpdateStatus:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field last_update_status", values[i])
+			} else if value.Valid {
+				_m.LastUpdateStatus = value.String
+			}
+		case server.FieldLastUpdateVersion:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field last_update_version", values[i])
+			} else if value.Valid {
+				_m.LastUpdateVersion = value.String
+			}
+		case server.FieldLastUpdateError:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field last_update_error", values[i])
+			} else if value.Valid {
+				_m.LastUpdateError = value.String
 			}
 		case server.FieldLongitude:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -218,6 +267,26 @@ func (_m *Server) String() string {
 		builder.WriteString("last_reported_at=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("update_nonce=")
+	builder.WriteString(_m.UpdateNonce)
+	builder.WriteString(", ")
+	builder.WriteString("update_version=")
+	builder.WriteString(_m.UpdateVersion)
+	builder.WriteString(", ")
+	if v := _m.LastUpdateAt; v != nil {
+		builder.WriteString("last_update_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
+	builder.WriteString(", ")
+	builder.WriteString("last_update_status=")
+	builder.WriteString(_m.LastUpdateStatus)
+	builder.WriteString(", ")
+	builder.WriteString("last_update_version=")
+	builder.WriteString(_m.LastUpdateVersion)
+	builder.WriteString(", ")
+	builder.WriteString("last_update_error=")
+	builder.WriteString(_m.LastUpdateError)
 	builder.WriteString(", ")
 	builder.WriteString("longitude=")
 	builder.WriteString(_m.Longitude)

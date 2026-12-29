@@ -1,0 +1,82 @@
+package node
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+
+	entserver "github.com/perfect-panel/server/ent/server"
+)
+
+var (
+	ErrServerUpdatePending = errors.New("server update already pending")
+	ErrServerUpdateChanged = errors.New("server update command changed")
+)
+
+type ServerUpdateCommand struct {
+	Nonce   string `json:"nonce"`
+	Version string `json:"version"`
+}
+
+func (m *customServerModel) QueueServerUpdate(ctx context.Context, id int64, nonce, version string, at time.Time) error {
+	updated, err := m.db.Server.Update().
+		Where(entserver.ID(id), entserver.UpdateNonceEQ("")).
+		SetUpdateNonce(nonce).
+		SetUpdateVersion(version).
+		SetLastUpdateAt(at).
+		SetLastUpdateStatus("PENDING").
+		SetLastUpdateVersion("").
+		SetLastUpdateError("").
+		Save(ctx)
+	if err != nil {
+		return err
+	}
+	if updated != 0 {
+		return nil
+	}
+	current, err := m.FindOneServer(ctx, id)
+	if err != nil {
+		return err
+	}
+	if current.UpdateNonce != "" {
+		return ErrServerUpdatePending
+	}
+	return ErrServerUpdateChanged
+}
+
+func (m *customServerModel) GetServerUpdateCommand(ctx context.Context, id int64) (*ServerUpdateCommand, error) {
+	server, err := m.FindOneServer(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if server.UpdateNonce == "" {
+		return nil, nil
+	}
+	return &ServerUpdateCommand{Nonce: server.UpdateNonce, Version: server.UpdateVersion}, nil
+}
+
+func (m *customServerModel) CompleteServerUpdate(ctx context.Context, id int64, nonce, status, version, message string, at time.Time) (bool, error) {
+	updated, err := m.db.Server.Update().
+		Where(entserver.ID(id), entserver.UpdateNonceEQ(nonce)).
+		SetUpdateNonce("").
+		SetUpdateVersion("").
+		SetLastUpdateAt(at).
+		SetLastUpdateStatus(status).
+		SetLastUpdateVersion(strings.TrimSpace(version)).
+		SetLastUpdateError(truncateUpdateMessage(message, 2048)).
+		Save(ctx)
+	if err != nil {
+		return false, err
+	}
+	return updated != 0, nil
+}
+
+func truncateUpdateMessage(message string, max int) string {
+	message = strings.TrimSpace(message)
+	runes := []rune(message)
+	if len(runes) > max {
+		return string(runes[:max])
+	}
+	return message
+}

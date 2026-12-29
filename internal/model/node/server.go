@@ -14,16 +14,22 @@ type Server struct {
 	Country string
 	City    string
 	//Ratio          float32
-	Address         string
-	Sort            int
-	Protocols       string
-	LastReportedAt  *time.Time
-	Longitude       string
-	Latitude        string
-	LongitudeCenter string
-	LatitudeCenter  string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	Address           string
+	Sort              int
+	Protocols         string
+	LastReportedAt    *time.Time
+	UpdateNonce       string
+	UpdateVersion     string
+	LastUpdateAt      *time.Time
+	LastUpdateStatus  string
+	LastUpdateVersion string
+	LastUpdateError   string
+	Longitude         string
+	Latitude          string
+	LongitudeCenter   string
+	LatitudeCenter    string
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
 }
 
 // MarshalProtocols Marshal server protocols to json

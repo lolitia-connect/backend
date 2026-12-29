@@ -15865,27 +15865,33 @@ func (m *RedemptionRecordMutation) ResetEdge(name string) error {
 // ServerMutation represents an operation that mutates the Server nodes in the graph.
 type ServerMutation struct {
 	config
-	op               Op
-	typ              string
-	id               *int64
-	name             *string
-	country          *string
-	city             *string
-	address          *string
-	sort             *int
-	addsort          *int
-	protocols        *string
-	last_reported_at *time.Time
-	longitude        *string
-	latitude         *string
-	longitude_center *string
-	latitude_center  *string
-	created_at       *time.Time
-	updated_at       *time.Time
-	clearedFields    map[string]struct{}
-	done             bool
-	oldValue         func(context.Context) (*Server, error)
-	predicates       []predicate.Server
+	op                  Op
+	typ                 string
+	id                  *int64
+	name                *string
+	country             *string
+	city                *string
+	address             *string
+	sort                *int
+	addsort             *int
+	protocols           *string
+	last_reported_at    *time.Time
+	update_nonce        *string
+	update_version      *string
+	last_update_at      *time.Time
+	last_update_status  *string
+	last_update_version *string
+	last_update_error   *string
+	longitude           *string
+	latitude            *string
+	longitude_center    *string
+	latitude_center     *string
+	created_at          *time.Time
+	updated_at          *time.Time
+	clearedFields       map[string]struct{}
+	done                bool
+	oldValue            func(context.Context) (*Server, error)
+	predicates          []predicate.Server
 }
 
 var _ ent.Mutation = (*ServerMutation)(nil)
@@ -16290,6 +16296,235 @@ func (m *ServerMutation) ResetLastReportedAt() {
 	delete(m.clearedFields, server.FieldLastReportedAt)
 }
 
+// SetUpdateNonce sets the "update_nonce" field.
+func (m *ServerMutation) SetUpdateNonce(s string) {
+	m.update_nonce = &s
+}
+
+// UpdateNonce returns the value of the "update_nonce" field in the mutation.
+func (m *ServerMutation) UpdateNonce() (r string, exists bool) {
+	v := m.update_nonce
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateNonce returns the old "update_nonce" field's value of the Server entity.
+// If the Server object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServerMutation) OldUpdateNonce(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateNonce is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateNonce requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateNonce: %w", err)
+	}
+	return oldValue.UpdateNonce, nil
+}
+
+// ResetUpdateNonce resets all changes to the "update_nonce" field.
+func (m *ServerMutation) ResetUpdateNonce() {
+	m.update_nonce = nil
+}
+
+// SetUpdateVersion sets the "update_version" field.
+func (m *ServerMutation) SetUpdateVersion(s string) {
+	m.update_version = &s
+}
+
+// UpdateVersion returns the value of the "update_version" field in the mutation.
+func (m *ServerMutation) UpdateVersion() (r string, exists bool) {
+	v := m.update_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdateVersion returns the old "update_version" field's value of the Server entity.
+// If the Server object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServerMutation) OldUpdateVersion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdateVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdateVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdateVersion: %w", err)
+	}
+	return oldValue.UpdateVersion, nil
+}
+
+// ResetUpdateVersion resets all changes to the "update_version" field.
+func (m *ServerMutation) ResetUpdateVersion() {
+	m.update_version = nil
+}
+
+// SetLastUpdateAt sets the "last_update_at" field.
+func (m *ServerMutation) SetLastUpdateAt(t time.Time) {
+	m.last_update_at = &t
+}
+
+// LastUpdateAt returns the value of the "last_update_at" field in the mutation.
+func (m *ServerMutation) LastUpdateAt() (r time.Time, exists bool) {
+	v := m.last_update_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastUpdateAt returns the old "last_update_at" field's value of the Server entity.
+// If the Server object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServerMutation) OldLastUpdateAt(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastUpdateAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastUpdateAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastUpdateAt: %w", err)
+	}
+	return oldValue.LastUpdateAt, nil
+}
+
+// ClearLastUpdateAt clears the value of the "last_update_at" field.
+func (m *ServerMutation) ClearLastUpdateAt() {
+	m.last_update_at = nil
+	m.clearedFields[server.FieldLastUpdateAt] = struct{}{}
+}
+
+// LastUpdateAtCleared returns if the "last_update_at" field was cleared in this mutation.
+func (m *ServerMutation) LastUpdateAtCleared() bool {
+	_, ok := m.clearedFields[server.FieldLastUpdateAt]
+	return ok
+}
+
+// ResetLastUpdateAt resets all changes to the "last_update_at" field.
+func (m *ServerMutation) ResetLastUpdateAt() {
+	m.last_update_at = nil
+	delete(m.clearedFields, server.FieldLastUpdateAt)
+}
+
+// SetLastUpdateStatus sets the "last_update_status" field.
+func (m *ServerMutation) SetLastUpdateStatus(s string) {
+	m.last_update_status = &s
+}
+
+// LastUpdateStatus returns the value of the "last_update_status" field in the mutation.
+func (m *ServerMutation) LastUpdateStatus() (r string, exists bool) {
+	v := m.last_update_status
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastUpdateStatus returns the old "last_update_status" field's value of the Server entity.
+// If the Server object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServerMutation) OldLastUpdateStatus(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastUpdateStatus is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastUpdateStatus requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastUpdateStatus: %w", err)
+	}
+	return oldValue.LastUpdateStatus, nil
+}
+
+// ResetLastUpdateStatus resets all changes to the "last_update_status" field.
+func (m *ServerMutation) ResetLastUpdateStatus() {
+	m.last_update_status = nil
+}
+
+// SetLastUpdateVersion sets the "last_update_version" field.
+func (m *ServerMutation) SetLastUpdateVersion(s string) {
+	m.last_update_version = &s
+}
+
+// LastUpdateVersion returns the value of the "last_update_version" field in the mutation.
+func (m *ServerMutation) LastUpdateVersion() (r string, exists bool) {
+	v := m.last_update_version
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastUpdateVersion returns the old "last_update_version" field's value of the Server entity.
+// If the Server object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServerMutation) OldLastUpdateVersion(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastUpdateVersion is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastUpdateVersion requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastUpdateVersion: %w", err)
+	}
+	return oldValue.LastUpdateVersion, nil
+}
+
+// ResetLastUpdateVersion resets all changes to the "last_update_version" field.
+func (m *ServerMutation) ResetLastUpdateVersion() {
+	m.last_update_version = nil
+}
+
+// SetLastUpdateError sets the "last_update_error" field.
+func (m *ServerMutation) SetLastUpdateError(s string) {
+	m.last_update_error = &s
+}
+
+// LastUpdateError returns the value of the "last_update_error" field in the mutation.
+func (m *ServerMutation) LastUpdateError() (r string, exists bool) {
+	v := m.last_update_error
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLastUpdateError returns the old "last_update_error" field's value of the Server entity.
+// If the Server object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServerMutation) OldLastUpdateError(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLastUpdateError is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLastUpdateError requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLastUpdateError: %w", err)
+	}
+	return oldValue.LastUpdateError, nil
+}
+
+// ResetLastUpdateError resets all changes to the "last_update_error" field.
+func (m *ServerMutation) ResetLastUpdateError() {
+	m.last_update_error = nil
+}
+
 // SetLongitude sets the "longitude" field.
 func (m *ServerMutation) SetLongitude(s string) {
 	m.longitude = &s
@@ -16540,7 +16775,7 @@ func (m *ServerMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ServerMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 19)
 	if m.name != nil {
 		fields = append(fields, server.FieldName)
 	}
@@ -16561,6 +16796,24 @@ func (m *ServerMutation) Fields() []string {
 	}
 	if m.last_reported_at != nil {
 		fields = append(fields, server.FieldLastReportedAt)
+	}
+	if m.update_nonce != nil {
+		fields = append(fields, server.FieldUpdateNonce)
+	}
+	if m.update_version != nil {
+		fields = append(fields, server.FieldUpdateVersion)
+	}
+	if m.last_update_at != nil {
+		fields = append(fields, server.FieldLastUpdateAt)
+	}
+	if m.last_update_status != nil {
+		fields = append(fields, server.FieldLastUpdateStatus)
+	}
+	if m.last_update_version != nil {
+		fields = append(fields, server.FieldLastUpdateVersion)
+	}
+	if m.last_update_error != nil {
+		fields = append(fields, server.FieldLastUpdateError)
 	}
 	if m.longitude != nil {
 		fields = append(fields, server.FieldLongitude)
@@ -16602,6 +16855,18 @@ func (m *ServerMutation) Field(name string) (ent.Value, bool) {
 		return m.Protocols()
 	case server.FieldLastReportedAt:
 		return m.LastReportedAt()
+	case server.FieldUpdateNonce:
+		return m.UpdateNonce()
+	case server.FieldUpdateVersion:
+		return m.UpdateVersion()
+	case server.FieldLastUpdateAt:
+		return m.LastUpdateAt()
+	case server.FieldLastUpdateStatus:
+		return m.LastUpdateStatus()
+	case server.FieldLastUpdateVersion:
+		return m.LastUpdateVersion()
+	case server.FieldLastUpdateError:
+		return m.LastUpdateError()
 	case server.FieldLongitude:
 		return m.Longitude()
 	case server.FieldLatitude:
@@ -16637,6 +16902,18 @@ func (m *ServerMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldProtocols(ctx)
 	case server.FieldLastReportedAt:
 		return m.OldLastReportedAt(ctx)
+	case server.FieldUpdateNonce:
+		return m.OldUpdateNonce(ctx)
+	case server.FieldUpdateVersion:
+		return m.OldUpdateVersion(ctx)
+	case server.FieldLastUpdateAt:
+		return m.OldLastUpdateAt(ctx)
+	case server.FieldLastUpdateStatus:
+		return m.OldLastUpdateStatus(ctx)
+	case server.FieldLastUpdateVersion:
+		return m.OldLastUpdateVersion(ctx)
+	case server.FieldLastUpdateError:
+		return m.OldLastUpdateError(ctx)
 	case server.FieldLongitude:
 		return m.OldLongitude(ctx)
 	case server.FieldLatitude:
@@ -16706,6 +16983,48 @@ func (m *ServerMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetLastReportedAt(v)
+		return nil
+	case server.FieldUpdateNonce:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateNonce(v)
+		return nil
+	case server.FieldUpdateVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdateVersion(v)
+		return nil
+	case server.FieldLastUpdateAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastUpdateAt(v)
+		return nil
+	case server.FieldLastUpdateStatus:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastUpdateStatus(v)
+		return nil
+	case server.FieldLastUpdateVersion:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastUpdateVersion(v)
+		return nil
+	case server.FieldLastUpdateError:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLastUpdateError(v)
 		return nil
 	case server.FieldLongitude:
 		v, ok := value.(string)
@@ -16800,6 +17119,9 @@ func (m *ServerMutation) ClearedFields() []string {
 	if m.FieldCleared(server.FieldLastReportedAt) {
 		fields = append(fields, server.FieldLastReportedAt)
 	}
+	if m.FieldCleared(server.FieldLastUpdateAt) {
+		fields = append(fields, server.FieldLastUpdateAt)
+	}
 	return fields
 }
 
@@ -16819,6 +17141,9 @@ func (m *ServerMutation) ClearField(name string) error {
 		return nil
 	case server.FieldLastReportedAt:
 		m.ClearLastReportedAt()
+		return nil
+	case server.FieldLastUpdateAt:
+		m.ClearLastUpdateAt()
 		return nil
 	}
 	return fmt.Errorf("unknown Server nullable field %s", name)
@@ -16848,6 +17173,24 @@ func (m *ServerMutation) ResetField(name string) error {
 		return nil
 	case server.FieldLastReportedAt:
 		m.ResetLastReportedAt()
+		return nil
+	case server.FieldUpdateNonce:
+		m.ResetUpdateNonce()
+		return nil
+	case server.FieldUpdateVersion:
+		m.ResetUpdateVersion()
+		return nil
+	case server.FieldLastUpdateAt:
+		m.ResetLastUpdateAt()
+		return nil
+	case server.FieldLastUpdateStatus:
+		m.ResetLastUpdateStatus()
+		return nil
+	case server.FieldLastUpdateVersion:
+		m.ResetLastUpdateVersion()
+		return nil
+	case server.FieldLastUpdateError:
+		m.ResetLastUpdateError()
 		return nil
 	case server.FieldLongitude:
 		m.ResetLongitude()

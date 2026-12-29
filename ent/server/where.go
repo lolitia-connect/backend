@@ -89,6 +89,36 @@ func LastReportedAt(v time.Time) predicate.Server {
 	return predicate.Server(sql.FieldEQ(FieldLastReportedAt, v))
 }
 
+// UpdateNonce applies equality check predicate on the "update_nonce" field. It's identical to UpdateNonceEQ.
+func UpdateNonce(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldUpdateNonce, v))
+}
+
+// UpdateVersion applies equality check predicate on the "update_version" field. It's identical to UpdateVersionEQ.
+func UpdateVersion(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldUpdateVersion, v))
+}
+
+// LastUpdateAt applies equality check predicate on the "last_update_at" field. It's identical to LastUpdateAtEQ.
+func LastUpdateAt(v time.Time) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateAt, v))
+}
+
+// LastUpdateStatus applies equality check predicate on the "last_update_status" field. It's identical to LastUpdateStatusEQ.
+func LastUpdateStatus(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateVersion applies equality check predicate on the "last_update_version" field. It's identical to LastUpdateVersionEQ.
+func LastUpdateVersion(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateError applies equality check predicate on the "last_update_error" field. It's identical to LastUpdateErrorEQ.
+func LastUpdateError(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateError, v))
+}
+
 // Longitude applies equality check predicate on the "longitude" field. It's identical to LongitudeEQ.
 func Longitude(v string) predicate.Server {
 	return predicate.Server(sql.FieldEQ(FieldLongitude, v))
@@ -542,6 +572,381 @@ func LastReportedAtIsNil() predicate.Server {
 // LastReportedAtNotNil applies the NotNil predicate on the "last_reported_at" field.
 func LastReportedAtNotNil() predicate.Server {
 	return predicate.Server(sql.FieldNotNull(FieldLastReportedAt))
+}
+
+// UpdateNonceEQ applies the EQ predicate on the "update_nonce" field.
+func UpdateNonceEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldUpdateNonce, v))
+}
+
+// UpdateNonceNEQ applies the NEQ predicate on the "update_nonce" field.
+func UpdateNonceNEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldNEQ(FieldUpdateNonce, v))
+}
+
+// UpdateNonceIn applies the In predicate on the "update_nonce" field.
+func UpdateNonceIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldIn(FieldUpdateNonce, vs...))
+}
+
+// UpdateNonceNotIn applies the NotIn predicate on the "update_nonce" field.
+func UpdateNonceNotIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldNotIn(FieldUpdateNonce, vs...))
+}
+
+// UpdateNonceGT applies the GT predicate on the "update_nonce" field.
+func UpdateNonceGT(v string) predicate.Server {
+	return predicate.Server(sql.FieldGT(FieldUpdateNonce, v))
+}
+
+// UpdateNonceGTE applies the GTE predicate on the "update_nonce" field.
+func UpdateNonceGTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldGTE(FieldUpdateNonce, v))
+}
+
+// UpdateNonceLT applies the LT predicate on the "update_nonce" field.
+func UpdateNonceLT(v string) predicate.Server {
+	return predicate.Server(sql.FieldLT(FieldUpdateNonce, v))
+}
+
+// UpdateNonceLTE applies the LTE predicate on the "update_nonce" field.
+func UpdateNonceLTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldLTE(FieldUpdateNonce, v))
+}
+
+// UpdateNonceContains applies the Contains predicate on the "update_nonce" field.
+func UpdateNonceContains(v string) predicate.Server {
+	return predicate.Server(sql.FieldContains(FieldUpdateNonce, v))
+}
+
+// UpdateNonceHasPrefix applies the HasPrefix predicate on the "update_nonce" field.
+func UpdateNonceHasPrefix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasPrefix(FieldUpdateNonce, v))
+}
+
+// UpdateNonceHasSuffix applies the HasSuffix predicate on the "update_nonce" field.
+func UpdateNonceHasSuffix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasSuffix(FieldUpdateNonce, v))
+}
+
+// UpdateNonceEqualFold applies the EqualFold predicate on the "update_nonce" field.
+func UpdateNonceEqualFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldEqualFold(FieldUpdateNonce, v))
+}
+
+// UpdateNonceContainsFold applies the ContainsFold predicate on the "update_nonce" field.
+func UpdateNonceContainsFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldContainsFold(FieldUpdateNonce, v))
+}
+
+// UpdateVersionEQ applies the EQ predicate on the "update_version" field.
+func UpdateVersionEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldUpdateVersion, v))
+}
+
+// UpdateVersionNEQ applies the NEQ predicate on the "update_version" field.
+func UpdateVersionNEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldNEQ(FieldUpdateVersion, v))
+}
+
+// UpdateVersionIn applies the In predicate on the "update_version" field.
+func UpdateVersionIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldIn(FieldUpdateVersion, vs...))
+}
+
+// UpdateVersionNotIn applies the NotIn predicate on the "update_version" field.
+func UpdateVersionNotIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldNotIn(FieldUpdateVersion, vs...))
+}
+
+// UpdateVersionGT applies the GT predicate on the "update_version" field.
+func UpdateVersionGT(v string) predicate.Server {
+	return predicate.Server(sql.FieldGT(FieldUpdateVersion, v))
+}
+
+// UpdateVersionGTE applies the GTE predicate on the "update_version" field.
+func UpdateVersionGTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldGTE(FieldUpdateVersion, v))
+}
+
+// UpdateVersionLT applies the LT predicate on the "update_version" field.
+func UpdateVersionLT(v string) predicate.Server {
+	return predicate.Server(sql.FieldLT(FieldUpdateVersion, v))
+}
+
+// UpdateVersionLTE applies the LTE predicate on the "update_version" field.
+func UpdateVersionLTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldLTE(FieldUpdateVersion, v))
+}
+
+// UpdateVersionContains applies the Contains predicate on the "update_version" field.
+func UpdateVersionContains(v string) predicate.Server {
+	return predicate.Server(sql.FieldContains(FieldUpdateVersion, v))
+}
+
+// UpdateVersionHasPrefix applies the HasPrefix predicate on the "update_version" field.
+func UpdateVersionHasPrefix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasPrefix(FieldUpdateVersion, v))
+}
+
+// UpdateVersionHasSuffix applies the HasSuffix predicate on the "update_version" field.
+func UpdateVersionHasSuffix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasSuffix(FieldUpdateVersion, v))
+}
+
+// UpdateVersionEqualFold applies the EqualFold predicate on the "update_version" field.
+func UpdateVersionEqualFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldEqualFold(FieldUpdateVersion, v))
+}
+
+// UpdateVersionContainsFold applies the ContainsFold predicate on the "update_version" field.
+func UpdateVersionContainsFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldContainsFold(FieldUpdateVersion, v))
+}
+
+// LastUpdateAtEQ applies the EQ predicate on the "last_update_at" field.
+func LastUpdateAtEQ(v time.Time) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateAt, v))
+}
+
+// LastUpdateAtNEQ applies the NEQ predicate on the "last_update_at" field.
+func LastUpdateAtNEQ(v time.Time) predicate.Server {
+	return predicate.Server(sql.FieldNEQ(FieldLastUpdateAt, v))
+}
+
+// LastUpdateAtIn applies the In predicate on the "last_update_at" field.
+func LastUpdateAtIn(vs ...time.Time) predicate.Server {
+	return predicate.Server(sql.FieldIn(FieldLastUpdateAt, vs...))
+}
+
+// LastUpdateAtNotIn applies the NotIn predicate on the "last_update_at" field.
+func LastUpdateAtNotIn(vs ...time.Time) predicate.Server {
+	return predicate.Server(sql.FieldNotIn(FieldLastUpdateAt, vs...))
+}
+
+// LastUpdateAtGT applies the GT predicate on the "last_update_at" field.
+func LastUpdateAtGT(v time.Time) predicate.Server {
+	return predicate.Server(sql.FieldGT(FieldLastUpdateAt, v))
+}
+
+// LastUpdateAtGTE applies the GTE predicate on the "last_update_at" field.
+func LastUpdateAtGTE(v time.Time) predicate.Server {
+	return predicate.Server(sql.FieldGTE(FieldLastUpdateAt, v))
+}
+
+// LastUpdateAtLT applies the LT predicate on the "last_update_at" field.
+func LastUpdateAtLT(v time.Time) predicate.Server {
+	return predicate.Server(sql.FieldLT(FieldLastUpdateAt, v))
+}
+
+// LastUpdateAtLTE applies the LTE predicate on the "last_update_at" field.
+func LastUpdateAtLTE(v time.Time) predicate.Server {
+	return predicate.Server(sql.FieldLTE(FieldLastUpdateAt, v))
+}
+
+// LastUpdateAtIsNil applies the IsNil predicate on the "last_update_at" field.
+func LastUpdateAtIsNil() predicate.Server {
+	return predicate.Server(sql.FieldIsNull(FieldLastUpdateAt))
+}
+
+// LastUpdateAtNotNil applies the NotNil predicate on the "last_update_at" field.
+func LastUpdateAtNotNil() predicate.Server {
+	return predicate.Server(sql.FieldNotNull(FieldLastUpdateAt))
+}
+
+// LastUpdateStatusEQ applies the EQ predicate on the "last_update_status" field.
+func LastUpdateStatusEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusNEQ applies the NEQ predicate on the "last_update_status" field.
+func LastUpdateStatusNEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldNEQ(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusIn applies the In predicate on the "last_update_status" field.
+func LastUpdateStatusIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldIn(FieldLastUpdateStatus, vs...))
+}
+
+// LastUpdateStatusNotIn applies the NotIn predicate on the "last_update_status" field.
+func LastUpdateStatusNotIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldNotIn(FieldLastUpdateStatus, vs...))
+}
+
+// LastUpdateStatusGT applies the GT predicate on the "last_update_status" field.
+func LastUpdateStatusGT(v string) predicate.Server {
+	return predicate.Server(sql.FieldGT(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusGTE applies the GTE predicate on the "last_update_status" field.
+func LastUpdateStatusGTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldGTE(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusLT applies the LT predicate on the "last_update_status" field.
+func LastUpdateStatusLT(v string) predicate.Server {
+	return predicate.Server(sql.FieldLT(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusLTE applies the LTE predicate on the "last_update_status" field.
+func LastUpdateStatusLTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldLTE(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusContains applies the Contains predicate on the "last_update_status" field.
+func LastUpdateStatusContains(v string) predicate.Server {
+	return predicate.Server(sql.FieldContains(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusHasPrefix applies the HasPrefix predicate on the "last_update_status" field.
+func LastUpdateStatusHasPrefix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasPrefix(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusHasSuffix applies the HasSuffix predicate on the "last_update_status" field.
+func LastUpdateStatusHasSuffix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasSuffix(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusEqualFold applies the EqualFold predicate on the "last_update_status" field.
+func LastUpdateStatusEqualFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldEqualFold(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateStatusContainsFold applies the ContainsFold predicate on the "last_update_status" field.
+func LastUpdateStatusContainsFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldContainsFold(FieldLastUpdateStatus, v))
+}
+
+// LastUpdateVersionEQ applies the EQ predicate on the "last_update_version" field.
+func LastUpdateVersionEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionNEQ applies the NEQ predicate on the "last_update_version" field.
+func LastUpdateVersionNEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldNEQ(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionIn applies the In predicate on the "last_update_version" field.
+func LastUpdateVersionIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldIn(FieldLastUpdateVersion, vs...))
+}
+
+// LastUpdateVersionNotIn applies the NotIn predicate on the "last_update_version" field.
+func LastUpdateVersionNotIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldNotIn(FieldLastUpdateVersion, vs...))
+}
+
+// LastUpdateVersionGT applies the GT predicate on the "last_update_version" field.
+func LastUpdateVersionGT(v string) predicate.Server {
+	return predicate.Server(sql.FieldGT(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionGTE applies the GTE predicate on the "last_update_version" field.
+func LastUpdateVersionGTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldGTE(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionLT applies the LT predicate on the "last_update_version" field.
+func LastUpdateVersionLT(v string) predicate.Server {
+	return predicate.Server(sql.FieldLT(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionLTE applies the LTE predicate on the "last_update_version" field.
+func LastUpdateVersionLTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldLTE(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionContains applies the Contains predicate on the "last_update_version" field.
+func LastUpdateVersionContains(v string) predicate.Server {
+	return predicate.Server(sql.FieldContains(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionHasPrefix applies the HasPrefix predicate on the "last_update_version" field.
+func LastUpdateVersionHasPrefix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasPrefix(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionHasSuffix applies the HasSuffix predicate on the "last_update_version" field.
+func LastUpdateVersionHasSuffix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasSuffix(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionEqualFold applies the EqualFold predicate on the "last_update_version" field.
+func LastUpdateVersionEqualFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldEqualFold(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateVersionContainsFold applies the ContainsFold predicate on the "last_update_version" field.
+func LastUpdateVersionContainsFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldContainsFold(FieldLastUpdateVersion, v))
+}
+
+// LastUpdateErrorEQ applies the EQ predicate on the "last_update_error" field.
+func LastUpdateErrorEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldEQ(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorNEQ applies the NEQ predicate on the "last_update_error" field.
+func LastUpdateErrorNEQ(v string) predicate.Server {
+	return predicate.Server(sql.FieldNEQ(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorIn applies the In predicate on the "last_update_error" field.
+func LastUpdateErrorIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldIn(FieldLastUpdateError, vs...))
+}
+
+// LastUpdateErrorNotIn applies the NotIn predicate on the "last_update_error" field.
+func LastUpdateErrorNotIn(vs ...string) predicate.Server {
+	return predicate.Server(sql.FieldNotIn(FieldLastUpdateError, vs...))
+}
+
+// LastUpdateErrorGT applies the GT predicate on the "last_update_error" field.
+func LastUpdateErrorGT(v string) predicate.Server {
+	return predicate.Server(sql.FieldGT(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorGTE applies the GTE predicate on the "last_update_error" field.
+func LastUpdateErrorGTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldGTE(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorLT applies the LT predicate on the "last_update_error" field.
+func LastUpdateErrorLT(v string) predicate.Server {
+	return predicate.Server(sql.FieldLT(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorLTE applies the LTE predicate on the "last_update_error" field.
+func LastUpdateErrorLTE(v string) predicate.Server {
+	return predicate.Server(sql.FieldLTE(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorContains applies the Contains predicate on the "last_update_error" field.
+func LastUpdateErrorContains(v string) predicate.Server {
+	return predicate.Server(sql.FieldContains(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorHasPrefix applies the HasPrefix predicate on the "last_update_error" field.
+func LastUpdateErrorHasPrefix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasPrefix(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorHasSuffix applies the HasSuffix predicate on the "last_update_error" field.
+func LastUpdateErrorHasSuffix(v string) predicate.Server {
+	return predicate.Server(sql.FieldHasSuffix(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorEqualFold applies the EqualFold predicate on the "last_update_error" field.
+func LastUpdateErrorEqualFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldEqualFold(FieldLastUpdateError, v))
+}
+
+// LastUpdateErrorContainsFold applies the ContainsFold predicate on the "last_update_error" field.
+func LastUpdateErrorContainsFold(v string) predicate.Server {
+	return predicate.Server(sql.FieldContainsFold(FieldLastUpdateError, v))
 }
 
 // LongitudeEQ applies the EQ predicate on the "longitude" field.

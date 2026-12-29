@@ -22,6 +22,9 @@ type customServerLogicModel interface {
 	UpdateServerSort(ctx context.Context, id int64, sort int64) error
 	UpdateServerLastReportedAt(ctx context.Context, id int64, t time.Time) error
 	UpdateServerLastReportedAtBatch(ctx context.Context, reports map[int64]time.Time) error
+	QueueServerUpdate(ctx context.Context, id int64, nonce, version string, at time.Time) error
+	GetServerUpdateCommand(ctx context.Context, id int64) (*ServerUpdateCommand, error)
+	CompleteServerUpdate(ctx context.Context, id int64, nonce, status, version, message string, at time.Time) (bool, error)
 	ApplyReportedCertPin(ctx context.Context, serverId int64, protocolType, fingerprint string) (bool, error)
 	DeleteServerWithOverrides(ctx context.Context, serverId int64) error
 	QueryNodeTags(ctx context.Context) ([]string, error)

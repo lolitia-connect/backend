@@ -2358,17 +2358,22 @@ type SendSmsCodeRequest struct {
 }
 
 type Server struct {
-	Id             int64        `json:"id,string"`
-	Name           string       `json:"name"`
-	Country        string       `json:"country"`
-	City           string       `json:"city"`
-	Address        string       `json:"address"`
-	Sort           int          `json:"sort"`
-	Protocols      []Protocol   `json:"protocols"`
-	LastReportedAt int64        `json:"last_reported_at"`
-	Status         ServerStatus `json:"status"`
-	CreatedAt      int64        `json:"created_at"`
-	UpdatedAt      int64        `json:"updated_at"`
+	Id                int64        `json:"id,string"`
+	Name              string       `json:"name"`
+	Country           string       `json:"country"`
+	City              string       `json:"city"`
+	Address           string       `json:"address"`
+	Sort              int          `json:"sort"`
+	Protocols         []Protocol   `json:"protocols"`
+	LastReportedAt    int64        `json:"last_reported_at"`
+	UpdatePending     bool         `json:"update_pending"`
+	LastUpdateAt      int64        `json:"last_update_at"`
+	LastUpdateStatus  string       `json:"last_update_status"`
+	LastUpdateVersion string       `json:"last_update_version"`
+	LastUpdateError   string       `json:"last_update_error"`
+	Status            ServerStatus `json:"status"`
+	CreatedAt         int64        `json:"created_at"`
+	UpdatedAt         int64        `json:"updated_at"`
 }
 
 type ServerBasic struct {
@@ -2975,6 +2980,17 @@ type UpdateServerRequest struct {
 	Address   string     `json:"address"`
 	Sort      *int       `json:"sort,omitempty" validate:"omitempty,gte=0"`
 	Protocols []Protocol `json:"protocols"`
+}
+
+type RequestServerUpdateRequest struct {
+	Id int64 `json:"id,string" validate:"required,gt=0"`
+}
+
+type ServerUpdateReportRequest struct {
+	Nonce   string `json:"nonce" validate:"required,max=128"`
+	Status  string `json:"status" validate:"required,oneof=SUCCESS FAILED NOOP"`
+	Version string `json:"version,omitempty" validate:"omitempty,max=128"`
+	Error   string `json:"error,omitempty" validate:"omitempty,max=2048"`
 }
 
 type UpdateSubscribeApplicationRequest struct {

@@ -145,6 +145,96 @@ func (_u *ServerUpdate) ClearLastReportedAt() *ServerUpdate {
 	return _u
 }
 
+// SetUpdateNonce sets the "update_nonce" field.
+func (_u *ServerUpdate) SetUpdateNonce(v string) *ServerUpdate {
+	_u.mutation.SetUpdateNonce(v)
+	return _u
+}
+
+// SetNillableUpdateNonce sets the "update_nonce" field if the given value is not nil.
+func (_u *ServerUpdate) SetNillableUpdateNonce(v *string) *ServerUpdate {
+	if v != nil {
+		_u.SetUpdateNonce(*v)
+	}
+	return _u
+}
+
+// SetUpdateVersion sets the "update_version" field.
+func (_u *ServerUpdate) SetUpdateVersion(v string) *ServerUpdate {
+	_u.mutation.SetUpdateVersion(v)
+	return _u
+}
+
+// SetNillableUpdateVersion sets the "update_version" field if the given value is not nil.
+func (_u *ServerUpdate) SetNillableUpdateVersion(v *string) *ServerUpdate {
+	if v != nil {
+		_u.SetUpdateVersion(*v)
+	}
+	return _u
+}
+
+// SetLastUpdateAt sets the "last_update_at" field.
+func (_u *ServerUpdate) SetLastUpdateAt(v time.Time) *ServerUpdate {
+	_u.mutation.SetLastUpdateAt(v)
+	return _u
+}
+
+// SetNillableLastUpdateAt sets the "last_update_at" field if the given value is not nil.
+func (_u *ServerUpdate) SetNillableLastUpdateAt(v *time.Time) *ServerUpdate {
+	if v != nil {
+		_u.SetLastUpdateAt(*v)
+	}
+	return _u
+}
+
+// ClearLastUpdateAt clears the value of the "last_update_at" field.
+func (_u *ServerUpdate) ClearLastUpdateAt() *ServerUpdate {
+	_u.mutation.ClearLastUpdateAt()
+	return _u
+}
+
+// SetLastUpdateStatus sets the "last_update_status" field.
+func (_u *ServerUpdate) SetLastUpdateStatus(v string) *ServerUpdate {
+	_u.mutation.SetLastUpdateStatus(v)
+	return _u
+}
+
+// SetNillableLastUpdateStatus sets the "last_update_status" field if the given value is not nil.
+func (_u *ServerUpdate) SetNillableLastUpdateStatus(v *string) *ServerUpdate {
+	if v != nil {
+		_u.SetLastUpdateStatus(*v)
+	}
+	return _u
+}
+
+// SetLastUpdateVersion sets the "last_update_version" field.
+func (_u *ServerUpdate) SetLastUpdateVersion(v string) *ServerUpdate {
+	_u.mutation.SetLastUpdateVersion(v)
+	return _u
+}
+
+// SetNillableLastUpdateVersion sets the "last_update_version" field if the given value is not nil.
+func (_u *ServerUpdate) SetNillableLastUpdateVersion(v *string) *ServerUpdate {
+	if v != nil {
+		_u.SetLastUpdateVersion(*v)
+	}
+	return _u
+}
+
+// SetLastUpdateError sets the "last_update_error" field.
+func (_u *ServerUpdate) SetLastUpdateError(v string) *ServerUpdate {
+	_u.mutation.SetLastUpdateError(v)
+	return _u
+}
+
+// SetNillableLastUpdateError sets the "last_update_error" field if the given value is not nil.
+func (_u *ServerUpdate) SetNillableLastUpdateError(v *string) *ServerUpdate {
+	if v != nil {
+		_u.SetLastUpdateError(*v)
+	}
+	return _u
+}
+
 // SetLongitude sets the "longitude" field.
 func (_u *ServerUpdate) SetLongitude(v string) *ServerUpdate {
 	_u.mutation.SetLongitude(v)
@@ -270,6 +360,11 @@ func (_u *ServerUpdate) check() error {
 			return &ValidationError{Name: "address", err: fmt.Errorf(`ent: validator failed for field "Server.address": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.LastUpdateError(); ok {
+		if err := server.LastUpdateErrorValidator(v); err != nil {
+			return &ValidationError{Name: "last_update_error", err: fmt.Errorf(`ent: validator failed for field "Server.last_update_error": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Longitude(); ok {
 		if err := server.LongitudeValidator(v); err != nil {
 			return &ValidationError{Name: "longitude", err: fmt.Errorf(`ent: validator failed for field "Server.longitude": %w`, err)}
@@ -334,6 +429,27 @@ func (_u *ServerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.LastReportedAtCleared() {
 		_spec.ClearField(server.FieldLastReportedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.UpdateNonce(); ok {
+		_spec.SetField(server.FieldUpdateNonce, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.UpdateVersion(); ok {
+		_spec.SetField(server.FieldUpdateVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LastUpdateAt(); ok {
+		_spec.SetField(server.FieldLastUpdateAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastUpdateAtCleared() {
+		_spec.ClearField(server.FieldLastUpdateAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.LastUpdateStatus(); ok {
+		_spec.SetField(server.FieldLastUpdateStatus, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LastUpdateVersion(); ok {
+		_spec.SetField(server.FieldLastUpdateVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LastUpdateError(); ok {
+		_spec.SetField(server.FieldLastUpdateError, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Longitude(); ok {
 		_spec.SetField(server.FieldLongitude, field.TypeString, value)
@@ -487,6 +603,96 @@ func (_u *ServerUpdateOne) ClearLastReportedAt() *ServerUpdateOne {
 	return _u
 }
 
+// SetUpdateNonce sets the "update_nonce" field.
+func (_u *ServerUpdateOne) SetUpdateNonce(v string) *ServerUpdateOne {
+	_u.mutation.SetUpdateNonce(v)
+	return _u
+}
+
+// SetNillableUpdateNonce sets the "update_nonce" field if the given value is not nil.
+func (_u *ServerUpdateOne) SetNillableUpdateNonce(v *string) *ServerUpdateOne {
+	if v != nil {
+		_u.SetUpdateNonce(*v)
+	}
+	return _u
+}
+
+// SetUpdateVersion sets the "update_version" field.
+func (_u *ServerUpdateOne) SetUpdateVersion(v string) *ServerUpdateOne {
+	_u.mutation.SetUpdateVersion(v)
+	return _u
+}
+
+// SetNillableUpdateVersion sets the "update_version" field if the given value is not nil.
+func (_u *ServerUpdateOne) SetNillableUpdateVersion(v *string) *ServerUpdateOne {
+	if v != nil {
+		_u.SetUpdateVersion(*v)
+	}
+	return _u
+}
+
+// SetLastUpdateAt sets the "last_update_at" field.
+func (_u *ServerUpdateOne) SetLastUpdateAt(v time.Time) *ServerUpdateOne {
+	_u.mutation.SetLastUpdateAt(v)
+	return _u
+}
+
+// SetNillableLastUpdateAt sets the "last_update_at" field if the given value is not nil.
+func (_u *ServerUpdateOne) SetNillableLastUpdateAt(v *time.Time) *ServerUpdateOne {
+	if v != nil {
+		_u.SetLastUpdateAt(*v)
+	}
+	return _u
+}
+
+// ClearLastUpdateAt clears the value of the "last_update_at" field.
+func (_u *ServerUpdateOne) ClearLastUpdateAt() *ServerUpdateOne {
+	_u.mutation.ClearLastUpdateAt()
+	return _u
+}
+
+// SetLastUpdateStatus sets the "last_update_status" field.
+func (_u *ServerUpdateOne) SetLastUpdateStatus(v string) *ServerUpdateOne {
+	_u.mutation.SetLastUpdateStatus(v)
+	return _u
+}
+
+// SetNillableLastUpdateStatus sets the "last_update_status" field if the given value is not nil.
+func (_u *ServerUpdateOne) SetNillableLastUpdateStatus(v *string) *ServerUpdateOne {
+	if v != nil {
+		_u.SetLastUpdateStatus(*v)
+	}
+	return _u
+}
+
+// SetLastUpdateVersion sets the "last_update_version" field.
+func (_u *ServerUpdateOne) SetLastUpdateVersion(v string) *ServerUpdateOne {
+	_u.mutation.SetLastUpdateVersion(v)
+	return _u
+}
+
+// SetNillableLastUpdateVersion sets the "last_update_version" field if the given value is not nil.
+func (_u *ServerUpdateOne) SetNillableLastUpdateVersion(v *string) *ServerUpdateOne {
+	if v != nil {
+		_u.SetLastUpdateVersion(*v)
+	}
+	return _u
+}
+
+// SetLastUpdateError sets the "last_update_error" field.
+func (_u *ServerUpdateOne) SetLastUpdateError(v string) *ServerUpdateOne {
+	_u.mutation.SetLastUpdateError(v)
+	return _u
+}
+
+// SetNillableLastUpdateError sets the "last_update_error" field if the given value is not nil.
+func (_u *ServerUpdateOne) SetNillableLastUpdateError(v *string) *ServerUpdateOne {
+	if v != nil {
+		_u.SetLastUpdateError(*v)
+	}
+	return _u
+}
+
 // SetLongitude sets the "longitude" field.
 func (_u *ServerUpdateOne) SetLongitude(v string) *ServerUpdateOne {
 	_u.mutation.SetLongitude(v)
@@ -625,6 +831,11 @@ func (_u *ServerUpdateOne) check() error {
 			return &ValidationError{Name: "address", err: fmt.Errorf(`ent: validator failed for field "Server.address": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.LastUpdateError(); ok {
+		if err := server.LastUpdateErrorValidator(v); err != nil {
+			return &ValidationError{Name: "last_update_error", err: fmt.Errorf(`ent: validator failed for field "Server.last_update_error": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.Longitude(); ok {
 		if err := server.LongitudeValidator(v); err != nil {
 			return &ValidationError{Name: "longitude", err: fmt.Errorf(`ent: validator failed for field "Server.longitude": %w`, err)}
@@ -706,6 +917,27 @@ func (_u *ServerUpdateOne) sqlSave(ctx context.Context) (_node *Server, err erro
 	}
 	if _u.mutation.LastReportedAtCleared() {
 		_spec.ClearField(server.FieldLastReportedAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.UpdateNonce(); ok {
+		_spec.SetField(server.FieldUpdateNonce, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.UpdateVersion(); ok {
+		_spec.SetField(server.FieldUpdateVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LastUpdateAt(); ok {
+		_spec.SetField(server.FieldLastUpdateAt, field.TypeTime, value)
+	}
+	if _u.mutation.LastUpdateAtCleared() {
+		_spec.ClearField(server.FieldLastUpdateAt, field.TypeTime)
+	}
+	if value, ok := _u.mutation.LastUpdateStatus(); ok {
+		_spec.SetField(server.FieldLastUpdateStatus, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LastUpdateVersion(); ok {
+		_spec.SetField(server.FieldLastUpdateVersion, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.LastUpdateError(); ok {
+		_spec.SetField(server.FieldLastUpdateError, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.Longitude(); ok {
 		_spec.SetField(server.FieldLongitude, field.TypeString, value)

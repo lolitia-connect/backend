@@ -445,6 +445,7 @@ func RegisterHandlers(router *hertzx.Engine, serverCtx *svc.ServiceContext) {
 
 		// Update Server
 		adminServerGroupRouter.POST("/update", adminServer.UpdateServerHandler(serverCtx))
+		adminServerGroupRouter.POST("/upgrade", adminServer.RequestServerUpdateHandler(serverCtx))
 	}
 
 	adminSubscribeGroupRouter := router.Group("/v1/admin/subscribe")

@@ -27,6 +27,18 @@ const (
 	FieldProtocols = "protocols"
 	// FieldLastReportedAt holds the string denoting the last_reported_at field in the database.
 	FieldLastReportedAt = "last_reported_at"
+	// FieldUpdateNonce holds the string denoting the update_nonce field in the database.
+	FieldUpdateNonce = "update_nonce"
+	// FieldUpdateVersion holds the string denoting the update_version field in the database.
+	FieldUpdateVersion = "update_version"
+	// FieldLastUpdateAt holds the string denoting the last_update_at field in the database.
+	FieldLastUpdateAt = "last_update_at"
+	// FieldLastUpdateStatus holds the string denoting the last_update_status field in the database.
+	FieldLastUpdateStatus = "last_update_status"
+	// FieldLastUpdateVersion holds the string denoting the last_update_version field in the database.
+	FieldLastUpdateVersion = "last_update_version"
+	// FieldLastUpdateError holds the string denoting the last_update_error field in the database.
+	FieldLastUpdateError = "last_update_error"
 	// FieldLongitude holds the string denoting the longitude field in the database.
 	FieldLongitude = "longitude"
 	// FieldLatitude holds the string denoting the latitude field in the database.
@@ -53,6 +65,12 @@ var Columns = []string{
 	FieldSort,
 	FieldProtocols,
 	FieldLastReportedAt,
+	FieldUpdateNonce,
+	FieldUpdateVersion,
+	FieldLastUpdateAt,
+	FieldLastUpdateStatus,
+	FieldLastUpdateVersion,
+	FieldLastUpdateError,
 	FieldLongitude,
 	FieldLatitude,
 	FieldLongitudeCenter,
@@ -90,6 +108,18 @@ var (
 	AddressValidator func(string) error
 	// DefaultSort holds the default value on creation for the "sort" field.
 	DefaultSort int
+	// DefaultUpdateNonce holds the default value on creation for the "update_nonce" field.
+	DefaultUpdateNonce string
+	// DefaultUpdateVersion holds the default value on creation for the "update_version" field.
+	DefaultUpdateVersion string
+	// DefaultLastUpdateStatus holds the default value on creation for the "last_update_status" field.
+	DefaultLastUpdateStatus string
+	// DefaultLastUpdateVersion holds the default value on creation for the "last_update_version" field.
+	DefaultLastUpdateVersion string
+	// DefaultLastUpdateError holds the default value on creation for the "last_update_error" field.
+	DefaultLastUpdateError string
+	// LastUpdateErrorValidator is a validator for the "last_update_error" field. It is called by the builders before save.
+	LastUpdateErrorValidator func(string) error
 	// DefaultLongitude holds the default value on creation for the "longitude" field.
 	DefaultLongitude string
 	// LongitudeValidator is a validator for the "longitude" field. It is called by the builders before save.
@@ -155,6 +185,36 @@ func ByProtocols(opts ...sql.OrderTermOption) OrderOption {
 // ByLastReportedAt orders the results by the last_reported_at field.
 func ByLastReportedAt(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLastReportedAt, opts...).ToFunc()
+}
+
+// ByUpdateNonce orders the results by the update_nonce field.
+func ByUpdateNonce(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdateNonce, opts...).ToFunc()
+}
+
+// ByUpdateVersion orders the results by the update_version field.
+func ByUpdateVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUpdateVersion, opts...).ToFunc()
+}
+
+// ByLastUpdateAt orders the results by the last_update_at field.
+func ByLastUpdateAt(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastUpdateAt, opts...).ToFunc()
+}
+
+// ByLastUpdateStatus orders the results by the last_update_status field.
+func ByLastUpdateStatus(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastUpdateStatus, opts...).ToFunc()
+}
+
+// ByLastUpdateVersion orders the results by the last_update_version field.
+func ByLastUpdateVersion(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastUpdateVersion, opts...).ToFunc()
+}
+
+// ByLastUpdateError orders the results by the last_update_error field.
+func ByLastUpdateError(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLastUpdateError, opts...).ToFunc()
 }
 
 // ByLongitude orders the results by the longitude field.

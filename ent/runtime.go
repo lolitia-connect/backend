@@ -762,36 +762,58 @@ func init() {
 	serverDescSort := serverFields[5].Descriptor()
 	// server.DefaultSort holds the default value on creation for the sort field.
 	server.DefaultSort = serverDescSort.Default.(int)
+	// serverDescUpdateNonce is the schema descriptor for update_nonce field.
+	serverDescUpdateNonce := serverFields[8].Descriptor()
+	// server.DefaultUpdateNonce holds the default value on creation for the update_nonce field.
+	server.DefaultUpdateNonce = serverDescUpdateNonce.Default.(string)
+	// serverDescUpdateVersion is the schema descriptor for update_version field.
+	serverDescUpdateVersion := serverFields[9].Descriptor()
+	// server.DefaultUpdateVersion holds the default value on creation for the update_version field.
+	server.DefaultUpdateVersion = serverDescUpdateVersion.Default.(string)
+	// serverDescLastUpdateStatus is the schema descriptor for last_update_status field.
+	serverDescLastUpdateStatus := serverFields[11].Descriptor()
+	// server.DefaultLastUpdateStatus holds the default value on creation for the last_update_status field.
+	server.DefaultLastUpdateStatus = serverDescLastUpdateStatus.Default.(string)
+	// serverDescLastUpdateVersion is the schema descriptor for last_update_version field.
+	serverDescLastUpdateVersion := serverFields[12].Descriptor()
+	// server.DefaultLastUpdateVersion holds the default value on creation for the last_update_version field.
+	server.DefaultLastUpdateVersion = serverDescLastUpdateVersion.Default.(string)
+	// serverDescLastUpdateError is the schema descriptor for last_update_error field.
+	serverDescLastUpdateError := serverFields[13].Descriptor()
+	// server.DefaultLastUpdateError holds the default value on creation for the last_update_error field.
+	server.DefaultLastUpdateError = serverDescLastUpdateError.Default.(string)
+	// server.LastUpdateErrorValidator is a validator for the "last_update_error" field. It is called by the builders before save.
+	server.LastUpdateErrorValidator = serverDescLastUpdateError.Validators[0].(func(string) error)
 	// serverDescLongitude is the schema descriptor for longitude field.
-	serverDescLongitude := serverFields[8].Descriptor()
+	serverDescLongitude := serverFields[14].Descriptor()
 	// server.DefaultLongitude holds the default value on creation for the longitude field.
 	server.DefaultLongitude = serverDescLongitude.Default.(string)
 	// server.LongitudeValidator is a validator for the "longitude" field. It is called by the builders before save.
 	server.LongitudeValidator = serverDescLongitude.Validators[0].(func(string) error)
 	// serverDescLatitude is the schema descriptor for latitude field.
-	serverDescLatitude := serverFields[9].Descriptor()
+	serverDescLatitude := serverFields[15].Descriptor()
 	// server.DefaultLatitude holds the default value on creation for the latitude field.
 	server.DefaultLatitude = serverDescLatitude.Default.(string)
 	// server.LatitudeValidator is a validator for the "latitude" field. It is called by the builders before save.
 	server.LatitudeValidator = serverDescLatitude.Validators[0].(func(string) error)
 	// serverDescLongitudeCenter is the schema descriptor for longitude_center field.
-	serverDescLongitudeCenter := serverFields[10].Descriptor()
+	serverDescLongitudeCenter := serverFields[16].Descriptor()
 	// server.DefaultLongitudeCenter holds the default value on creation for the longitude_center field.
 	server.DefaultLongitudeCenter = serverDescLongitudeCenter.Default.(string)
 	// server.LongitudeCenterValidator is a validator for the "longitude_center" field. It is called by the builders before save.
 	server.LongitudeCenterValidator = serverDescLongitudeCenter.Validators[0].(func(string) error)
 	// serverDescLatitudeCenter is the schema descriptor for latitude_center field.
-	serverDescLatitudeCenter := serverFields[11].Descriptor()
+	serverDescLatitudeCenter := serverFields[17].Descriptor()
 	// server.DefaultLatitudeCenter holds the default value on creation for the latitude_center field.
 	server.DefaultLatitudeCenter = serverDescLatitudeCenter.Default.(string)
 	// server.LatitudeCenterValidator is a validator for the "latitude_center" field. It is called by the builders before save.
 	server.LatitudeCenterValidator = serverDescLatitudeCenter.Validators[0].(func(string) error)
 	// serverDescCreatedAt is the schema descriptor for created_at field.
-	serverDescCreatedAt := serverFields[12].Descriptor()
+	serverDescCreatedAt := serverFields[18].Descriptor()
 	// server.DefaultCreatedAt holds the default value on creation for the created_at field.
 	server.DefaultCreatedAt = serverDescCreatedAt.Default.(func() time.Time)
 	// serverDescUpdatedAt is the schema descriptor for updated_at field.
-	serverDescUpdatedAt := serverFields[13].Descriptor()
+	serverDescUpdatedAt := serverFields[19].Descriptor()
 	// server.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	server.DefaultUpdatedAt = serverDescUpdatedAt.Default.(func() time.Time)
 	// server.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

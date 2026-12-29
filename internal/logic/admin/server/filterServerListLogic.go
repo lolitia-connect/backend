@@ -47,6 +47,13 @@ func (l *FilterServerListLogic) FilterServerList(req *types.FilterServerListRequ
 	for _, datum := range data {
 		var server types.Server
 		tool.DeepCopy(&server, datum)
+		server.UpdatePending = datum.UpdateNonce != ""
+		server.LastUpdateStatus = datum.LastUpdateStatus
+		server.LastUpdateVersion = datum.LastUpdateVersion
+		server.LastUpdateError = datum.LastUpdateError
+		if datum.LastUpdateAt != nil {
+			server.LastUpdateAt = datum.LastUpdateAt.UnixMilli()
+		}
 
 		// handler protocols
 		var protocols []types.Protocol

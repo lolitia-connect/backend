@@ -170,8 +170,9 @@ func TestAdminServerDetailUsesExactIDAndHidesSecrets(t *testing.T) {
 	created := time.UnixMilli(1700000000123).UTC()
 	updated := created.Add(1234 * time.Millisecond)
 	reported := updated.Add(2 * time.Second)
+	queued := time.Now().UTC().Truncate(time.Millisecond).Add(-time.Minute)
 	edge := f.client.Server.Create().SetID(id).SetName("West").SetCreatedAt(created).SetUpdatedAt(updated).
-		SetLastReportedAt(reported).SetLastUpdateAt(updated).SetLastUpdateStatus("PENDING").
+		SetLastReportedAt(reported).SetLastUpdateAt(queued).SetLastUpdateStatus("PENDING").
 		SetLastUpdateVersion("v1-old").SetUpdateNonce("private-command").SetUpdateVersion("latest").
 		SetProtocols(`[{"id":"a","type":"vless","port":443,"reality_private_key":"private-key","cert_dns_env":"private-env"}]`).SaveX(ctx)
 	path := fmt.Sprintf("%s?id=%d", detail, edge.ID)
@@ -188,7 +189,7 @@ func TestAdminServerDetailUsesExactIDAndHidesSecrets(t *testing.T) {
 	require.Equal(t, created.UnixMilli(), got.CreatedAt)
 	require.Equal(t, updated.UnixMilli(), got.UpdatedAt)
 	require.Equal(t, reported.UnixMilli(), got.LastReportedAt)
-	require.Equal(t, updated.UnixMilli(), got.LastUpdateAt)
+	require.Equal(t, queued.UnixMilli(), got.LastUpdateAt)
 	require.True(t, got.UpdatePending)
 	require.Equal(t, "PENDING", got.LastUpdateStatus)
 	require.Equal(t, "v1-old", got.LastUpdateVersion)

@@ -13,6 +13,11 @@ import (
 	"go.uber.org/zap"
 )
 
+const (
+	ServerUpdateTimeout        = 15 * time.Minute
+	ServerUpdateStatusTimedOut = "TIMEOUT"
+)
+
 var (
 	ErrServerUpdatePending = errors.New("server update already pending")
 	ErrServerUpdateChanged = errors.New("server update command changed")
@@ -44,9 +49,18 @@ type ServerUpdateCommand struct {
 	Version string `json:"version"`
 }
 
+// HasPendingUpdate uses LastUpdateAt as the dispatch time while a nonce is present.
+func (s *Server) HasPendingUpdate(at time.Time) bool {
+	return s.UpdateNonce != "" && s.LastUpdateAt != nil && s.LastUpdateAt.After(at.Add(-ServerUpdateTimeout))
+}
+
 func (m *customServerModel) QueueServerUpdate(ctx context.Context, id int64, nonce, version string, at time.Time) error {
 	updated, err := m.db.Server.Update().
-		Where(entserver.ID(id), entserver.UpdateNonceEQ("")).
+		Where(entserver.ID(id), entserver.Or(
+			entserver.UpdateNonceEQ(""),
+			entserver.LastUpdateAtIsNil(),
+			entserver.LastUpdateAtLTE(at.Add(-ServerUpdateTimeout)),
+		)).
 		SetUpdateNonce(nonce).
 		SetUpdateVersion(version).
 		SetLastUpdateAt(at).
@@ -64,7 +78,7 @@ func (m *customServerModel) QueueServerUpdate(ctx context.Context, id int64, non
 	if err != nil {
 		return err
 	}
-	if current.UpdateNonce != "" {
+	if current.HasPendingUpdate(at) {
 		return ErrServerUpdatePending
 	}
 	return ErrServerUpdateChanged
@@ -75,7 +89,7 @@ func (m *customServerModel) GetServerUpdateCommand(ctx context.Context, id int64
 	if err != nil {
 		return nil, err
 	}
-	if server.UpdateNonce == "" {
+	if !server.HasPendingUpdate(time.Now().UTC()) {
 		return nil, nil
 	}
 	return &ServerUpdateCommand{Nonce: server.UpdateNonce, Version: server.UpdateVersion}, nil
@@ -83,7 +97,8 @@ func (m *customServerModel) GetServerUpdateCommand(ctx context.Context, id int64
 
 func (m *customServerModel) CompleteServerUpdate(ctx context.Context, id int64, nonce, status, version, message string, at time.Time) (bool, error) {
 	updated, err := m.db.Server.Update().
-		Where(entserver.ID(id), entserver.UpdateNonceEQ(nonce)).
+		Where(entserver.ID(id), entserver.UpdateNonceEQ(nonce), entserver.UpdateNonceNEQ(""),
+			entserver.LastUpdateAtGT(at.Add(-ServerUpdateTimeout))).
 		SetUpdateNonce("").
 		SetUpdateVersion("").
 		SetLastUpdateAt(at).

@@ -93,6 +93,8 @@
 不是 `last_update_version`；`status.uptime` 是系统运行秒数。缺少[状态元数据](../api/server/v1/README.md)
 或缓存过期时两者分别为 `""` 和 `0`。
 
+服务器更新指令从下发起有效 **15 分钟**。到期未收到回执时，列表和详情返回 `update_pending: false`、`last_update_status: "TIMEOUT"`，`last_update_at` 保留指令下发时间。HTTP 轮询和 SSE 不再下发过期指令，管理员可以重新下发；过期回执返回原有的业务码 `409`（`UPDATE_COMMAND_CHANGED`），不能覆盖新指令。超时不会中断已在节点上开始的安装。更新等待不阻止服务器删除。
+
 ### 节点 SSE 心跳
 
 节点下行与兼容的更新事件流均发送 `: keep-alive` 注释帧，默认每 **10 秒**一次。可在管理端「全局节点默认配置」和服务器「节点配置」中调整，范围为 1–30 秒。全局接口 `/v1/admin/system/node_config` 的 `sse_heartbeat_interval` 单位为秒，更新时可省略以保留原值；服务器差异化接口提交 `null` 恢复继承。单台配置优先于全局配置。

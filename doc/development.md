@@ -105,6 +105,8 @@ therefore have `status.cpu = 0` with a nonzero sample time. `status.version` is 
 build, not `last_update_version`; `status.uptime` is system uptime in seconds. They default to `""`
 and `0` when the [status metadata](../api/server/v1/README.md) is missing or the cache expires.
 
+Server update commands expire **15 minutes** after dispatch. Without a receipt by then, both views return `update_pending: false` and `last_update_status: "TIMEOUT"`, with the dispatch time retained in `last_update_at`. HTTP polling and SSE stop delivering the expired command, and an administrator can dispatch a new one. Late receipts return the existing business code `409` (`UPDATE_COMMAND_CHANGED`) and cannot replace a newer command. Expiry does not interrupt an installation already running on the node. A pending update does not block server deletion.
+
 ### Node SSE heartbeat
 
 The node downlink and compatibility update streams send `: keep-alive` comment frames every **10 seconds** by default. The admin global node settings and per-server node settings accept intervals of 1–30 seconds. In `/v1/admin/system/node_config`, omitting `sse_heartbeat_interval` from an update keeps its current value. In a per-server override, `null` means inherit the global interval.

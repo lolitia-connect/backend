@@ -126,9 +126,6 @@ func (m *defaultServerModel) DeleteServer(ctx context.Context, id int64) error {
 		}
 		return err
 	}
-	if old.UpdateNonce != "" {
-		return ErrServerUpdatePending
-	}
 	if err := m.db.Server.DeleteOneID(id).Exec(ctx); err != nil && !ent.IsNotFound(err) {
 		return err
 	}

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	hertzserver "github.com/cloudwego/hertz/pkg/app/server"
+	"github.com/perfect-panel/server/ent"
 	nodeHandler "github.com/perfect-panel/server/internal/handler/server"
 	"github.com/perfect-panel/server/internal/middleware"
 	"github.com/perfect-panel/server/internal/model/node"
@@ -28,6 +29,7 @@ func TestServerUpdateDispatchAndNodeReportOverHTTP(t *testing.T) {
 	server := f.client.Server.Create().SetName("Update target").SetProtocols(`[{"id":"edge","type":"vless","enable":true,"port":443,"transport":"tcp"}]`).SaveX(ctx)
 	f.service.Config.Node.NodeSecret = "node-http-secret"
 	const adminPath = "/v1/admin/server/upgrade"
+	require.NoError(t, f.service.Store.Node().QueueServerUpdate(ctx, server.ID, "expired-command", "latest", time.Now().UTC().Add(-node.ServerUpdateTimeout)))
 
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
@@ -170,7 +172,6 @@ func TestServerUpdateDispatchAndNodeReportOverHTTP(t *testing.T) {
 	require.Equal(t, []types.Protocol{}, changed.Snapshot.Config.Protocols)
 	require.NoError(t, downlinkResponse.Body.Close())
 	f.request(http.MethodPost, adminPath, admin, fmt.Sprintf(`{"id":"%d"}`, server.ID), 409)
-	f.request(http.MethodPost, "/v1/admin/server/delete", admin, fmt.Sprintf(`{"id":"%d"}`, server.ID), 409)
 
 	var command struct {
 		Nonce   string `json:"nonce"`
@@ -227,4 +228,50 @@ func TestServerUpdateDispatchAndNodeReportOverHTTP(t *testing.T) {
 	require.False(t, list.List[0].UpdatePending)
 	require.Equal(t, "SUCCESS", list.List[0].LastUpdateStatus)
 	require.Equal(t, "v2", list.List[0].LastUpdateVersion)
+}
+
+func TestExpiredServerUpdateIsNotDeliveredAndDoesNotBlockRetry(t *testing.T) {
+	f := newRouteFixture(t)
+	ctx := t.Context()
+	_, admin := f.account(true)
+	server := f.client.Server.Create().SetName("Timeout target").SaveX(ctx)
+	f.service.Config.Node.NodeSecret = "update-timeout-fixture"
+	group := f.router.Hertz().Group("/v1/server", nodeHandler.ServerMiddleware(f.service))
+	group.GET("/update/command", nodeHandler.GetServerUpdateCommandHandler(f.service))
+	group.POST("/update/report", nodeHandler.ReportServerUpdateStatusHandler(f.service))
+	query := fmt.Sprintf("?server_id=%d&secret_key=update-timeout-fixture", server.ID)
+	id := fmt.Sprintf(`{"id":"%d"}`, server.ID)
+	old := time.Now().UTC().Add(-node.ServerUpdateTimeout - time.Second).Truncate(time.Millisecond)
+	require.NoError(t, f.service.Store.Node().QueueServerUpdate(ctx, server.ID, "expired-command", "latest", old))
+
+	var command *node.ServerUpdateCommand
+	raw := f.request(http.MethodGet, "/v1/server/update/command"+query, "", "", http.StatusOK)
+	require.NoError(t, json.Unmarshal(raw, &command))
+	require.Nil(t, command)
+	const lateReport = `{"nonce":"expired-command","status":"SUCCESS","version":"v2"}`
+	f.request(http.MethodPost, "/v1/server/update/report"+query, "", lateReport, http.StatusConflict)
+
+	var list types.FilterServerListResponse
+	require.NoError(t, json.Unmarshal(f.request(http.MethodGet, "/v1/admin/server/list?page=1&size=10", admin, "", http.StatusOK), &list))
+	require.Len(t, list.List, 1)
+	var detail types.Server
+	path := fmt.Sprintf("/v1/admin/server/detail?id=%d", server.ID)
+	require.NoError(t, json.Unmarshal(f.request(http.MethodGet, path, admin, "", http.StatusOK), &detail))
+	for _, view := range []types.Server{list.List[0], detail} {
+		require.False(t, view.UpdatePending)
+		require.Equal(t, "TIMEOUT", view.LastUpdateStatus)
+		require.Equal(t, old.UnixMilli(), view.LastUpdateAt)
+	}
+
+	f.request(http.MethodPost, "/v1/admin/server/upgrade", admin, id, http.StatusOK)
+	queued := f.client.Server.GetX(ctx, server.ID)
+	require.NotEmpty(t, queued.UpdateNonce)
+	require.NotEqual(t, "expired-command", queued.UpdateNonce)
+	f.request(http.MethodPost, "/v1/server/update/report"+query, "", lateReport, http.StatusConflict)
+	require.Equal(t, queued.UpdateNonce, f.client.Server.GetX(ctx, server.ID).UpdateNonce)
+
+	f.request(http.MethodPost, "/v1/admin/server/delete", admin, id, http.StatusOK)
+	_, err := f.client.Server.Get(ctx, server.ID)
+	require.True(t, ent.IsNotFound(err))
+	f.request(http.MethodPost, "/v1/server/update/report"+query, "", fmt.Sprintf(`{"nonce":%q,"status":"SUCCESS","version":"v2"}`, queued.UpdateNonce), http.StatusConflict)
 }

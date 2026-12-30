@@ -67,6 +67,11 @@ func serverResponse(ctx context.Context, svcCtx *svc.ServiceContext, data *node.
 	if err != nil {
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get server status: %v", err)
 	}
+	updatePending := data.HasPendingUpdate(time.Now().UTC())
+	updateStatus := data.LastUpdateStatus
+	if data.UpdateNonce != "" && !updatePending {
+		updateStatus = node.ServerUpdateStatusTimedOut
+	}
 	server := &types.Server{
 		Id:                data.Id,
 		Name:              data.Name,
@@ -75,9 +80,9 @@ func serverResponse(ctx context.Context, svcCtx *svc.ServiceContext, data *node.
 		Address:           data.Address,
 		Sort:              data.Sort,
 		LastReportedAt:    tool.UnixMilliPtr(data.LastReportedAt),
-		UpdatePending:     data.UpdateNonce != "",
+		UpdatePending:     updatePending,
 		LastUpdateAt:      tool.UnixMilliPtr(data.LastUpdateAt),
-		LastUpdateStatus:  data.LastUpdateStatus,
+		LastUpdateStatus:  updateStatus,
 		LastUpdateVersion: data.LastUpdateVersion,
 		LastUpdateError:   data.LastUpdateError,
 		CreatedAt:         tool.UnixMilli(data.CreatedAt),

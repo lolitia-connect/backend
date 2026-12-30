@@ -370,6 +370,7 @@ type NodeDBConfig struct {
 	NodeSecret             string
 	NodePullInterval       int64
 	NodePushInterval       int64
+	SSEHeartbeatInterval   int64
 	TrafficReportThreshold int64
 	IPStrategy             string
 	DNS                    string

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 
 	"github.com/perfect-panel/server/internal/config"
+	"github.com/perfect-panel/server/internal/logic/nodeconfig"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/tool"
@@ -36,7 +37,9 @@ func (l *GetNodeConfigLogic) GetNodeConfig() (*types.NodeConfig, error) {
 	}
 	var dbConfig config.NodeDBConfig
 	tool.SystemConfigSliceReflectToStruct(configs, &dbConfig)
+	heartbeat := nodeconfig.SSEHeartbeatIntervalOrDefault(dbConfig.SSEHeartbeatInterval)
 	c := &types.NodeConfig{
+		SSEHeartbeatInterval:   &heartbeat,
 		NodeSecret:             dbConfig.NodeSecret,
 		NodePullInterval:       dbConfig.NodePullInterval,
 		NodePushInterval:       dbConfig.NodePushInterval,

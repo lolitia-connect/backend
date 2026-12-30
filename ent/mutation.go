@@ -17265,21 +17265,23 @@ func (m *ServerMutation) ResetEdge(name string) error {
 // ServerConfigOverrideMutation represents an operation that mutates the ServerConfigOverride nodes in the graph.
 type ServerConfigOverrideMutation struct {
 	config
-	op            Op
-	typ           string
-	id            *int64
-	server_id     *int64
-	addserver_id  *int64
-	ip_strategy   *string
-	dns           *string
-	block         *string
-	outbound      *string
-	created_at    *time.Time
-	updated_at    *time.Time
-	clearedFields map[string]struct{}
-	done          bool
-	oldValue      func(context.Context) (*ServerConfigOverride, error)
-	predicates    []predicate.ServerConfigOverride
+	op                        Op
+	typ                       string
+	id                        *int64
+	server_id                 *int64
+	addserver_id              *int64
+	ip_strategy               *string
+	dns                       *string
+	block                     *string
+	outbound                  *string
+	sse_heartbeat_interval    *int64
+	addsse_heartbeat_interval *int64
+	created_at                *time.Time
+	updated_at                *time.Time
+	clearedFields             map[string]struct{}
+	done                      bool
+	oldValue                  func(context.Context) (*ServerConfigOverride, error)
+	predicates                []predicate.ServerConfigOverride
 }
 
 var _ ent.Mutation = (*ServerConfigOverrideMutation)(nil)
@@ -17638,6 +17640,76 @@ func (m *ServerConfigOverrideMutation) ResetOutbound() {
 	delete(m.clearedFields, serverconfigoverride.FieldOutbound)
 }
 
+// SetSseHeartbeatInterval sets the "sse_heartbeat_interval" field.
+func (m *ServerConfigOverrideMutation) SetSseHeartbeatInterval(i int64) {
+	m.sse_heartbeat_interval = &i
+	m.addsse_heartbeat_interval = nil
+}
+
+// SseHeartbeatInterval returns the value of the "sse_heartbeat_interval" field in the mutation.
+func (m *ServerConfigOverrideMutation) SseHeartbeatInterval() (r int64, exists bool) {
+	v := m.sse_heartbeat_interval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSseHeartbeatInterval returns the old "sse_heartbeat_interval" field's value of the ServerConfigOverride entity.
+// If the ServerConfigOverride object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ServerConfigOverrideMutation) OldSseHeartbeatInterval(ctx context.Context) (v *int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSseHeartbeatInterval is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSseHeartbeatInterval requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSseHeartbeatInterval: %w", err)
+	}
+	return oldValue.SseHeartbeatInterval, nil
+}
+
+// AddSseHeartbeatInterval adds i to the "sse_heartbeat_interval" field.
+func (m *ServerConfigOverrideMutation) AddSseHeartbeatInterval(i int64) {
+	if m.addsse_heartbeat_interval != nil {
+		*m.addsse_heartbeat_interval += i
+	} else {
+		m.addsse_heartbeat_interval = &i
+	}
+}
+
+// AddedSseHeartbeatInterval returns the value that was added to the "sse_heartbeat_interval" field in this mutation.
+func (m *ServerConfigOverrideMutation) AddedSseHeartbeatInterval() (r int64, exists bool) {
+	v := m.addsse_heartbeat_interval
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearSseHeartbeatInterval clears the value of the "sse_heartbeat_interval" field.
+func (m *ServerConfigOverrideMutation) ClearSseHeartbeatInterval() {
+	m.sse_heartbeat_interval = nil
+	m.addsse_heartbeat_interval = nil
+	m.clearedFields[serverconfigoverride.FieldSseHeartbeatInterval] = struct{}{}
+}
+
+// SseHeartbeatIntervalCleared returns if the "sse_heartbeat_interval" field was cleared in this mutation.
+func (m *ServerConfigOverrideMutation) SseHeartbeatIntervalCleared() bool {
+	_, ok := m.clearedFields[serverconfigoverride.FieldSseHeartbeatInterval]
+	return ok
+}
+
+// ResetSseHeartbeatInterval resets all changes to the "sse_heartbeat_interval" field.
+func (m *ServerConfigOverrideMutation) ResetSseHeartbeatInterval() {
+	m.sse_heartbeat_interval = nil
+	m.addsse_heartbeat_interval = nil
+	delete(m.clearedFields, serverconfigoverride.FieldSseHeartbeatInterval)
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *ServerConfigOverrideMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -17744,7 +17816,7 @@ func (m *ServerConfigOverrideMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ServerConfigOverrideMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 8)
 	if m.server_id != nil {
 		fields = append(fields, serverconfigoverride.FieldServerID)
 	}
@@ -17759,6 +17831,9 @@ func (m *ServerConfigOverrideMutation) Fields() []string {
 	}
 	if m.outbound != nil {
 		fields = append(fields, serverconfigoverride.FieldOutbound)
+	}
+	if m.sse_heartbeat_interval != nil {
+		fields = append(fields, serverconfigoverride.FieldSseHeartbeatInterval)
 	}
 	if m.created_at != nil {
 		fields = append(fields, serverconfigoverride.FieldCreatedAt)
@@ -17784,6 +17859,8 @@ func (m *ServerConfigOverrideMutation) Field(name string) (ent.Value, bool) {
 		return m.Block()
 	case serverconfigoverride.FieldOutbound:
 		return m.Outbound()
+	case serverconfigoverride.FieldSseHeartbeatInterval:
+		return m.SseHeartbeatInterval()
 	case serverconfigoverride.FieldCreatedAt:
 		return m.CreatedAt()
 	case serverconfigoverride.FieldUpdatedAt:
@@ -17807,6 +17884,8 @@ func (m *ServerConfigOverrideMutation) OldField(ctx context.Context, name string
 		return m.OldBlock(ctx)
 	case serverconfigoverride.FieldOutbound:
 		return m.OldOutbound(ctx)
+	case serverconfigoverride.FieldSseHeartbeatInterval:
+		return m.OldSseHeartbeatInterval(ctx)
 	case serverconfigoverride.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case serverconfigoverride.FieldUpdatedAt:
@@ -17855,6 +17934,13 @@ func (m *ServerConfigOverrideMutation) SetField(name string, value ent.Value) er
 		}
 		m.SetOutbound(v)
 		return nil
+	case serverconfigoverride.FieldSseHeartbeatInterval:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSseHeartbeatInterval(v)
+		return nil
 	case serverconfigoverride.FieldCreatedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -17880,6 +17966,9 @@ func (m *ServerConfigOverrideMutation) AddedFields() []string {
 	if m.addserver_id != nil {
 		fields = append(fields, serverconfigoverride.FieldServerID)
 	}
+	if m.addsse_heartbeat_interval != nil {
+		fields = append(fields, serverconfigoverride.FieldSseHeartbeatInterval)
+	}
 	return fields
 }
 
@@ -17890,6 +17979,8 @@ func (m *ServerConfigOverrideMutation) AddedField(name string) (ent.Value, bool)
 	switch name {
 	case serverconfigoverride.FieldServerID:
 		return m.AddedServerID()
+	case serverconfigoverride.FieldSseHeartbeatInterval:
+		return m.AddedSseHeartbeatInterval()
 	}
 	return nil, false
 }
@@ -17905,6 +17996,13 @@ func (m *ServerConfigOverrideMutation) AddField(name string, value ent.Value) er
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddServerID(v)
+		return nil
+	case serverconfigoverride.FieldSseHeartbeatInterval:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSseHeartbeatInterval(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ServerConfigOverride numeric field %s", name)
@@ -17925,6 +18023,9 @@ func (m *ServerConfigOverrideMutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(serverconfigoverride.FieldOutbound) {
 		fields = append(fields, serverconfigoverride.FieldOutbound)
+	}
+	if m.FieldCleared(serverconfigoverride.FieldSseHeartbeatInterval) {
+		fields = append(fields, serverconfigoverride.FieldSseHeartbeatInterval)
 	}
 	return fields
 }
@@ -17952,6 +18053,9 @@ func (m *ServerConfigOverrideMutation) ClearField(name string) error {
 	case serverconfigoverride.FieldOutbound:
 		m.ClearOutbound()
 		return nil
+	case serverconfigoverride.FieldSseHeartbeatInterval:
+		m.ClearSseHeartbeatInterval()
+		return nil
 	}
 	return fmt.Errorf("unknown ServerConfigOverride nullable field %s", name)
 }
@@ -17974,6 +18078,9 @@ func (m *ServerConfigOverrideMutation) ResetField(name string) error {
 		return nil
 	case serverconfigoverride.FieldOutbound:
 		m.ResetOutbound()
+		return nil
+	case serverconfigoverride.FieldSseHeartbeatInterval:
+		m.ResetSseHeartbeatInterval()
 		return nil
 	case serverconfigoverride.FieldCreatedAt:
 		m.ResetCreatedAt()

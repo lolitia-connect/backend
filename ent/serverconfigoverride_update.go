@@ -129,6 +129,33 @@ func (_u *ServerConfigOverrideUpdate) ClearOutbound() *ServerConfigOverrideUpdat
 	return _u
 }
 
+// SetSseHeartbeatInterval sets the "sse_heartbeat_interval" field.
+func (_u *ServerConfigOverrideUpdate) SetSseHeartbeatInterval(v int64) *ServerConfigOverrideUpdate {
+	_u.mutation.ResetSseHeartbeatInterval()
+	_u.mutation.SetSseHeartbeatInterval(v)
+	return _u
+}
+
+// SetNillableSseHeartbeatInterval sets the "sse_heartbeat_interval" field if the given value is not nil.
+func (_u *ServerConfigOverrideUpdate) SetNillableSseHeartbeatInterval(v *int64) *ServerConfigOverrideUpdate {
+	if v != nil {
+		_u.SetSseHeartbeatInterval(*v)
+	}
+	return _u
+}
+
+// AddSseHeartbeatInterval adds value to the "sse_heartbeat_interval" field.
+func (_u *ServerConfigOverrideUpdate) AddSseHeartbeatInterval(v int64) *ServerConfigOverrideUpdate {
+	_u.mutation.AddSseHeartbeatInterval(v)
+	return _u
+}
+
+// ClearSseHeartbeatInterval clears the value of the "sse_heartbeat_interval" field.
+func (_u *ServerConfigOverrideUpdate) ClearSseHeartbeatInterval() *ServerConfigOverrideUpdate {
+	_u.mutation.ClearSseHeartbeatInterval()
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *ServerConfigOverrideUpdate) SetUpdatedAt(v time.Time) *ServerConfigOverrideUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -227,6 +254,15 @@ func (_u *ServerConfigOverrideUpdate) sqlSave(ctx context.Context) (_node int, e
 	}
 	if _u.mutation.OutboundCleared() {
 		_spec.ClearField(serverconfigoverride.FieldOutbound, field.TypeString)
+	}
+	if value, ok := _u.mutation.SseHeartbeatInterval(); ok {
+		_spec.SetField(serverconfigoverride.FieldSseHeartbeatInterval, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSseHeartbeatInterval(); ok {
+		_spec.AddField(serverconfigoverride.FieldSseHeartbeatInterval, field.TypeInt64, value)
+	}
+	if _u.mutation.SseHeartbeatIntervalCleared() {
+		_spec.ClearField(serverconfigoverride.FieldSseHeartbeatInterval, field.TypeInt64)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(serverconfigoverride.FieldUpdatedAt, field.TypeTime, value)
@@ -349,6 +385,33 @@ func (_u *ServerConfigOverrideUpdateOne) SetNillableOutbound(v *string) *ServerC
 // ClearOutbound clears the value of the "outbound" field.
 func (_u *ServerConfigOverrideUpdateOne) ClearOutbound() *ServerConfigOverrideUpdateOne {
 	_u.mutation.ClearOutbound()
+	return _u
+}
+
+// SetSseHeartbeatInterval sets the "sse_heartbeat_interval" field.
+func (_u *ServerConfigOverrideUpdateOne) SetSseHeartbeatInterval(v int64) *ServerConfigOverrideUpdateOne {
+	_u.mutation.ResetSseHeartbeatInterval()
+	_u.mutation.SetSseHeartbeatInterval(v)
+	return _u
+}
+
+// SetNillableSseHeartbeatInterval sets the "sse_heartbeat_interval" field if the given value is not nil.
+func (_u *ServerConfigOverrideUpdateOne) SetNillableSseHeartbeatInterval(v *int64) *ServerConfigOverrideUpdateOne {
+	if v != nil {
+		_u.SetSseHeartbeatInterval(*v)
+	}
+	return _u
+}
+
+// AddSseHeartbeatInterval adds value to the "sse_heartbeat_interval" field.
+func (_u *ServerConfigOverrideUpdateOne) AddSseHeartbeatInterval(v int64) *ServerConfigOverrideUpdateOne {
+	_u.mutation.AddSseHeartbeatInterval(v)
+	return _u
+}
+
+// ClearSseHeartbeatInterval clears the value of the "sse_heartbeat_interval" field.
+func (_u *ServerConfigOverrideUpdateOne) ClearSseHeartbeatInterval() *ServerConfigOverrideUpdateOne {
+	_u.mutation.ClearSseHeartbeatInterval()
 	return _u
 }
 
@@ -480,6 +543,15 @@ func (_u *ServerConfigOverrideUpdateOne) sqlSave(ctx context.Context) (_node *Se
 	}
 	if _u.mutation.OutboundCleared() {
 		_spec.ClearField(serverconfigoverride.FieldOutbound, field.TypeString)
+	}
+	if value, ok := _u.mutation.SseHeartbeatInterval(); ok {
+		_spec.SetField(serverconfigoverride.FieldSseHeartbeatInterval, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSseHeartbeatInterval(); ok {
+		_spec.AddField(serverconfigoverride.FieldSseHeartbeatInterval, field.TypeInt64, value)
+	}
+	if _u.mutation.SseHeartbeatIntervalCleared() {
+		_spec.ClearField(serverconfigoverride.FieldSseHeartbeatInterval, field.TypeInt64)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(serverconfigoverride.FieldUpdatedAt, field.TypeTime, value)

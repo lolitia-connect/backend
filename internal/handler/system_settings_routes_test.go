@@ -287,6 +287,57 @@ func TestNodeSettingsKeepOutboundCredentialsWhenOperatorReordersRoutes(t *testin
 	require.Equal(t, first, applied.Outbound[1].Password)
 }
 
+func TestNodeSSEHeartbeatSettingsDefaultOverrideAndInheritance(t *testing.T) {
+	f := newRouteFixture(t)
+	_, admin := f.account(true)
+	primary := f.client.Server.Create().SetName("Primary").SaveX(t.Context())
+	backup := f.client.Server.Create().SetName("Backup").SaveX(t.Context())
+	const global = "/v1/admin/system/node_config"
+	const override = "/v1/admin/server/node_config"
+	readGlobal := func() int64 {
+		t.Helper()
+		var result types.NodeConfig
+		require.NoError(t, json.Unmarshal(f.request(http.MethodGet, global, admin, "", http.StatusOK), &result))
+		require.NotNil(t, result.SSEHeartbeatInterval)
+		return *result.SSEHeartbeatInterval
+	}
+	read := func(id int64) types.GetServerNodeConfigResponse {
+		t.Helper()
+		var result types.GetServerNodeConfigResponse
+		require.NoError(t, json.Unmarshal(f.request(http.MethodGet, fmt.Sprintf("%s?server_id=%d", override, id), admin, "", http.StatusOK), &result))
+		return result
+	}
+	saveOverride := func(seconds string, want uint32) {
+		t.Helper()
+		body := fmt.Sprintf(`{"server_id":%d,"sse_heartbeat_interval":%s,"inherit_ip_strategy":true,"inherit_dns":true,"inherit_block":true,"inherit_outbound":true}`, primary.ID, seconds)
+		f.request(http.MethodPost, override+"/update", admin, body, want)
+	}
+
+	require.EqualValues(t, 10, readGlobal())
+	require.EqualValues(t, 10, read(primary.ID).Effective.SSEHeartbeatInterval)
+	f.request(http.MethodPut, global, admin, `{"sse_heartbeat_interval":12,"outbound":[]}`, http.StatusOK)
+	f.request(http.MethodPut, global, admin, `{"node_pull_interval":25,"outbound":[]}`, http.StatusOK)
+	require.EqualValues(t, 12, readGlobal(), "legacy update must preserve the saved heartbeat interval")
+
+	saveOverride("5", http.StatusOK)
+	custom := read(primary.ID)
+	require.EqualValues(t, 12, custom.Global.SSEHeartbeatInterval)
+	require.NotNil(t, custom.Override.SSEHeartbeatInterval)
+	require.EqualValues(t, 5, *custom.Override.SSEHeartbeatInterval)
+	require.EqualValues(t, 5, custom.Effective.SSEHeartbeatInterval)
+	require.EqualValues(t, 12, read(backup.ID).Effective.SSEHeartbeatInterval)
+
+	f.request(http.MethodPut, global, admin, `{"sse_heartbeat_interval":0}`, xerr.InvalidParams)
+	saveOverride("31", xerr.InvalidParams)
+	require.Equal(t, custom, read(primary.ID))
+
+	saveOverride("null", http.StatusOK)
+	inherited := read(primary.ID)
+	require.Nil(t, inherited.Override.SSEHeartbeatInterval)
+	require.EqualValues(t, 12, inherited.Effective.SSEHeartbeatInterval)
+	require.Zero(t, f.client.ServerConfigOverride.Query().CountX(t.Context()))
+}
+
 func TestServerOverridesCanReturnIndividualFieldsToGlobalSettings(t *testing.T) {
 	f := newRouteFixture(t)
 	ctx := t.Context()

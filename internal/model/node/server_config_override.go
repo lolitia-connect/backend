@@ -9,14 +9,15 @@ import (
 )
 
 type ServerConfigOverride struct {
-	Id         int64
-	ServerId   int64
-	IPStrategy *string
-	DNS        *string
-	Block      *string
-	Outbound   *string
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
+	Id                   int64
+	ServerId             int64
+	IPStrategy           *string
+	DNS                  *string
+	Block                *string
+	Outbound             *string
+	SSEHeartbeatInterval *int64
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 func (m *defaultServerModel) FindServerConfigOverride(ctx context.Context, serverId int64) (*ServerConfigOverride, error) {
@@ -51,8 +52,12 @@ func (m *defaultServerModel) saveServerConfigOverride(ctx context.Context, data 
 			SetNillableIPStrategy(data.IPStrategy).
 			SetNillableDNS(data.DNS).
 			SetNillableBlock(data.Block).
-			SetNillableOutbound(data.Outbound)
+			SetNillableOutbound(data.Outbound).
+			SetNillableSseHeartbeatInterval(data.SSEHeartbeatInterval)
 		if replace {
+			if data.SSEHeartbeatInterval == nil {
+				update.ClearSseHeartbeatInterval()
+			}
 			if data.IPStrategy == nil {
 				update.ClearIPStrategy()
 			}
@@ -74,6 +79,7 @@ func (m *defaultServerModel) saveServerConfigOverride(ctx context.Context, data 
 		SetNillableDNS(data.DNS).
 		SetNillableBlock(data.Block).
 		SetNillableOutbound(data.Outbound).
+		SetNillableSseHeartbeatInterval(data.SSEHeartbeatInterval).
 		Save(ctx)
 	if err != nil {
 		return err

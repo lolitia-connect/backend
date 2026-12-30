@@ -79,6 +79,11 @@ func Outbound(v string) predicate.ServerConfigOverride {
 	return predicate.ServerConfigOverride(sql.FieldEQ(FieldOutbound, v))
 }
 
+// SseHeartbeatInterval applies equality check predicate on the "sse_heartbeat_interval" field. It's identical to SseHeartbeatIntervalEQ.
+func SseHeartbeatInterval(v int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldEQ(FieldSseHeartbeatInterval, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.ServerConfigOverride {
 	return predicate.ServerConfigOverride(sql.FieldEQ(FieldCreatedAt, v))
@@ -427,6 +432,56 @@ func OutboundEqualFold(v string) predicate.ServerConfigOverride {
 // OutboundContainsFold applies the ContainsFold predicate on the "outbound" field.
 func OutboundContainsFold(v string) predicate.ServerConfigOverride {
 	return predicate.ServerConfigOverride(sql.FieldContainsFold(FieldOutbound, v))
+}
+
+// SseHeartbeatIntervalEQ applies the EQ predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalEQ(v int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldEQ(FieldSseHeartbeatInterval, v))
+}
+
+// SseHeartbeatIntervalNEQ applies the NEQ predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalNEQ(v int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldNEQ(FieldSseHeartbeatInterval, v))
+}
+
+// SseHeartbeatIntervalIn applies the In predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalIn(vs ...int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldIn(FieldSseHeartbeatInterval, vs...))
+}
+
+// SseHeartbeatIntervalNotIn applies the NotIn predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalNotIn(vs ...int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldNotIn(FieldSseHeartbeatInterval, vs...))
+}
+
+// SseHeartbeatIntervalGT applies the GT predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalGT(v int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldGT(FieldSseHeartbeatInterval, v))
+}
+
+// SseHeartbeatIntervalGTE applies the GTE predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalGTE(v int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldGTE(FieldSseHeartbeatInterval, v))
+}
+
+// SseHeartbeatIntervalLT applies the LT predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalLT(v int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldLT(FieldSseHeartbeatInterval, v))
+}
+
+// SseHeartbeatIntervalLTE applies the LTE predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalLTE(v int64) predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldLTE(FieldSseHeartbeatInterval, v))
+}
+
+// SseHeartbeatIntervalIsNil applies the IsNil predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalIsNil() predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldIsNull(FieldSseHeartbeatInterval))
+}
+
+// SseHeartbeatIntervalNotNil applies the NotNil predicate on the "sse_heartbeat_interval" field.
+func SseHeartbeatIntervalNotNil() predicate.ServerConfigOverride {
+	return predicate.ServerConfigOverride(sql.FieldNotNull(FieldSseHeartbeatInterval))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

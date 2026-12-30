@@ -82,6 +82,20 @@ func (_c *ServerConfigOverrideCreate) SetNillableOutbound(v *string) *ServerConf
 	return _c
 }
 
+// SetSseHeartbeatInterval sets the "sse_heartbeat_interval" field.
+func (_c *ServerConfigOverrideCreate) SetSseHeartbeatInterval(v int64) *ServerConfigOverrideCreate {
+	_c.mutation.SetSseHeartbeatInterval(v)
+	return _c
+}
+
+// SetNillableSseHeartbeatInterval sets the "sse_heartbeat_interval" field if the given value is not nil.
+func (_c *ServerConfigOverrideCreate) SetNillableSseHeartbeatInterval(v *int64) *ServerConfigOverrideCreate {
+	if v != nil {
+		_c.SetSseHeartbeatInterval(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *ServerConfigOverrideCreate) SetCreatedAt(v time.Time) *ServerConfigOverrideCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -228,6 +242,10 @@ func (_c *ServerConfigOverrideCreate) createSpec() (*ServerConfigOverride, *sqlg
 	if value, ok := _c.mutation.Outbound(); ok {
 		_spec.SetField(serverconfigoverride.FieldOutbound, field.TypeString, value)
 		_node.Outbound = &value
+	}
+	if value, ok := _c.mutation.SseHeartbeatInterval(); ok {
+		_spec.SetField(serverconfigoverride.FieldSseHeartbeatInterval, field.TypeInt64, value)
+		_node.SseHeartbeatInterval = &value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(serverconfigoverride.FieldCreatedAt, field.TypeTime, value)

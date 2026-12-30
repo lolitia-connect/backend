@@ -27,6 +27,8 @@ type ServerConfigOverride struct {
 	Block *string `json:"block,omitempty"`
 	// Outbound holds the value of the "outbound" field.
 	Outbound *string `json:"outbound,omitempty"`
+	// SseHeartbeatInterval holds the value of the "sse_heartbeat_interval" field.
+	SseHeartbeatInterval *int64 `json:"sse_heartbeat_interval,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -39,7 +41,7 @@ func (*ServerConfigOverride) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case serverconfigoverride.FieldID, serverconfigoverride.FieldServerID:
+		case serverconfigoverride.FieldID, serverconfigoverride.FieldServerID, serverconfigoverride.FieldSseHeartbeatInterval:
 			values[i] = new(sql.NullInt64)
 		case serverconfigoverride.FieldIPStrategy, serverconfigoverride.FieldDNS, serverconfigoverride.FieldBlock, serverconfigoverride.FieldOutbound:
 			values[i] = new(sql.NullString)
@@ -99,6 +101,13 @@ func (_m *ServerConfigOverride) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.Outbound = new(string)
 				*_m.Outbound = value.String
+			}
+		case serverconfigoverride.FieldSseHeartbeatInterval:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field sse_heartbeat_interval", values[i])
+			} else if value.Valid {
+				_m.SseHeartbeatInterval = new(int64)
+				*_m.SseHeartbeatInterval = value.Int64
 			}
 		case serverconfigoverride.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -169,6 +178,11 @@ func (_m *ServerConfigOverride) String() string {
 	if v := _m.Outbound; v != nil {
 		builder.WriteString("outbound=")
 		builder.WriteString(*v)
+	}
+	builder.WriteString(", ")
+	if v := _m.SseHeartbeatInterval; v != nil {
+		builder.WriteString("sse_heartbeat_interval=")
+		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")

@@ -68,6 +68,9 @@ func ApplyOverride(values *types.ServerNodeConfigValues, override *node.ServerCo
 		return nil
 	}
 
+	if validSSEHeartbeatOverride(override.SSEHeartbeatInterval) {
+		values.SSEHeartbeatInterval = *override.SSEHeartbeatInterval
+	}
 	if override.IPStrategy != nil {
 		values.IPStrategy = *override.IPStrategy
 	}
@@ -109,6 +112,9 @@ func OverrideResponse(override *node.ServerConfigOverride) (types.ServerNodeConf
 		return resp, nil
 	}
 
+	if validSSEHeartbeatOverride(override.SSEHeartbeatInterval) {
+		resp.SSEHeartbeatInterval = override.SSEHeartbeatInterval
+	}
 	if override.IPStrategy != nil {
 		resp.InheritIPStrategy = false
 		resp.IPStrategy = *override.IPStrategy
@@ -143,7 +149,8 @@ func OverrideResponse(override *node.ServerConfigOverride) (types.ServerNodeConf
 
 func OverrideModel(serverID int64, req types.ServerNodeConfigOverride) (*node.ServerConfigOverride, bool, error) {
 	data := &node.ServerConfigOverride{
-		ServerId: serverID,
+		ServerId:             serverID,
+		SSEHeartbeatInterval: req.SSEHeartbeatInterval,
 	}
 
 	if !req.InheritIPStrategy {
@@ -171,7 +178,7 @@ func OverrideModel(serverID int64, req types.ServerNodeConfigOverride) (*node.Se
 		data.Outbound = &value
 	}
 
-	allInherited := data.IPStrategy == nil && data.DNS == nil && data.Block == nil && data.Outbound == nil
+	allInherited := data.SSEHeartbeatInterval == nil && data.IPStrategy == nil && data.DNS == nil && data.Block == nil && data.Outbound == nil
 	return data, allInherited, nil
 }
 
@@ -221,10 +228,11 @@ func CloneValues(values types.ServerNodeConfigValues) types.ServerNodeConfigValu
 	}
 
 	return types.ServerNodeConfigValues{
-		IPStrategy: values.IPStrategy,
-		DNS:        ensureDNS(dns),
-		Block:      normalizeStrings(values.Block),
-		Outbound:   ensureOutbound(outbound),
+		SSEHeartbeatInterval: values.SSEHeartbeatInterval,
+		IPStrategy:           values.IPStrategy,
+		DNS:                  ensureDNS(dns),
+		Block:                normalizeStrings(values.Block),
+		Outbound:             ensureOutbound(outbound),
 	}
 }
 

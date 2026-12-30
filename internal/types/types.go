@@ -1540,6 +1540,7 @@ type NodeConfig struct {
 	NodeSecret             string         `json:"node_secret"`
 	NodePullInterval       int64          `json:"node_pull_interval"`
 	NodePushInterval       int64          `json:"node_push_interval"`
+	SSEHeartbeatInterval   *int64         `json:"sse_heartbeat_interval,omitempty" validate:"omitempty,min=1,max=30" label:"SSE heartbeat interval"`
 	TrafficReportThreshold int64          `json:"traffic_report_threshold"`
 	IPStrategy             string         `json:"ip_strategy"`
 	DNS                    []NodeDNS      `json:"dns"`
@@ -1610,13 +1611,16 @@ type NodeOutbound struct {
 }
 
 type ServerNodeConfigValues struct {
-	IPStrategy string         `json:"ip_strategy"`
-	DNS        []NodeDNS      `json:"dns"`
-	Block      []string       `json:"block"`
-	Outbound   []NodeOutbound `json:"outbound"`
+	SSEHeartbeatInterval int64          `json:"sse_heartbeat_interval"`
+	IPStrategy           string         `json:"ip_strategy"`
+	DNS                  []NodeDNS      `json:"dns"`
+	Block                []string       `json:"block"`
+	Outbound             []NodeOutbound `json:"outbound"`
 }
 
 type ServerNodeConfigOverride struct {
+	SSEHeartbeatInterval *int64 `json:"sse_heartbeat_interval" validate:"omitempty,min=1,max=30" label:"SSE heartbeat interval"`
+
 	InheritIPStrategy bool   `json:"inherit_ip_strategy"`
 	IPStrategy        string `json:"ip_strategy"`
 

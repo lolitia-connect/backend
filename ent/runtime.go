@@ -825,11 +825,11 @@ func init() {
 	// serverconfigoverride.IPStrategyValidator is a validator for the "ip_strategy" field. It is called by the builders before save.
 	serverconfigoverride.IPStrategyValidator = serverconfigoverrideDescIPStrategy.Validators[0].(func(string) error)
 	// serverconfigoverrideDescCreatedAt is the schema descriptor for created_at field.
-	serverconfigoverrideDescCreatedAt := serverconfigoverrideFields[6].Descriptor()
+	serverconfigoverrideDescCreatedAt := serverconfigoverrideFields[7].Descriptor()
 	// serverconfigoverride.DefaultCreatedAt holds the default value on creation for the created_at field.
 	serverconfigoverride.DefaultCreatedAt = serverconfigoverrideDescCreatedAt.Default.(func() time.Time)
 	// serverconfigoverrideDescUpdatedAt is the schema descriptor for updated_at field.
-	serverconfigoverrideDescUpdatedAt := serverconfigoverrideFields[7].Descriptor()
+	serverconfigoverrideDescUpdatedAt := serverconfigoverrideFields[8].Descriptor()
 	// serverconfigoverride.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	serverconfigoverride.DefaultUpdatedAt = serverconfigoverrideDescUpdatedAt.Default.(func() time.Time)
 	// serverconfigoverride.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

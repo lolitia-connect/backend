@@ -39,6 +39,10 @@ func (l *GetServerNodeConfigLogic) GetServerNodeConfig(req *types.GetServerNodeC
 	}
 
 	global := nodeconfig.GlobalValues(l.svcCtx.Config.Node)
+	global.SSEHeartbeatInterval, err = nodeconfig.GlobalSSEHeartbeatInterval(l.ctx, l.svcCtx.Store.System())
+	if err != nil {
+		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "get global sse heartbeat interval: %v", err)
+	}
 	effective := nodeconfig.CloneValues(global)
 	if err := nodeconfig.ApplyOverride(&effective, override); err != nil {
 		l.Logger.Debugw("apply override error", zap.String("err", err.Error()))

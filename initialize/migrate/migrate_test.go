@@ -54,7 +54,10 @@ func TestMySQLSubscriptionResourceMigrations(t *testing.T) {
 	version, dirty, err := migration.Version()
 	require.NoError(t, err)
 	require.False(t, dirty)
-	require.EqualValues(t, 2178, version)
+	require.EqualValues(t, 2180, version)
+	var inherited sql.NullInt64
+	require.NoError(t, database.QueryRowContext(ctx, `SELECT MAX(sse_heartbeat_interval) FROM server_config_overrides`).Scan(&inherited))
+	require.False(t, inherited.Valid, "existing servers inherit the global interval by default")
 	require.ErrorIs(t, migration.Up(), NoChange)
 
 	rows, err := database.QueryContext(ctx, `SELECT builtin_key, name, type, config, enabled, parent_id, sort

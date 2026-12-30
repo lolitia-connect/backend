@@ -21,9 +21,8 @@ import (
 )
 
 const (
-	serverUpdateHeartbeatInterval = 20 * time.Second
-	serverUpdateCatchupInterval   = time.Minute
-	serverUpdateResubscribeEvery  = 5 * time.Second
+	serverUpdateCatchupInterval  = time.Minute
+	serverUpdateResubscribeEvery = 5 * time.Second
 )
 
 func GetServerUpdateCommandHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
@@ -58,11 +57,8 @@ func StreamServerUpdateEventsHandler(svcCtx *svc.ServiceContext) app.HandlerFunc
 			return
 		}
 
-		reader, output := io.Pipe()
-		ctx.Response.Header.Set("X-Accel-Buffering", "no")
-		ctx.Response.Header.SetContentType("text/event-stream; charset=utf-8")
-		ctx.SetBodyStream(reader, -1)
-		go serveServerUpdateEventStream(c, output, svcCtx.Redis, pubsub, messages, logic, serverID, command)
+		output := setServerSSEBody(ctx)
+		go serveServerUpdateEventStream(c, svcCtx, output, pubsub, messages, logic, serverID, command)
 	}
 }
 
@@ -81,14 +77,14 @@ func subscribeServerUpdateEvents(ctx context.Context, client *redis.Client, serv
 	return pubsub, pubsub.Channel()
 }
 
-func serveServerUpdateEventStream(ctx context.Context, output *io.PipeWriter, client *redis.Client, pubsub *redis.PubSub, messages <-chan *redis.Message, logic *server.NodeUpdateLogic, serverID int64, command *node.ServerUpdateCommand) {
+func serveServerUpdateEventStream(ctx context.Context, svcCtx *svc.ServiceContext, output *io.PipeWriter, pubsub *redis.PubSub, messages <-chan *redis.Message, logic *server.NodeUpdateLogic, serverID int64, command *node.ServerUpdateCommand) {
 	defer output.Close()
 	defer func() {
 		if pubsub != nil {
 			_ = pubsub.Close()
 		}
 	}()
-	if _, err := io.WriteString(output, ": keep-alive\n\n"); err != nil {
+	if err := writeServerHeartbeat(output); err != nil {
 		return
 	}
 	lastNonce := ""
@@ -99,7 +95,7 @@ func serveServerUpdateEventStream(ctx context.Context, output *io.PipeWriter, cl
 		}
 	}
 
-	heartbeat := time.NewTicker(serverUpdateHeartbeatInterval)
+	heartbeat := startServerHeartbeat(ctx, svcCtx, serverID)
 	defer heartbeat.Stop()
 	catchup := time.NewTicker(serverUpdateCatchupInterval)
 	defer catchup.Stop()
@@ -118,6 +114,11 @@ func serveServerUpdateEventStream(ctx context.Context, output *io.PipeWriter, cl
 				}
 				continue
 			}
+			if message.Payload == "cache" {
+				if err := heartbeat.refresh(ctx, svcCtx, serverID, output); err != nil {
+					return
+				}
+			}
 			if message.Payload != "update" {
 				continue
 			}
@@ -127,18 +128,21 @@ func serveServerUpdateEventStream(ctx context.Context, output *io.PipeWriter, cl
 				return
 			}
 		case <-catchup.C:
+			if err := heartbeat.refresh(ctx, svcCtx, serverID, output); err != nil {
+				return
+			}
 			var err error
 			lastNonce, err = publishCurrentServerUpdate(output, logic, serverID, lastNonce)
 			if err != nil {
 				return
 			}
 		case <-heartbeat.C:
-			if _, err := io.WriteString(output, ": keep-alive\n\n"); err != nil {
+			if err := writeServerHeartbeat(output); err != nil {
 				return
 			}
 		case <-resubscribe.C:
 			if messages == nil {
-				pubsub, messages = subscribeServerUpdateEvents(ctx, client, serverID)
+				pubsub, messages = subscribeServerUpdateEvents(ctx, svcCtx.Redis, serverID)
 			}
 		}
 	}

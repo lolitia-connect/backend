@@ -23,6 +23,8 @@ const (
 	FieldBlock = "block"
 	// FieldOutbound holds the string denoting the outbound field in the database.
 	FieldOutbound = "outbound"
+	// FieldSseHeartbeatInterval holds the string denoting the sse_heartbeat_interval field in the database.
+	FieldSseHeartbeatInterval = "sse_heartbeat_interval"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -39,6 +41,7 @@ var Columns = []string{
 	FieldDNS,
 	FieldBlock,
 	FieldOutbound,
+	FieldSseHeartbeatInterval,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -95,6 +98,11 @@ func ByBlock(opts ...sql.OrderTermOption) OrderOption {
 // ByOutbound orders the results by the outbound field.
 func ByOutbound(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldOutbound, opts...).ToFunc()
+}
+
+// BySseHeartbeatInterval orders the results by the sse_heartbeat_interval field.
+func BySseHeartbeatInterval(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSseHeartbeatInterval, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

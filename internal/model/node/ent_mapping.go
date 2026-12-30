@@ -80,13 +80,14 @@ func entToServerConfigOverride(data *ent.ServerConfigOverride) *ServerConfigOver
 		return nil
 	}
 	return &ServerConfigOverride{
-		Id:         data.ID,
-		ServerId:   data.ServerID,
-		IPStrategy: data.IPStrategy,
-		DNS:        data.DNS,
-		Block:      data.Block,
-		Outbound:   data.Outbound,
-		CreatedAt:  data.CreatedAt,
-		UpdatedAt:  data.UpdatedAt,
+		Id:                   data.ID,
+		ServerId:             data.ServerID,
+		IPStrategy:           data.IPStrategy,
+		DNS:                  data.DNS,
+		Block:                data.Block,
+		Outbound:             data.Outbound,
+		SSEHeartbeatInterval: data.SseHeartbeatInterval,
+		CreatedAt:            data.CreatedAt,
+		UpdatedAt:            data.UpdatedAt,
 	}
 }

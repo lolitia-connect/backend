@@ -25,6 +25,7 @@ func (ServerConfigOverride) Fields() []ent.Field {
 		field.String("dns").StorageKey("dns").Optional().Nillable(),
 		field.String("block").StorageKey("block").Optional().Nillable(),
 		field.String("outbound").StorageKey("outbound").Optional().Nillable(),
+		field.Int64("sse_heartbeat_interval").Optional().Nillable(),
 		field.Time("created_at").StorageKey("created_at").Default(time.Now).Immutable(),
 		field.Time("updated_at").StorageKey("updated_at").Default(time.Now).UpdateDefault(time.Now),
 	}

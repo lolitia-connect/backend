@@ -105,6 +105,12 @@ therefore have `status.cpu = 0` with a nonzero sample time. `status.version` is 
 build, not `last_update_version`; `status.uptime` is system uptime in seconds. They default to `""`
 and `0` when the [status metadata](../api/server/v1/README.md) is missing or the cache expires.
 
+### Node SSE heartbeat
+
+The node downlink and compatibility update streams send `: keep-alive` comment frames every **10 seconds** by default. The admin global node settings and per-server node settings accept intervals of 1–30 seconds. In `/v1/admin/system/node_config`, omitting `sse_heartbeat_interval` from an update keeps its current value. In a per-server override, `null` means inherit the global interval.
+
+New streams use the effective interval immediately. Active streams reload it on server configuration notifications and check once per minute as a fallback. Legacy HTTP node endpoints are unchanged. Proxies should pass through `text/event-stream` without buffering and use a read timeout longer than the heartbeat interval. This setting is not TCP keepalive.
+
 ### V2 order payment methods
 
 `POST /v2/public/orders` accepts `payment_id` as a JSON integer. Positive values identify payment channels; `-1` selects balance payment for signed-in purchases, renewals, and traffic resets. Guest purchases and wallet recharges require a positive channel ID. Zero and other negative values are invalid. Balance checkout uses the existing wallet debit and order status transaction, with `Idempotency-Key` preventing duplicate debits on retries. If reserved gift credit leaves zero due on a signed-in purchase, renewal, or traffic reset, the order owner can check out in either API version. The server records the order as paid and queues fulfillment without contacting the selected provider or debiting the wallet again.

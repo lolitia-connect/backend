@@ -422,6 +422,7 @@ var (
 		{Name: "dns", Type: field.TypeString, Nullable: true},
 		{Name: "block", Type: field.TypeString, Nullable: true},
 		{Name: "outbound", Type: field.TypeString, Nullable: true},
+		{Name: "sse_heartbeat_interval", Type: field.TypeInt64, Nullable: true},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 	}

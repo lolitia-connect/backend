@@ -64,10 +64,7 @@ func StreamServerDownlinkEventsHandler(svcCtx *svc.ServiceContext) app.HandlerFu
 			return
 		}
 
-		reader, output := io.Pipe()
-		ctx.Response.Header.Set("X-Accel-Buffering", "no")
-		ctx.Response.Header.SetContentType("text/event-stream; charset=utf-8")
-		ctx.SetBodyStream(reader, -1)
+		output := setServerSSEBody(ctx)
 		go serveServerDownlinkStream(c, svcCtx, serverID, output, pubsub, messages, snapshot, command)
 	}
 }
@@ -128,7 +125,7 @@ func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, 
 		}
 	}
 
-	heartbeat := time.NewTicker(serverUpdateHeartbeatInterval)
+	heartbeat := startServerHeartbeat(ctx, svcCtx, serverID)
 	defer heartbeat.Stop()
 	aliveRefresh := time.NewTicker(30 * time.Second)
 	defer aliveRefresh.Stop()
@@ -151,6 +148,9 @@ func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, 
 			}
 			switch message.Payload {
 			case "cache":
+				if err := heartbeat.refresh(ctx, svcCtx, serverID, output); err != nil {
+					return
+				}
 				current, err := buildServerDownlinkSnapshot(ctx, svcCtx, serverID)
 				if err != nil {
 					logging.Sugar(logging.ModuleServer).Debugw("refresh server downlink snapshot skipped", zap.Int64("server_id", serverID), logging.Err(err))
@@ -191,6 +191,9 @@ func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, 
 				return
 			}
 		case <-cacheCatchup.C:
+			if err := heartbeat.refresh(ctx, svcCtx, serverID, output); err != nil {
+				return
+			}
 			current, err := buildServerDownlinkSnapshot(ctx, svcCtx, serverID)
 			if err != nil {
 				logging.Sugar(logging.ModuleServer).Debugw("refresh server downlink snapshot skipped", zap.Int64("server_id", serverID), logging.Err(err))
@@ -201,7 +204,7 @@ func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, 
 				return
 			}
 		case <-heartbeat.C:
-			if _, err := io.WriteString(output, ": keep-alive\n\n"); err != nil {
+			if err := writeServerHeartbeat(output); err != nil {
 				return
 			}
 		case <-resubscribe.C:

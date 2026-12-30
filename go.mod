@@ -11,7 +11,7 @@ require (
 	github.com/alibabacloud-go/dysmsapi-20170525/v2 v2.0.18
 	github.com/alibabacloud-go/tea v1.5.4
 	github.com/alicebob/miniredis/v2 v2.41.0
-	github.com/alipay/global-open-sdk-go v1.5.8
+	github.com/alipay/global-open-sdk-go v1.5.10
 	github.com/andybalholm/brotli v1.3.0
 	github.com/cloudwego/hertz v0.10.6
 	github.com/fatih/color v1.19.0

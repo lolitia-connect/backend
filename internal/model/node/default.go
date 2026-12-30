@@ -21,6 +21,7 @@ type (
 	serverModel interface {
 		InsertServer(ctx context.Context, data *Server) error
 		FindOneServer(ctx context.Context, id int64) (*Server, error)
+		ServerExists(ctx context.Context, id int64) (bool, error)
 		UpdateServer(ctx context.Context, data *Server) error
 		DeleteServer(ctx context.Context, id int64) error
 		FindServerConfigOverride(ctx context.Context, serverId int64) (*ServerConfigOverride, error)
@@ -90,6 +91,10 @@ func (m *defaultServerModel) FindOneServer(ctx context.Context, id int64) (*Serv
 		return nil, err
 	}
 	return entToServer(data), nil
+}
+
+func (m *defaultServerModel) ServerExists(ctx context.Context, id int64) (bool, error) {
+	return m.db.Server.Query().Where(entserver.ID(id)).Exist(ctx)
 }
 
 // UpdateServer writes the administrator-editable columns of a server.

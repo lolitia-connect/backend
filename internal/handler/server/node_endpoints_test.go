@@ -19,6 +19,7 @@ import (
 	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/ent/enttest"
 	serverlogic "github.com/perfect-panel/server/internal/logic/server"
+	"github.com/perfect-panel/server/internal/middleware"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
@@ -26,6 +27,8 @@ import (
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/redis/go-redis/v9"
 	"github.com/stretchr/testify/require"
+	"go.uber.org/zap"
+	"go.uber.org/zap/zaptest/observer"
 	"google.golang.org/protobuf/proto"
 	_ "modernc.org/sqlite"
 )
@@ -59,6 +62,7 @@ func newNodeHTTPFixture(t *testing.T) nodeHTTPFixture {
 	}))
 	server := client.Server.Create().SetName("HTTP node").SetProtocols(data.Protocols).SaveX(t.Context())
 	router := hertz.New()
+	router.Use(middleware.LoggerMiddleware(service))
 	v1 := router.Group("/v1/server", ServerMiddleware(service))
 	v1.GET("/config", GetServerConfigHandler(service))
 	v1.GET("/user", GetServerUserListHandler(service))
@@ -200,6 +204,31 @@ func TestNodeStatusJSONAcceptsLegacyAndOptionalMetadata(t *testing.T) {
 	require.EqualValues(t, 3, invalid.Disk)
 	require.GreaterOrEqual(t, invalid.UpdatedAt, before)
 	require.LessOrEqual(t, invalid.UpdatedAt, time.Now().UnixMilli())
+}
+
+func TestNodeStatusRejectsReportsForDeletedServer(t *testing.T) {
+	f := newNodeHTTPFixture(t)
+	ctx := t.Context()
+	require.NoError(t, f.service.Store.Ent().Server.DeleteOneID(f.serverID).Exec(ctx))
+	core, logs := observer.New(zap.ErrorLevel)
+	t.Cleanup(zap.ReplaceGlobals(zap.New(core)))
+
+	jsonType := ut.Header{Key: "Content-Type", Value: "application/json"}
+	response := f.request(http.MethodPost, f.v1("status"), []byte(`{"cpu":0.5}`), jsonType)
+	requireNodeResultCode(t, response, false, xerr.NodeNotExist)
+
+	payload, err := proto.Marshal(&serverv1.PushServerStatusRequest{Cpu: 0.5})
+	require.NoError(t, err)
+	response = f.request(http.MethodPost, f.v1("status"), payload,
+		ut.Header{Key: "Content-Type", Value: protobufContentType},
+		ut.Header{Key: "Accept", Value: protobufContentType},
+		ut.Header{Key: certificateSHA256Header, Value: strings.Repeat("ab", 32)})
+	requireNodeResultCode(t, response, true, xerr.NodeNotExist)
+
+	cached, err := f.service.Store.Node().StatusCache(ctx, f.serverID)
+	require.NoError(t, err)
+	require.Empty(t, cached)
+	require.Empty(t, logs.All(), "an expected rejection must not be logged as an error")
 }
 
 func TestDeviceRoutesEnforceLeaseAndReturnClientErrors(t *testing.T) {

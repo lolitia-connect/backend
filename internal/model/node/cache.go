@@ -17,6 +17,7 @@ type (
 	customCacheLogicModel interface {
 		StatusCache(ctx context.Context, serverId int64) (Status, error)
 		UpdateStatusCache(ctx context.Context, serverId int64, status *Status) error
+		DeleteStatusCache(ctx context.Context, serverId int64) error
 		OnlineUserSubscribe(ctx context.Context, serverId int64, protocol string) (OnlineUserSubscribe, error)
 		UpdateOnlineUserSubscribe(ctx context.Context, serverId int64, protocol string, subscribe OnlineUserSubscribe) error
 		OnlineUserSubscribeGlobal(ctx context.Context) (int64, error)

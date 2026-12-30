@@ -290,6 +290,41 @@ func TestServerStatusPersistsHeartbeatAndInvalidatesOnPinRotation(t *testing.T) 
 	require.Equal(t, status, unchanged)
 }
 
+func TestServerStatusDiscardsCacheWhenServerIsDeletedDuringReport(t *testing.T) {
+	for _, stage := range []string{"before heartbeat", "before certificate pin"} {
+		t.Run(stage, func(t *testing.T) {
+			ctx := t.Context()
+			service, server, cache := nodeLogicFixture(t, node.Protocol{Type: "trojan", Id: "edge", Enable: true, CertMode: "self"})
+			client := service.Store.Ent()
+			client.Server.Use(func(next ent.Mutator) ent.Mutator {
+				return ent.MutateFunc(func(ctx context.Context, mutation ent.Mutation) (ent.Value, error) {
+					if mutation.Op() != ent.OpUpdateOne {
+						return next.Mutate(ctx, mutation)
+					}
+					if stage == "before heartbeat" {
+						require.NoError(t, client.Server.DeleteOneID(server.ID).Exec(ctx))
+						return next.Mutate(ctx, mutation)
+					}
+					result, err := next.Mutate(ctx, mutation)
+					require.NoError(t, err)
+					require.NoError(t, client.Server.DeleteOneID(server.ID).Exec(ctx))
+					return result, nil
+				})
+			})
+			request := &types.ServerPushStatusRequest{
+				ServerCommon:  types.ServerCommon{ServerId: server.ID, Protocol: "trojan", ProtocolId: "edge"},
+				Cpu:           0.25,
+				CertPinSHA256: strings.Repeat("ab", 32),
+			}
+			err := NewServerPushStatusLogic(ctx, service).ServerPushStatus(request)
+			code, ok := xerr.CodeOf(err)
+			require.True(t, ok, "expected a rejection for a missing server, got %v", err)
+			require.Equal(t, xerr.NodeNotExist, code)
+			require.False(t, cache.Exists(fmt.Sprintf(node.StatusCacheKey, server.ID)))
+		})
+	}
+}
+
 func TestNodeReportsAndDeviceAccessUseEligibleSubscriptions(t *testing.T) {
 	ctx := t.Context()
 	service, server, cache := nodeLogicFixture(t,

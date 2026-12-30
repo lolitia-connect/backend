@@ -210,7 +210,7 @@ func TestNodeStatusRejectsReportsForDeletedServer(t *testing.T) {
 	f := newNodeHTTPFixture(t)
 	ctx := t.Context()
 	require.NoError(t, f.service.Store.Ent().Server.DeleteOneID(f.serverID).Exec(ctx))
-	core, logs := observer.New(zap.ErrorLevel)
+	core, logs := observer.New(zap.DebugLevel)
 	t.Cleanup(zap.ReplaceGlobals(zap.New(core)))
 
 	jsonType := ut.Header{Key: "Content-Type", Value: "application/json"}
@@ -228,7 +228,11 @@ func TestNodeStatusRejectsReportsForDeletedServer(t *testing.T) {
 	cached, err := f.service.Store.Node().StatusCache(ctx, f.serverID)
 	require.NoError(t, err)
 	require.Empty(t, cached)
-	require.Empty(t, logs.All(), "an expected rejection must not be logged as an error")
+	entries := logs.All()
+	require.Len(t, entries, 2, "each status report should produce one access record")
+	for _, entry := range entries {
+		require.Equal(t, zap.DebugLevel, entry.Level, "reports for deleted servers are routine skips")
+	}
 }
 
 func TestDeviceRoutesEnforceLeaseAndReturnClientErrors(t *testing.T) {

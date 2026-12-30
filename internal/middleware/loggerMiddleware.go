@@ -20,6 +20,8 @@ import (
 	"go.uber.org/zap/zapcore"
 )
 
+const serverStatusPath = "/v1/server/status"
+
 func LoggerMiddleware(svc *svc.ServiceContext) app.HandlerFunc {
 	return func(c context.Context, ctx *app.RequestContext) {
 		// Capture request metadata and store in context
@@ -63,10 +65,7 @@ func LoggerMiddleware(svc *svc.ServiceContext) app.HandlerFunc {
 		}
 		logs = append(logs, logging.DurationMS(cost))
 
-		// Access logging is the request boundary: the level is chosen here and
-		// nowhere else. Successful reads are debug-level because they dominate
-		// the volume; an expected 4xx-style rejection is info; anything a human
-		// has to act on is an error.
+		// Classify ordinary business rejections separately from routine skips and retries.
 		level, message := requestLogLevel(ctx, responseStatus)
 		zap.L().Log(level, message, logs...)
 
@@ -82,18 +81,31 @@ func LoggerMiddleware(svc *svc.ServiceContext) app.HandlerFunc {
 
 // requestLogLevel picks the single level for an access record.
 func requestLogLevel(ctx *app.RequestContext, status int) (zapcore.Level, string) {
-	if status >= 500 && status <= 599 && !isExpectedRetry(ctx) {
+	if status >= 500 && status <= 599 {
+		if isExpectedRetry(ctx) {
+			return zapcore.DebugLevel, "http request deferred"
+		}
 		return zapcore.ErrorLevel, "http request failed"
 	}
 	last := requestError(ctx)
 	switch {
 	case last == nil:
 		return zapcore.DebugLevel, "http request completed"
-	case isExpectedRetry(ctx), xerr.IsRejection(last):
+	case isStatusReportForMissingServer(ctx, last):
+		return zapcore.DebugLevel, "server status report skipped"
+	case xerr.IsRejection(last):
 		return zapcore.InfoLevel, "http request rejected"
 	default:
 		return zapcore.ErrorLevel, "http request failed"
 	}
+}
+
+func isStatusReportForMissingServer(ctx *app.RequestContext, err error) bool {
+	if string(ctx.Method()) != consts.MethodPost || string(ctx.Path()) != serverStatusPath {
+		return false
+	}
+	code, ok := xerr.CodeOf(err)
+	return ok && code == xerr.NodeNotExist
 }
 
 func requestError(ctx *app.RequestContext) error {
@@ -153,7 +165,7 @@ func isServerTelemetryPath(path string) bool {
 		return true
 	case path == "/v1/server/push":
 		return true
-	case path == "/v1/server/status":
+	case path == serverStatusPath:
 		return true
 	case strings.HasPrefix(path, "/v2/server/"):
 		return true

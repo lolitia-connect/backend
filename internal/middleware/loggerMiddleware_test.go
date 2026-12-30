@@ -23,9 +23,36 @@ func TestOnlyKnownRefreshRejectionDowngrades503(t *testing.T) {
 	if isExpectedRetry(ctx) {
 		t.Fatal("a genuine 503 was classified as an expected retry")
 	}
+	if level, _ := requestLogLevel(ctx, consts.StatusServiceUnavailable); level != zapcore.ErrorLevel {
+		t.Fatalf("genuine 503 log level = %v, want error", level)
+	}
 	ctx.Error(node.ErrServerBusy)
 	if !isExpectedRetry(ctx) {
 		t.Fatal("the node refresh refusal was classified as a service failure")
+	}
+	if level, _ := requestLogLevel(ctx, consts.StatusServiceUnavailable); level != zapcore.DebugLevel {
+		t.Fatalf("expected retry log level = %v, want debug", level)
+	}
+}
+
+func TestOtherBusinessRejectionsKeepInfoLevel(t *testing.T) {
+	for _, tc := range []struct {
+		method string
+		path   string
+		code   uint32
+	}{
+		{consts.MethodGet, "/v1/admin/server/detail", xerr.NodeNotExist},
+		{consts.MethodPost, "/v1/server/status", xerr.InvalidParams},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			ctx := app.NewContext(0)
+			ctx.Request.Header.SetMethod(tc.method)
+			ctx.Request.SetRequestURI(tc.path)
+			ctx.Error(xerr.NewErrCode(tc.code))
+			if level, _ := requestLogLevel(ctx, consts.StatusOK); level != zapcore.InfoLevel {
+				t.Fatalf("business rejection log level = %v, want info", level)
+			}
+		})
 	}
 }
 

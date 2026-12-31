@@ -66,6 +66,7 @@ Plugin support replies commit the message and the ticket status together on Mari
 - For bulk removal of coupons, documents, redemption codes, plans, plan groups, and users, send
   `ids` as an array of strings containing positive 64-bit integers. An invalid ID rejects the entire
   selection with business code `400` before any records are removed.
+- Coupon `registration_cutoff` is an optional Unix-millisecond timestamp. Registered users qualify at or before the cutoff; guests cannot use a restricted coupon. Omit the field on update to retain the saved cutoff, or send `0` to remove it.
 - Redemption codes are issued in one transaction per batch. A failed batch leaves zero new codes available for redemption.
 - The group configuration and recalculation status endpoints report progress as the number of successful plus failed assignments.
 - Quota campaign preview and creation apply the same positive 64-bit ID check to `subscribers`.

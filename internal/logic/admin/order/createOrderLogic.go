@@ -94,7 +94,7 @@ func (l *CreateOrderLogic) CreateOrder(req *types.CreateOrderRequest) error {
 				return xerr.NewErrCodeMsg(xerr.InvalidParams, "subscription plan does not exist")
 			}
 		}
-		if err := orderflow.ReserveCoupon(l.ctx, txStore, orderInfo); err != nil {
+		if err := orderflow.ReserveCoupon(l.ctx, txStore, orderInfo, owner); err != nil {
 			return err
 		}
 		if orderInfo.Type == order.TypeSubscribe {

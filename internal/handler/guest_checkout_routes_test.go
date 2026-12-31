@@ -21,6 +21,7 @@ import (
 	"github.com/perfect-panel/server/internal/model/order"
 	"github.com/perfect-panel/server/internal/orderstream"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/internal/usersession"
 	"github.com/perfect-panel/server/pkg/xerr"
 	worker "github.com/perfect-panel/server/queue/logic/order"
 	queue "github.com/perfect-panel/server/queue/types"
@@ -147,6 +148,53 @@ func TestPublishedCouponCanBeQuotedAndReservedWithinItsWindow(t *testing.T) {
 	funds := f.client.UserWallet.GetX(ctx, wallet.ID)
 	require.EqualValues(t, 900, funds.Balance)
 	require.Zero(t, funds.GiftAmount)
+}
+
+func TestCouponRegistrationCutoffAcrossCheckoutRoutes(t *testing.T) {
+	f := newRouteFixture(t)
+	ctx := t.Context()
+	f.startQueue()
+	cutoff := time.Now().AddDate(0, -1, 0).Truncate(time.Millisecond)
+	account := func(registeredAt time.Time) (int64, string) {
+		t.Helper()
+		member := f.client.User.Create().SetPassword("fixture").SetCreatedAt(registeredAt).SetEnable(true).SaveX(ctx)
+		f.client.UserWallet.Create().SetUserID(member.ID).SaveX(ctx)
+		token, err := usersession.Issue(ctx, f.service.Redis, f.service.Config.JwtAuth.AccessSecret, 300, member.ID, "", "email", "", "")
+		require.NoError(t, err)
+		return member.ID, token
+	}
+	oldID, oldSession := account(cutoff.Add(-time.Hour))
+	newID, newSession := account(cutoff.Add(time.Millisecond))
+	plan := f.client.Subscribe.Create().SetName("Monthly").SetUnitPrice(500).SetSell(true).SetInventory(4).SaveX(ctx)
+	method := f.client.Payment.Create().SetPlatform("Stripe").SetConfig(`{}`).SetEnable(true).SaveX(ctx)
+	voucher := f.client.Coupon.Create().SetCode("MEMBERS").SetType(2).SetDiscount(100).
+		SetExpireTime(time.Now().Add(time.Hour).UnixMilli()).SetRegistrationCutoff(cutoff.UnixMilli()).SaveX(ctx)
+	purchase := fmt.Sprintf(`{"subscribe_id":"%d","payment":"%d","quantity":1,"coupon":%q`, plan.ID, method.ID, voucher.Code)
+	post := func(path, session, body string, want uint32) json.RawMessage {
+		t.Helper()
+		return f.request(http.MethodPost, "/v1/public/"+path, session, body, want)
+	}
+	renewal := func(id int64) string {
+		t.Helper()
+		subscription := f.client.UserSubscribe.Create().SetUserID(id).SetOrderID(id).SetSubscribeID(plan.ID).SetStatus(1).SaveX(ctx)
+		return fmt.Sprintf(`{"user_subscribe_id":"%d","payment":"%d","quantity":1,"coupon":%q}`, subscription.ID, method.ID, voucher.Code)
+	}
+
+	post("order/pre", newSession, purchase+"}", xerr.CouponNotApplicable)
+	post("order/purchase", newSession, purchase+"}", xerr.CouponNotApplicable)
+	post("order/renewal", newSession, renewal(newID), xerr.CouponNotApplicable)
+	post("portal/pre", "", purchase+"}", xerr.CouponNotApplicable)
+	post("portal/purchase", "", purchase+`,"auth_type":"email","identifier":"cutoff-guest@example.test","password":"coupon-buyer-fixture"}`, xerr.CouponNotApplicable)
+	require.Zero(t, f.client.Order.Query().CountX(ctx))
+	require.Zero(t, f.client.Coupon.GetX(ctx, voucher.ID).UsedCount)
+	require.EqualValues(t, 4, f.client.Subscribe.GetX(ctx, plan.ID).Inventory)
+
+	var quote types.PreOrderResponse
+	require.NoError(t, json.Unmarshal(post("order/pre", oldSession, purchase+"}", http.StatusOK), &quote))
+	require.EqualValues(t, 100, quote.CouponDiscount)
+	post("order/purchase", oldSession, purchase+"}", http.StatusOK)
+	post("order/renewal", oldSession, renewal(oldID), http.StatusOK)
+	require.EqualValues(t, 2, f.client.Coupon.GetX(ctx, voucher.ID).UsedCount)
 }
 
 func TestGuestCheckoutDeliversSubscriptionAndAccountSession(t *testing.T) {

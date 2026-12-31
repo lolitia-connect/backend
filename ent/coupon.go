@@ -31,6 +31,8 @@ type Coupon struct {
 	StartTime int64 `json:"start_time,omitempty"`
 	// ExpireTime holds the value of the "expire_time" field.
 	ExpireTime int64 `json:"expire_time,omitempty"`
+	// RegistrationCutoff holds the value of the "registration_cutoff" field.
+	RegistrationCutoff int64 `json:"registration_cutoff,omitempty"`
 	// UserLimit holds the value of the "user_limit" field.
 	UserLimit int64 `json:"user_limit,omitempty"`
 	// Subscribe holds the value of the "subscribe" field.
@@ -53,7 +55,7 @@ func (*Coupon) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case coupon.FieldEnable:
 			values[i] = new(sql.NullBool)
-		case coupon.FieldID, coupon.FieldCount, coupon.FieldType, coupon.FieldDiscount, coupon.FieldStartTime, coupon.FieldExpireTime, coupon.FieldUserLimit, coupon.FieldUsedCount:
+		case coupon.FieldID, coupon.FieldCount, coupon.FieldType, coupon.FieldDiscount, coupon.FieldStartTime, coupon.FieldExpireTime, coupon.FieldRegistrationCutoff, coupon.FieldUserLimit, coupon.FieldUsedCount:
 			values[i] = new(sql.NullInt64)
 		case coupon.FieldName, coupon.FieldCode, coupon.FieldSubscribe:
 			values[i] = new(sql.NullString)
@@ -121,6 +123,12 @@ func (_m *Coupon) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field expire_time", values[i])
 			} else if value.Valid {
 				_m.ExpireTime = value.Int64
+			}
+		case coupon.FieldRegistrationCutoff:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field registration_cutoff", values[i])
+			} else if value.Valid {
+				_m.RegistrationCutoff = value.Int64
 			}
 		case coupon.FieldUserLimit:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
@@ -214,6 +222,9 @@ func (_m *Coupon) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("expire_time=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ExpireTime))
+	builder.WriteString(", ")
+	builder.WriteString("registration_cutoff=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RegistrationCutoff))
 	builder.WriteString(", ")
 	builder.WriteString("user_limit=")
 	builder.WriteString(fmt.Sprintf("%v", _m.UserLimit))

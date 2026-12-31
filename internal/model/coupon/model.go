@@ -13,7 +13,7 @@ import (
 
 type customCouponLogicModel interface {
 	UpdateCount(ctx context.Context, code string) error
-	ReserveUsage(ctx context.Context, code string) error
+	ReserveUsage(ctx context.Context, code string, registeredAt time.Time) error
 	ReleaseUsage(ctx context.Context, code string) error
 	QueryCouponListByPage(ctx context.Context, page, size int, subscribe int64, search string) (total int64, list []*Coupon, err error)
 	BatchDelete(ctx context.Context, ids []int64) error
@@ -72,13 +72,17 @@ func (m *customCouponModel) UpdateCount(ctx context.Context, code string) error 
 	return nil
 }
 
-func (m *customCouponModel) ReserveUsage(ctx context.Context, code string) error {
+func (m *customCouponModel) ReserveUsage(ctx context.Context, code string, registeredAt time.Time) error {
+	registration := entcoupon.RegistrationCutoff(0)
+	if !registeredAt.IsZero() {
+		registration = entcoupon.Or(registration, entcoupon.RegistrationCutoffGTE(minimumRegistrationCutoff(registeredAt)))
+	}
 	now := time.Now()
 	started := entcoupon.Or(entcoupon.StartTimeLTE(now.Unix()),
 		entcoupon.And(entcoupon.StartTimeGTE(millisecondTimestampFloor), entcoupon.StartTimeLTE(now.UnixMilli())))
 	unexpired := entcoupon.Or(entcoupon.ExpireTime(0), entcoupon.ExpireTimeGTE(now.UnixMilli()),
 		entcoupon.And(entcoupon.ExpireTimeLT(millisecondTimestampFloor), entcoupon.ExpireTimeGTE(now.Unix())))
-	affected, err := m.db.Coupon.Update().Where(entcoupon.Code(code), entcoupon.Enable(true), started, unexpired,
+	affected, err := m.db.Coupon.Update().Where(entcoupon.Code(code), entcoupon.Enable(true), started, unexpired, registration,
 		func(selector *entsql.Selector) {
 			selector.Where(entsql.Or(entsql.EQ(selector.C(entcoupon.FieldCount), 0),
 				entsql.ColumnsLT(selector.C(entcoupon.FieldUsedCount), selector.C(entcoupon.FieldCount))))

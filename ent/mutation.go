@@ -3088,33 +3088,35 @@ func (m *AuthMethodMutation) ResetEdge(name string) error {
 // CouponMutation represents an operation that mutates the Coupon nodes in the graph.
 type CouponMutation struct {
 	config
-	op             Op
-	typ            string
-	id             *int64
-	name           *string
-	code           *string
-	count          *int64
-	addcount       *int64
-	_type          *uint8
-	add_type       *int8
-	discount       *int64
-	adddiscount    *int64
-	start_time     *int64
-	addstart_time  *int64
-	expire_time    *int64
-	addexpire_time *int64
-	user_limit     *int64
-	adduser_limit  *int64
-	subscribe      *string
-	used_count     *int64
-	addused_count  *int64
-	enable         *bool
-	created_at     *time.Time
-	updated_at     *time.Time
-	clearedFields  map[string]struct{}
-	done           bool
-	oldValue       func(context.Context) (*Coupon, error)
-	predicates     []predicate.Coupon
+	op                     Op
+	typ                    string
+	id                     *int64
+	name                   *string
+	code                   *string
+	count                  *int64
+	addcount               *int64
+	_type                  *uint8
+	add_type               *int8
+	discount               *int64
+	adddiscount            *int64
+	start_time             *int64
+	addstart_time          *int64
+	expire_time            *int64
+	addexpire_time         *int64
+	registration_cutoff    *int64
+	addregistration_cutoff *int64
+	user_limit             *int64
+	adduser_limit          *int64
+	subscribe              *string
+	used_count             *int64
+	addused_count          *int64
+	enable                 *bool
+	created_at             *time.Time
+	updated_at             *time.Time
+	clearedFields          map[string]struct{}
+	done                   bool
+	oldValue               func(context.Context) (*Coupon, error)
+	predicates             []predicate.Coupon
 }
 
 var _ ent.Mutation = (*CouponMutation)(nil)
@@ -3573,6 +3575,62 @@ func (m *CouponMutation) ResetExpireTime() {
 	m.addexpire_time = nil
 }
 
+// SetRegistrationCutoff sets the "registration_cutoff" field.
+func (m *CouponMutation) SetRegistrationCutoff(i int64) {
+	m.registration_cutoff = &i
+	m.addregistration_cutoff = nil
+}
+
+// RegistrationCutoff returns the value of the "registration_cutoff" field in the mutation.
+func (m *CouponMutation) RegistrationCutoff() (r int64, exists bool) {
+	v := m.registration_cutoff
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRegistrationCutoff returns the old "registration_cutoff" field's value of the Coupon entity.
+// If the Coupon object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CouponMutation) OldRegistrationCutoff(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRegistrationCutoff is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRegistrationCutoff requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRegistrationCutoff: %w", err)
+	}
+	return oldValue.RegistrationCutoff, nil
+}
+
+// AddRegistrationCutoff adds i to the "registration_cutoff" field.
+func (m *CouponMutation) AddRegistrationCutoff(i int64) {
+	if m.addregistration_cutoff != nil {
+		*m.addregistration_cutoff += i
+	} else {
+		m.addregistration_cutoff = &i
+	}
+}
+
+// AddedRegistrationCutoff returns the value that was added to the "registration_cutoff" field in this mutation.
+func (m *CouponMutation) AddedRegistrationCutoff() (r int64, exists bool) {
+	v := m.addregistration_cutoff
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetRegistrationCutoff resets all changes to the "registration_cutoff" field.
+func (m *CouponMutation) ResetRegistrationCutoff() {
+	m.registration_cutoff = nil
+	m.addregistration_cutoff = nil
+}
+
 // SetUserLimit sets the "user_limit" field.
 func (m *CouponMutation) SetUserLimit(i int64) {
 	m.user_limit = &i
@@ -3863,7 +3921,7 @@ func (m *CouponMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *CouponMutation) Fields() []string {
-	fields := make([]string, 0, 13)
+	fields := make([]string, 0, 14)
 	if m.name != nil {
 		fields = append(fields, coupon.FieldName)
 	}
@@ -3884,6 +3942,9 @@ func (m *CouponMutation) Fields() []string {
 	}
 	if m.expire_time != nil {
 		fields = append(fields, coupon.FieldExpireTime)
+	}
+	if m.registration_cutoff != nil {
+		fields = append(fields, coupon.FieldRegistrationCutoff)
 	}
 	if m.user_limit != nil {
 		fields = append(fields, coupon.FieldUserLimit)
@@ -3925,6 +3986,8 @@ func (m *CouponMutation) Field(name string) (ent.Value, bool) {
 		return m.StartTime()
 	case coupon.FieldExpireTime:
 		return m.ExpireTime()
+	case coupon.FieldRegistrationCutoff:
+		return m.RegistrationCutoff()
 	case coupon.FieldUserLimit:
 		return m.UserLimit()
 	case coupon.FieldSubscribe:
@@ -3960,6 +4023,8 @@ func (m *CouponMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldStartTime(ctx)
 	case coupon.FieldExpireTime:
 		return m.OldExpireTime(ctx)
+	case coupon.FieldRegistrationCutoff:
+		return m.OldRegistrationCutoff(ctx)
 	case coupon.FieldUserLimit:
 		return m.OldUserLimit(ctx)
 	case coupon.FieldSubscribe:
@@ -4030,6 +4095,13 @@ func (m *CouponMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetExpireTime(v)
 		return nil
+	case coupon.FieldRegistrationCutoff:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRegistrationCutoff(v)
+		return nil
 	case coupon.FieldUserLimit:
 		v, ok := value.(int64)
 		if !ok {
@@ -4095,6 +4167,9 @@ func (m *CouponMutation) AddedFields() []string {
 	if m.addexpire_time != nil {
 		fields = append(fields, coupon.FieldExpireTime)
 	}
+	if m.addregistration_cutoff != nil {
+		fields = append(fields, coupon.FieldRegistrationCutoff)
+	}
 	if m.adduser_limit != nil {
 		fields = append(fields, coupon.FieldUserLimit)
 	}
@@ -4119,6 +4194,8 @@ func (m *CouponMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedStartTime()
 	case coupon.FieldExpireTime:
 		return m.AddedExpireTime()
+	case coupon.FieldRegistrationCutoff:
+		return m.AddedRegistrationCutoff()
 	case coupon.FieldUserLimit:
 		return m.AddedUserLimit()
 	case coupon.FieldUsedCount:
@@ -4166,6 +4243,13 @@ func (m *CouponMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddExpireTime(v)
+		return nil
+	case coupon.FieldRegistrationCutoff:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddRegistrationCutoff(v)
 		return nil
 	case coupon.FieldUserLimit:
 		v, ok := value.(int64)
@@ -4228,6 +4312,9 @@ func (m *CouponMutation) ResetField(name string) error {
 		return nil
 	case coupon.FieldExpireTime:
 		m.ResetExpireTime()
+		return nil
+	case coupon.FieldRegistrationCutoff:
+		m.ResetRegistrationCutoff()
 		return nil
 	case coupon.FieldUserLimit:
 		m.ResetUserLimit()

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/perfect-panel/server/internal/model/coupon"
 	"github.com/perfect-panel/server/internal/model/log"
@@ -125,7 +126,10 @@ func (model *adminCoupons) FindOneByCode(context.Context, string) (*coupon.Coupo
 	enabled := true
 	return &coupon.Coupon{Code: "SAVE", Enable: &enabled, Subscribe: "7", UserLimit: model.userLimit}, nil
 }
-func (model *adminCoupons) ReserveUsage(context.Context, string) error { model.used++; return nil }
+func (model *adminCoupons) ReserveUsage(context.Context, string, time.Time) error {
+	model.used++
+	return nil
+}
 
 type adminLogs struct {
 	log.Model
@@ -232,7 +236,7 @@ func TestGuestCouponLimitUsesDurableIdentityAndRollsBack(t *testing.T) {
 	current := &order.Order{Type: order.TypeSubscribe, SubscribeId: 7, Coupon: "SAVE", GuestAuthType: "email", GuestIdentifier: "guest@example.com"}
 	store.orders.guestCount = 1
 	err := store.InTx(context.Background(), func(transaction repository.Store) error {
-		return orderflow.ReserveCoupon(context.Background(), transaction, current)
+		return orderflow.ReserveCoupon(context.Background(), transaction, current, nil)
 	})
 	if err == nil || current.CouponReserved || store.coupons.used != 0 {
 		t.Fatal("guest limit bypassed or reservation retained")
@@ -242,7 +246,7 @@ func TestGuestCouponLimitUsesDurableIdentityAndRollsBack(t *testing.T) {
 	}
 	store.orders.guestCount = 0
 	if err := store.InTx(context.Background(), func(transaction repository.Store) error {
-		return orderflow.ReserveCoupon(context.Background(), transaction, current)
+		return orderflow.ReserveCoupon(context.Background(), transaction, current, nil)
 	}); err != nil {
 		t.Fatal(err)
 	}

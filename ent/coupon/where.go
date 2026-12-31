@@ -89,6 +89,11 @@ func ExpireTime(v int64) predicate.Coupon {
 	return predicate.Coupon(sql.FieldEQ(FieldExpireTime, v))
 }
 
+// RegistrationCutoff applies equality check predicate on the "registration_cutoff" field. It's identical to RegistrationCutoffEQ.
+func RegistrationCutoff(v int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldEQ(FieldRegistrationCutoff, v))
+}
+
 // UserLimit applies equality check predicate on the "user_limit" field. It's identical to UserLimitEQ.
 func UserLimit(v int64) predicate.Coupon {
 	return predicate.Coupon(sql.FieldEQ(FieldUserLimit, v))
@@ -447,6 +452,46 @@ func ExpireTimeLT(v int64) predicate.Coupon {
 // ExpireTimeLTE applies the LTE predicate on the "expire_time" field.
 func ExpireTimeLTE(v int64) predicate.Coupon {
 	return predicate.Coupon(sql.FieldLTE(FieldExpireTime, v))
+}
+
+// RegistrationCutoffEQ applies the EQ predicate on the "registration_cutoff" field.
+func RegistrationCutoffEQ(v int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldEQ(FieldRegistrationCutoff, v))
+}
+
+// RegistrationCutoffNEQ applies the NEQ predicate on the "registration_cutoff" field.
+func RegistrationCutoffNEQ(v int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldNEQ(FieldRegistrationCutoff, v))
+}
+
+// RegistrationCutoffIn applies the In predicate on the "registration_cutoff" field.
+func RegistrationCutoffIn(vs ...int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldIn(FieldRegistrationCutoff, vs...))
+}
+
+// RegistrationCutoffNotIn applies the NotIn predicate on the "registration_cutoff" field.
+func RegistrationCutoffNotIn(vs ...int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldNotIn(FieldRegistrationCutoff, vs...))
+}
+
+// RegistrationCutoffGT applies the GT predicate on the "registration_cutoff" field.
+func RegistrationCutoffGT(v int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldGT(FieldRegistrationCutoff, v))
+}
+
+// RegistrationCutoffGTE applies the GTE predicate on the "registration_cutoff" field.
+func RegistrationCutoffGTE(v int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldGTE(FieldRegistrationCutoff, v))
+}
+
+// RegistrationCutoffLT applies the LT predicate on the "registration_cutoff" field.
+func RegistrationCutoffLT(v int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldLT(FieldRegistrationCutoff, v))
+}
+
+// RegistrationCutoffLTE applies the LTE predicate on the "registration_cutoff" field.
+func RegistrationCutoffLTE(v int64) predicate.Coupon {
+	return predicate.Coupon(sql.FieldLTE(FieldRegistrationCutoff, v))
 }
 
 // UserLimitEQ applies the EQ predicate on the "user_limit" field.

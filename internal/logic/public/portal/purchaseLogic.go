@@ -103,6 +103,9 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 		if err := ensureCouponEnabled(couponInfo); err != nil {
 			return nil, err
 		}
+		if err := orderflow.CheckCouponRegistration(couponInfo, time.Time{}); err != nil {
+			return nil, err
+		}
 		if couponInfo.Count != 0 && couponInfo.Count <= couponInfo.UsedCount {
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.CouponInsufficientUsage), "coupon used")
 		}
@@ -189,7 +192,7 @@ func (l *PurchaseLogic) Purchase(req *types.PortalPurchaseRequest) (resp *types.
 		if err := store.Subscribe().ReserveInventory(l.ctx, sub.Id); err != nil {
 			return err
 		}
-		if err := orderflow.ReserveCoupon(l.ctx, store, orderInfo); err != nil {
+		if err := orderflow.ReserveCoupon(l.ctx, store, orderInfo, nil); err != nil {
 			return err
 		}
 

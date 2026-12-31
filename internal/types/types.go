@@ -254,20 +254,21 @@ type ConnectionRecords struct {
 }
 
 type Coupon struct {
-	Id         int64    `json:"id,string"`
-	Name       string   `json:"name"`
-	Code       string   `json:"code"`
-	Count      int64    `json:"count"`
-	Type       uint8    `json:"type"`
-	Discount   int64    `json:"discount"`
-	StartTime  int64    `json:"start_time"`
-	ExpireTime int64    `json:"expire_time"`
-	UserLimit  int64    `json:"user_limit"`
-	Subscribe  []string `json:"subscribe"`
-	UsedCount  int64    `json:"used_count"`
-	Enable     bool     `json:"enable"`
-	CreatedAt  int64    `json:"created_at"`
-	UpdatedAt  int64    `json:"updated_at"`
+	Id                 int64    `json:"id,string"`
+	Name               string   `json:"name"`
+	Code               string   `json:"code"`
+	Count              int64    `json:"count"`
+	Type               uint8    `json:"type"`
+	Discount           int64    `json:"discount"`
+	StartTime          int64    `json:"start_time"`
+	ExpireTime         int64    `json:"expire_time"`
+	RegistrationCutoff int64    `json:"registration_cutoff"`
+	UserLimit          int64    `json:"user_limit"`
+	Subscribe          []string `json:"subscribe"`
+	UsedCount          int64    `json:"used_count"`
+	Enable             bool     `json:"enable"`
+	CreatedAt          int64    `json:"created_at"`
+	UpdatedAt          int64    `json:"updated_at"`
 }
 
 type CreateAdsRequest struct {
@@ -299,17 +300,18 @@ type CreateBatchSendEmailTaskRequest struct {
 }
 
 type CreateCouponRequest struct {
-	Name       string   `json:"name" validate:"required"`
-	Code       string   `json:"code,omitempty"`
-	Count      int64    `json:"count,omitempty"`
-	Type       uint8    `json:"type" validate:"required"`
-	Discount   int64    `json:"discount" validate:"required"`
-	StartTime  int64    `json:"start_time" validate:"required"`
-	ExpireTime int64    `json:"expire_time" validate:"required"`
-	UserLimit  int64    `json:"user_limit,omitempty"`
-	Subscribe  []string `json:"subscribe,omitempty"`
-	UsedCount  int64    `json:"used_count,omitempty"`
-	Enable     *bool    `json:"enable,omitempty"`
+	Name               string   `json:"name" validate:"required"`
+	Code               string   `json:"code,omitempty"`
+	Count              int64    `json:"count,omitempty"`
+	Type               uint8    `json:"type" validate:"required"`
+	Discount           int64    `json:"discount" validate:"required"`
+	StartTime          int64    `json:"start_time" validate:"required"`
+	ExpireTime         int64    `json:"expire_time" validate:"required"`
+	RegistrationCutoff *int64   `json:"registration_cutoff,omitempty" validate:"omitempty,gte=0,lte=253402300799999"`
+	UserLimit          int64    `json:"user_limit,omitempty"`
+	Subscribe          []string `json:"subscribe,omitempty"`
+	UsedCount          int64    `json:"used_count,omitempty"`
+	Enable             *bool    `json:"enable,omitempty"`
 }
 
 type CreateDocumentRequest struct {
@@ -2907,18 +2909,19 @@ type UpdateBindMobileRequest struct {
 }
 
 type UpdateCouponRequest struct {
-	Id         int64    `json:"id,string" validate:"required"`
-	Name       string   `json:"name" validate:"required"`
-	Code       string   `json:"code,omitempty"`
-	Count      int64    `json:"count,omitempty"`
-	Type       uint8    `json:"type" validate:"required"`
-	Discount   int64    `json:"discount" validate:"required"`
-	StartTime  int64    `json:"start_time" validate:"required"`
-	ExpireTime int64    `json:"expire_time" validate:"required"`
-	UserLimit  int64    `json:"user_limit,omitempty"`
-	Subscribe  []string `json:"subscribe,omitempty"`
-	UsedCount  int64    `json:"used_count,omitempty"`
-	Enable     *bool    `json:"enable,omitempty"`
+	Id                 int64    `json:"id,string" validate:"required"`
+	Name               string   `json:"name" validate:"required"`
+	Code               string   `json:"code,omitempty"`
+	Count              int64    `json:"count,omitempty"`
+	Type               uint8    `json:"type" validate:"required"`
+	Discount           int64    `json:"discount" validate:"required"`
+	StartTime          int64    `json:"start_time" validate:"required"`
+	ExpireTime         int64    `json:"expire_time" validate:"required"`
+	RegistrationCutoff *int64   `json:"registration_cutoff,omitempty" validate:"omitempty,gte=0,lte=253402300799999"`
+	UserLimit          int64    `json:"user_limit,omitempty"`
+	Subscribe          []string `json:"subscribe,omitempty"`
+	UsedCount          int64    `json:"used_count,omitempty"`
+	Enable             *bool    `json:"enable,omitempty"`
 }
 
 type UpdateDocumentRequest struct {

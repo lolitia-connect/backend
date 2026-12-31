@@ -161,6 +161,27 @@ func (_u *CouponUpdate) AddExpireTime(v int64) *CouponUpdate {
 	return _u
 }
 
+// SetRegistrationCutoff sets the "registration_cutoff" field.
+func (_u *CouponUpdate) SetRegistrationCutoff(v int64) *CouponUpdate {
+	_u.mutation.ResetRegistrationCutoff()
+	_u.mutation.SetRegistrationCutoff(v)
+	return _u
+}
+
+// SetNillableRegistrationCutoff sets the "registration_cutoff" field if the given value is not nil.
+func (_u *CouponUpdate) SetNillableRegistrationCutoff(v *int64) *CouponUpdate {
+	if v != nil {
+		_u.SetRegistrationCutoff(*v)
+	}
+	return _u
+}
+
+// AddRegistrationCutoff adds value to the "registration_cutoff" field.
+func (_u *CouponUpdate) AddRegistrationCutoff(v int64) *CouponUpdate {
+	_u.mutation.AddRegistrationCutoff(v)
+	return _u
+}
+
 // SetUserLimit sets the "user_limit" field.
 func (_u *CouponUpdate) SetUserLimit(v int64) *CouponUpdate {
 	_u.mutation.ResetUserLimit()
@@ -322,6 +343,12 @@ func (_u *CouponUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedExpireTime(); ok {
 		_spec.AddField(coupon.FieldExpireTime, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.RegistrationCutoff(); ok {
+		_spec.SetField(coupon.FieldRegistrationCutoff, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedRegistrationCutoff(); ok {
+		_spec.AddField(coupon.FieldRegistrationCutoff, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.UserLimit(); ok {
 		_spec.SetField(coupon.FieldUserLimit, field.TypeInt64, value)
@@ -494,6 +521,27 @@ func (_u *CouponUpdateOne) SetNillableExpireTime(v *int64) *CouponUpdateOne {
 // AddExpireTime adds value to the "expire_time" field.
 func (_u *CouponUpdateOne) AddExpireTime(v int64) *CouponUpdateOne {
 	_u.mutation.AddExpireTime(v)
+	return _u
+}
+
+// SetRegistrationCutoff sets the "registration_cutoff" field.
+func (_u *CouponUpdateOne) SetRegistrationCutoff(v int64) *CouponUpdateOne {
+	_u.mutation.ResetRegistrationCutoff()
+	_u.mutation.SetRegistrationCutoff(v)
+	return _u
+}
+
+// SetNillableRegistrationCutoff sets the "registration_cutoff" field if the given value is not nil.
+func (_u *CouponUpdateOne) SetNillableRegistrationCutoff(v *int64) *CouponUpdateOne {
+	if v != nil {
+		_u.SetRegistrationCutoff(*v)
+	}
+	return _u
+}
+
+// AddRegistrationCutoff adds value to the "registration_cutoff" field.
+func (_u *CouponUpdateOne) AddRegistrationCutoff(v int64) *CouponUpdateOne {
+	_u.mutation.AddRegistrationCutoff(v)
 	return _u
 }
 
@@ -688,6 +736,12 @@ func (_u *CouponUpdateOne) sqlSave(ctx context.Context) (_node *Coupon, err erro
 	}
 	if value, ok := _u.mutation.AddedExpireTime(); ok {
 		_spec.AddField(coupon.FieldExpireTime, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.RegistrationCutoff(); ok {
+		_spec.SetField(coupon.FieldRegistrationCutoff, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedRegistrationCutoff(); ok {
+		_spec.AddField(coupon.FieldRegistrationCutoff, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.UserLimit(); ok {
 		_spec.SetField(coupon.FieldUserLimit, field.TypeInt64, value)

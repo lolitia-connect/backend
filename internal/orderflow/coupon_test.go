@@ -11,6 +11,7 @@ import (
 	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/ent/enttest"
 	"github.com/perfect-panel/server/internal/model/order"
+	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/pkg/xerr"
 	_ "modernc.org/sqlite"
@@ -28,10 +29,13 @@ func TestReserveCouponEligibilityAndRollback(t *testing.T) {
 	store := repository.NewStore(client, nil)
 
 	now := time.Now()
+	cutoff := now.Add(-24 * time.Hour).Truncate(time.Millisecond)
+	restricted := func(c *ent.CouponCreate) *ent.CouponCreate { return c.SetRegistrationCutoff(cutoff.UnixMilli()) }
 	for _, tc := range []struct {
 		name          string
 		configure     func(*ent.CouponCreate) *ent.CouponCreate
 		purchase      order.Order
+		owner         *user.User
 		existing      func(*ent.OrderCreate) *ent.OrderCreate
 		wantCode      uint32
 		wantExhausted bool
@@ -60,6 +64,22 @@ func TestReserveCouponEligibilityAndRollback(t *testing.T) {
 		},
 		{name: "guest with no identity", configure: func(c *ent.CouponCreate) *ent.CouponCreate { return c.SetUserLimit(1) }, wantCode: xerr.CouponInsufficientUsage},
 		{
+			name: "registration at cutoff", configure: restricted, purchase: order.Order{UserId: 7},
+			owner: &user.User{Id: 7, CreatedAt: cutoff}, wantUsed: 1,
+		},
+		{
+			name: "registration after cutoff", configure: restricted, purchase: order.Order{UserId: 7},
+			owner: &user.User{Id: 7, CreatedAt: cutoff.Add(time.Microsecond)}, wantCode: xerr.CouponNotApplicable,
+		},
+		{
+			name: "unknown registration time", configure: restricted, purchase: order.Order{UserId: 7},
+			owner: &user.User{Id: 7}, wantCode: xerr.CouponNotApplicable,
+		},
+		{
+			name: "guest with restricted coupon", configure: restricted,
+			purchase: order.Order{GuestAuthType: "email", GuestIdentifier: "buyer@example.com"}, wantCode: xerr.CouponNotApplicable,
+		},
+		{
 			name:      "eligible account and allowed plan",
 			configure: func(c *ent.CouponCreate) *ent.CouponCreate { return c.SetSubscribe("12,30").SetUserLimit(1) },
 			purchase:  order.Order{SubscribeId: 12, UserId: 7},
@@ -74,7 +94,7 @@ func TestReserveCouponEligibilityAndRollback(t *testing.T) {
 			}
 			purchase := tc.purchase
 			purchase.Coupon = coupon.Code
-			err := store.InTx(ctx, func(tx repository.Store) error { return ReserveCoupon(ctx, tx, &purchase) })
+			err := store.InTx(ctx, func(tx repository.Store) error { return ReserveCoupon(ctx, tx, &purchase, tc.owner) })
 			switch {
 			case tc.wantCode != 0:
 				var codeErr *xerr.CodeError
@@ -94,11 +114,22 @@ func TestReserveCouponEligibilityAndRollback(t *testing.T) {
 		})
 	}
 
-	if err := ReserveCoupon(ctx, store, &order.Order{Coupon: "missing"}); !ent.IsNotFound(err) {
+	t.Run("usage update enforces the stored cutoff", func(t *testing.T) {
+		voucher := client.Coupon.Create().SetCode("changed cutoff").SaveX(ctx)
+		client.Coupon.UpdateOneID(voucher.ID).SetRegistrationCutoff(cutoff.UnixMilli()).SaveX(ctx)
+		if err := store.Coupon().ReserveUsage(ctx, voucher.Code, cutoff.Add(time.Microsecond)); err == nil {
+			t.Fatal("reserved usage with a registration after the stored cutoff")
+		}
+		if got := client.Coupon.GetX(ctx, voucher.ID).UsedCount; got != 0 {
+			t.Fatalf("failed reservation changed used count to %d", got)
+		}
+	})
+
+	if err := ReserveCoupon(ctx, store, &order.Order{Coupon: "missing"}, nil); !ent.IsNotFound(err) {
 		t.Fatalf("missing coupon error = %v, want not found", err)
 	}
 	purchase := &order.Order{}
-	if err := ReserveCoupon(ctx, nil, purchase); err != nil || purchase.CouponReserved {
+	if err := ReserveCoupon(ctx, nil, purchase, nil); err != nil || purchase.CouponReserved {
 		t.Fatalf("checkout without a coupon mutated the order or failed: %+v, %v", purchase, err)
 	}
 }

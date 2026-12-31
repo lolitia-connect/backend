@@ -27,6 +27,8 @@ const (
 	FieldStartTime = "start_time"
 	// FieldExpireTime holds the string denoting the expire_time field in the database.
 	FieldExpireTime = "expire_time"
+	// FieldRegistrationCutoff holds the string denoting the registration_cutoff field in the database.
+	FieldRegistrationCutoff = "registration_cutoff"
 	// FieldUserLimit holds the string denoting the user_limit field in the database.
 	FieldUserLimit = "user_limit"
 	// FieldSubscribe holds the string denoting the subscribe field in the database.
@@ -53,6 +55,7 @@ var Columns = []string{
 	FieldDiscount,
 	FieldStartTime,
 	FieldExpireTime,
+	FieldRegistrationCutoff,
 	FieldUserLimit,
 	FieldSubscribe,
 	FieldUsedCount,
@@ -86,6 +89,8 @@ var (
 	DefaultStartTime int64
 	// DefaultExpireTime holds the default value on creation for the "expire_time" field.
 	DefaultExpireTime int64
+	// DefaultRegistrationCutoff holds the default value on creation for the "registration_cutoff" field.
+	DefaultRegistrationCutoff int64
 	// DefaultUserLimit holds the default value on creation for the "user_limit" field.
 	DefaultUserLimit int64
 	// DefaultSubscribe holds the default value on creation for the "subscribe" field.
@@ -143,6 +148,11 @@ func ByStartTime(opts ...sql.OrderTermOption) OrderOption {
 // ByExpireTime orders the results by the expire_time field.
 func ByExpireTime(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldExpireTime, opts...).ToFunc()
+}
+
+// ByRegistrationCutoff orders the results by the registration_cutoff field.
+func ByRegistrationCutoff(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegistrationCutoff, opts...).ToFunc()
 }
 
 // ByUserLimit orders the results by the user_limit field.

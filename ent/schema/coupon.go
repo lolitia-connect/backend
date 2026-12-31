@@ -31,6 +31,7 @@ func (Coupon) Fields() []ent.Field {
 		field.Int64("discount").StorageKey("discount").Default(0),
 		field.Int64("start_time").StorageKey("start_time").Default(0),
 		field.Int64("expire_time").StorageKey("expire_time").Default(0),
+		field.Int64("registration_cutoff").StorageKey("registration_cutoff").Default(0),
 		field.Int64("user_limit").StorageKey("user_limit").Default(0),
 		field.String("subscribe").StorageKey("subscribe").Default(""),
 		field.Int64("used_count").StorageKey("used_count").Default(0),

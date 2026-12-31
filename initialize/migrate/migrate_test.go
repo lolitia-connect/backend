@@ -50,11 +50,16 @@ func TestMySQLSubscriptionResourceMigrations(t *testing.T) {
 	database, err := sql.Open("mysql", testConfig.FormatDSN())
 	require.NoError(t, err)
 	defer database.Close()
+	_, err = database.ExecContext(ctx, `INSERT INTO coupon (code) VALUES ('before-registration-cutoff')`)
+	require.NoError(t, err)
 	require.NoError(t, migration.Up())
 	version, dirty, err := migration.Version()
 	require.NoError(t, err)
 	require.False(t, dirty)
-	require.EqualValues(t, 2181, version)
+	require.EqualValues(t, 2182, version)
+	var cutoff int64
+	require.NoError(t, database.QueryRowContext(ctx, `SELECT registration_cutoff FROM coupon WHERE code = 'before-registration-cutoff'`).Scan(&cutoff))
+	require.Zero(t, cutoff, "existing coupons have no registration restriction")
 	var inherited sql.NullInt64
 	require.NoError(t, database.QueryRowContext(ctx, `SELECT MAX(sse_heartbeat_interval) FROM server_config_overrides`).Scan(&inherited))
 	require.False(t, inherited.Valid, "existing servers inherit the global interval by default")

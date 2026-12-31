@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
 
 	"entgo.io/ent/dialect"
@@ -64,7 +65,8 @@ func TestCouponHandlersManageAndFilterPersistedCoupons(t *testing.T) {
 		return response
 	}
 
-	const create = `{"name":"Launch offer","code":"LAUNCH","type":1,"discount":250,"start_time":1,"expire_time":2147483647,"subscribe":["12","34"]}`
+	const cutoff = 1764547200000
+	create := fmt.Sprintf(`{"name":"Launch offer","code":"LAUNCH","type":1,"discount":250,"start_time":1,"expire_time":2147483647,"registration_cutoff":%d,"subscribe":["12","34"]}`, cutoff)
 	request(CreateCouponHandler(service), http.MethodPost, path, create, http.StatusOK)
 	request(CreateCouponHandler(service), http.MethodPost, path, create, xerr.DatabaseInsertError)
 	request(CreateCouponHandler(service), http.MethodPost, path, `{"name":"Launch invalid"}`, xerr.InvalidParams)
@@ -73,14 +75,14 @@ func TestCouponHandlersManageAndFilterPersistedCoupons(t *testing.T) {
 		t.Fatalf("pagination after duplicate and invalid create: %+v", got)
 	}
 	launch := list("&subscribe=12&search=LAU")
-	if launch.Total != 1 || len(launch.List) != 1 || launch.List[0].Code != "LAUNCH" || launch.List[0].Discount != 250 || !launch.List[0].Enable || !slices.Equal(launch.List[0].Subscribe, []string{"12", "34"}) {
+	if launch.Total != 1 || len(launch.List) != 1 || launch.List[0].Code != "LAUNCH" || launch.List[0].Discount != 250 || !launch.List[0].Enable || launch.List[0].RegistrationCutoff != cutoff || !slices.Equal(launch.List[0].Subscribe, []string{"12", "34"}) {
 		t.Fatalf("filtered launch coupon: %+v", launch)
 	}
 	if got := list("&subscribe=12"); got.Total != 1 {
 		t.Fatalf("plan filter matched a partial plan ID: %+v", got)
 	}
 	holiday := list("&subscribe=123")
-	if holiday.Total != 1 || len(holiday.List) != 1 || holiday.List[0].Code == "" || holiday.List[0].Code == "LAUNCH" {
+	if holiday.Total != 1 || len(holiday.List) != 1 || holiday.List[0].Code == "" || holiday.List[0].Code == "LAUNCH" || holiday.List[0].RegistrationCutoff != 0 {
 		t.Fatalf("coupon with generated code: %+v", holiday)
 	}
 
@@ -90,8 +92,23 @@ func TestCouponHandlersManageAndFilterPersistedCoupons(t *testing.T) {
 	if got := list("&subscribe=12"); got.Total != 0 {
 		t.Fatalf("old plan still matched after update: %+v", got)
 	}
-	if got := list("&subscribe=34"); got.Total != 1 || len(got.List) != 1 || got.List[0].Id != id || got.List[0].Enable || got.List[0].Discount != 300 {
+	if got := list("&subscribe=34"); got.Total != 1 || len(got.List) != 1 || got.List[0].Id != id || got.List[0].Enable || got.List[0].Discount != 300 || got.List[0].RegistrationCutoff != cutoff {
 		t.Fatalf("updated coupon: %+v", got)
+	}
+	for _, tc := range []struct {
+		cutoff   int64
+		wantCode uint32
+		want     int64
+	}{
+		{cutoff: -1, wantCode: xerr.InvalidParams, want: cutoff},
+		{cutoff: cutoff + 1, wantCode: http.StatusOK, want: cutoff + 1},
+		{cutoff: 0, wantCode: http.StatusOK},
+	} {
+		body := fmt.Sprintf(`%s,"registration_cutoff":%d}`, strings.TrimSuffix(update, "}"), tc.cutoff)
+		request(UpdateCouponHandler(service), http.MethodPut, path, body, tc.wantCode)
+		if got := list("&search=LAU").List[0].RegistrationCutoff; got != tc.want {
+			t.Fatalf("updating registration cutoff to %d persisted %d, want %d", tc.cutoff, got, tc.want)
+		}
 	}
 
 	request(DeleteCouponHandler(service), http.MethodDelete, path, fmt.Sprintf(`{"id":%d}`, id), xerr.InvalidParams)

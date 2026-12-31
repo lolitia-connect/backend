@@ -112,6 +112,7 @@ var (
 		{Name: "discount", Type: field.TypeInt64, Default: 0},
 		{Name: "start_time", Type: field.TypeInt64, Default: 0},
 		{Name: "expire_time", Type: field.TypeInt64, Default: 0},
+		{Name: "registration_cutoff", Type: field.TypeInt64, Default: 0},
 		{Name: "user_limit", Type: field.TypeInt64, Default: 0},
 		{Name: "subscribe", Type: field.TypeString, Default: ""},
 		{Name: "used_count", Type: field.TypeInt64, Default: 0},

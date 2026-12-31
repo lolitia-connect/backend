@@ -54,7 +54,7 @@ func TestCouponAdministrationMaintainsPlanScopeAndUsage(t *testing.T) {
 		t.Fatalf("coupon search for plan 2 = %+v, %v", result, err)
 	}
 	store := service.Store.Coupon()
-	if err := store.ReserveUsage(ctx, fixture.Code); err != nil {
+	if err := store.ReserveUsage(ctx, fixture.Code, time.Time{}); err != nil {
 		t.Fatal(err)
 	}
 	update := NewUpdateCouponLogic(ctx, service)
@@ -68,7 +68,7 @@ func TestCouponAdministrationMaintainsPlanScopeAndUsage(t *testing.T) {
 	if err := update.UpdateCoupon(request); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.ReserveUsage(ctx, first.Code); err == nil {
+	if err := store.ReserveUsage(ctx, first.Code, time.Time{}); err == nil {
 		t.Fatal("disabled coupon was still redeemable")
 	}
 	updated := client.Coupon.GetX(ctx, first.ID)

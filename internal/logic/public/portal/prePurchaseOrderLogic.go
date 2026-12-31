@@ -3,12 +3,13 @@ package portal
 import (
 	"context"
 	"encoding/json"
+	"time"
+
 	"github.com/perfect-panel/server/ent"
-
-	"github.com/perfect-panel/server/pkg/tool"
-
+	"github.com/perfect-panel/server/internal/orderflow"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
+	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
@@ -55,6 +56,9 @@ func (l *PrePurchaseOrderLogic) PrePurchaseOrder(req *types.PrePurchaseOrderRequ
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find coupon error: %v", err.Error())
 		}
 		if err := ensureCouponEnabled(couponInfo); err != nil {
+			return nil, err
+		}
+		if err := orderflow.CheckCouponRegistration(couponInfo, time.Time{}); err != nil {
 			return nil, err
 		}
 		if couponInfo.Count != 0 && couponInfo.Count <= couponInfo.UsedCount {

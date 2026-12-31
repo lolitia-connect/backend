@@ -12,6 +12,7 @@ import (
 	"github.com/perfect-panel/server/pkg/constant"
 
 	"github.com/perfect-panel/server/internal/model/user"
+	"github.com/perfect-panel/server/internal/orderflow"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/xerr"
@@ -89,6 +90,9 @@ func (l *PreCreateOrderLogic) PreCreateOrder(req *types.PurchaseOrderRequest) (r
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find coupon error: %v", err.Error())
 		}
 		if err := ensureCouponEnabled(couponInfo); err != nil {
+			return nil, err
+		}
+		if err := orderflow.CheckCouponRegistration(couponInfo, u.CreatedAt); err != nil {
 			return nil, err
 		}
 		if couponInfo.Count > 0 && couponInfo.Count <= couponInfo.UsedCount {

@@ -122,6 +122,9 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 		if err := ensureCouponEnabled(couponInfo); err != nil {
 			return nil, err
 		}
+		if err := orderflow.CheckCouponRegistration(couponInfo, u.CreatedAt); err != nil {
+			return nil, err
+		}
 		if couponInfo.Count != 0 && couponInfo.Count <= couponInfo.UsedCount {
 			return nil, errors.Wrapf(xerr.NewErrCode(xerr.CouponInsufficientUsage), "coupon used")
 		}
@@ -239,7 +242,7 @@ func (l *RenewalLogic) Renewal(req *types.RenewalOrderRequest) (resp *types.Rene
 			}
 		}
 		// insert order
-		if err := orderflow.ReserveCoupon(l.ctx, txStore, &orderInfo); err != nil {
+		if err := orderflow.ReserveCoupon(l.ctx, txStore, &orderInfo, u); err != nil {
 			return err
 		}
 		if err = txStore.Order().Insert(l.ctx, &orderInfo); err != nil {

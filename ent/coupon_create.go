@@ -118,6 +118,20 @@ func (_c *CouponCreate) SetNillableExpireTime(v *int64) *CouponCreate {
 	return _c
 }
 
+// SetRegistrationCutoff sets the "registration_cutoff" field.
+func (_c *CouponCreate) SetRegistrationCutoff(v int64) *CouponCreate {
+	_c.mutation.SetRegistrationCutoff(v)
+	return _c
+}
+
+// SetNillableRegistrationCutoff sets the "registration_cutoff" field if the given value is not nil.
+func (_c *CouponCreate) SetNillableRegistrationCutoff(v *int64) *CouponCreate {
+	if v != nil {
+		_c.SetRegistrationCutoff(*v)
+	}
+	return _c
+}
+
 // SetUserLimit sets the "user_limit" field.
 func (_c *CouponCreate) SetUserLimit(v int64) *CouponCreate {
 	_c.mutation.SetUserLimit(v)
@@ -271,6 +285,10 @@ func (_c *CouponCreate) defaults() {
 		v := coupon.DefaultExpireTime
 		_c.mutation.SetExpireTime(v)
 	}
+	if _, ok := _c.mutation.RegistrationCutoff(); !ok {
+		v := coupon.DefaultRegistrationCutoff
+		_c.mutation.SetRegistrationCutoff(v)
+	}
 	if _, ok := _c.mutation.UserLimit(); !ok {
 		v := coupon.DefaultUserLimit
 		_c.mutation.SetUserLimit(v)
@@ -319,6 +337,9 @@ func (_c *CouponCreate) check() error {
 	}
 	if _, ok := _c.mutation.ExpireTime(); !ok {
 		return &ValidationError{Name: "expire_time", err: errors.New(`ent: missing required field "Coupon.expire_time"`)}
+	}
+	if _, ok := _c.mutation.RegistrationCutoff(); !ok {
+		return &ValidationError{Name: "registration_cutoff", err: errors.New(`ent: missing required field "Coupon.registration_cutoff"`)}
 	}
 	if _, ok := _c.mutation.UserLimit(); !ok {
 		return &ValidationError{Name: "user_limit", err: errors.New(`ent: missing required field "Coupon.user_limit"`)}
@@ -397,6 +418,10 @@ func (_c *CouponCreate) createSpec() (*Coupon, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.ExpireTime(); ok {
 		_spec.SetField(coupon.FieldExpireTime, field.TypeInt64, value)
 		_node.ExpireTime = value
+	}
+	if value, ok := _c.mutation.RegistrationCutoff(); ok {
+		_spec.SetField(coupon.FieldRegistrationCutoff, field.TypeInt64, value)
+		_node.RegistrationCutoff = value
 	}
 	if value, ok := _c.mutation.UserLimit(); ok {
 		_spec.SetField(coupon.FieldUserLimit, field.TypeInt64, value)

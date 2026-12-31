@@ -236,28 +236,32 @@ func init() {
 	couponDescExpireTime := couponFields[7].Descriptor()
 	// coupon.DefaultExpireTime holds the default value on creation for the expire_time field.
 	coupon.DefaultExpireTime = couponDescExpireTime.Default.(int64)
+	// couponDescRegistrationCutoff is the schema descriptor for registration_cutoff field.
+	couponDescRegistrationCutoff := couponFields[8].Descriptor()
+	// coupon.DefaultRegistrationCutoff holds the default value on creation for the registration_cutoff field.
+	coupon.DefaultRegistrationCutoff = couponDescRegistrationCutoff.Default.(int64)
 	// couponDescUserLimit is the schema descriptor for user_limit field.
-	couponDescUserLimit := couponFields[8].Descriptor()
+	couponDescUserLimit := couponFields[9].Descriptor()
 	// coupon.DefaultUserLimit holds the default value on creation for the user_limit field.
 	coupon.DefaultUserLimit = couponDescUserLimit.Default.(int64)
 	// couponDescSubscribe is the schema descriptor for subscribe field.
-	couponDescSubscribe := couponFields[9].Descriptor()
+	couponDescSubscribe := couponFields[10].Descriptor()
 	// coupon.DefaultSubscribe holds the default value on creation for the subscribe field.
 	coupon.DefaultSubscribe = couponDescSubscribe.Default.(string)
 	// couponDescUsedCount is the schema descriptor for used_count field.
-	couponDescUsedCount := couponFields[10].Descriptor()
+	couponDescUsedCount := couponFields[11].Descriptor()
 	// coupon.DefaultUsedCount holds the default value on creation for the used_count field.
 	coupon.DefaultUsedCount = couponDescUsedCount.Default.(int64)
 	// couponDescEnable is the schema descriptor for enable field.
-	couponDescEnable := couponFields[11].Descriptor()
+	couponDescEnable := couponFields[12].Descriptor()
 	// coupon.DefaultEnable holds the default value on creation for the enable field.
 	coupon.DefaultEnable = couponDescEnable.Default.(bool)
 	// couponDescCreatedAt is the schema descriptor for created_at field.
-	couponDescCreatedAt := couponFields[12].Descriptor()
+	couponDescCreatedAt := couponFields[13].Descriptor()
 	// coupon.DefaultCreatedAt holds the default value on creation for the created_at field.
 	coupon.DefaultCreatedAt = couponDescCreatedAt.Default.(func() time.Time)
 	// couponDescUpdatedAt is the schema descriptor for updated_at field.
-	couponDescUpdatedAt := couponFields[13].Descriptor()
+	couponDescUpdatedAt := couponFields[14].Descriptor()
 	// coupon.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	coupon.DefaultUpdatedAt = couponDescUpdatedAt.Default.(func() time.Time)
 	// coupon.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

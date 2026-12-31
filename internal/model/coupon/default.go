@@ -50,6 +50,7 @@ func (m *defaultCouponModel) Insert(ctx context.Context, data *Coupon) error {
 		SetDiscount(data.Discount).
 		SetStartTime(data.StartTime).
 		SetExpireTime(data.ExpireTime).
+		SetNillableRegistrationCutoff(data.RegistrationCutoff).
 		SetUserLimit(data.UserLimit).
 		SetSubscribe(data.Subscribe).
 		SetUsedCount(data.UsedCount).
@@ -90,6 +91,7 @@ func (m *defaultCouponModel) Update(ctx context.Context, data *Coupon) error {
 		SetDiscount(data.Discount).
 		SetStartTime(data.StartTime).
 		SetExpireTime(data.ExpireTime).
+		SetNillableRegistrationCutoff(data.RegistrationCutoff).
 		SetUserLimit(data.UserLimit).
 		SetSubscribe(data.Subscribe).
 		SetEnable(value(data.Enable)).
@@ -127,6 +129,7 @@ func copyFromEnt(dst *Coupon, src *ent.Coupon) {
 	dst.Discount = src.Discount
 	dst.StartTime = src.StartTime
 	dst.ExpireTime = src.ExpireTime
+	dst.RegistrationCutoff = &src.RegistrationCutoff
 	dst.UserLimit = src.UserLimit
 	dst.Subscribe = src.Subscribe
 	dst.UsedCount = src.UsedCount

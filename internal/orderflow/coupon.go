@@ -4,31 +4,47 @@ import (
 	"context"
 	"time"
 
+	"github.com/perfect-panel/server/internal/model/coupon"
 	"github.com/perfect-panel/server/internal/model/order"
+	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/perfect-panel/server/pkg/xerr"
 )
 
-func ReserveCoupon(ctx context.Context, store repository.Store, current *order.Order) error {
+func CheckCouponRegistration(c *coupon.Coupon, registeredAt time.Time) error {
+	if !c.AllowsRegistration(registeredAt) {
+		return xerr.NewErrCodeMsg(xerr.CouponNotApplicable, "coupon requires an account registered by the cutoff")
+	}
+	return nil
+}
+
+func ReserveCoupon(ctx context.Context, store repository.Store, current *order.Order, owner *user.User) error {
 	if current.Coupon == "" {
 		return nil
 	}
-	coupon, err := store.Coupon().FindOneByCode(ctx, current.Coupon)
+	couponInfo, err := store.Coupon().FindOneByCode(ctx, current.Coupon)
 	if err != nil {
 		return err
 	}
-	if !coupon.ReservableAt(time.Now()) {
+	if !couponInfo.ReservableAt(time.Now()) {
 		return xerr.NewErrCodeMsg(xerr.InvalidParams, "coupon is unavailable")
 	}
-	plans := tool.StringToInt64Slice(coupon.Subscribe)
+	var registeredAt time.Time
+	if current.UserId > 0 && owner != nil && owner.Id == current.UserId {
+		registeredAt = owner.CreatedAt
+	}
+	if err := CheckCouponRegistration(couponInfo, registeredAt); err != nil {
+		return err
+	}
+	plans := tool.StringToInt64Slice(couponInfo.Subscribe)
 	if len(plans) > 0 && !tool.Contains(plans, current.SubscribeId) {
 		return xerr.NewErrCode(xerr.CouponNotApplicable)
 	}
-	if err := store.Coupon().ReserveUsage(ctx, current.Coupon); err != nil {
+	if err := store.Coupon().ReserveUsage(ctx, current.Coupon, registeredAt); err != nil {
 		return err
 	}
-	if coupon.UserLimit > 0 {
+	if couponInfo.UserLimit > 0 {
 		var count int64
 		if current.UserId > 0 {
 			count, err = store.Order().CountUserCouponUsage(ctx, current.UserId, current.Coupon)
@@ -40,7 +56,7 @@ func ReserveCoupon(ctx context.Context, store repository.Store, current *order.O
 		if err != nil {
 			return err
 		}
-		if count >= coupon.UserLimit {
+		if count >= couponInfo.UserLimit {
 			return xerr.NewErrCode(xerr.CouponInsufficientUsage)
 		}
 	}

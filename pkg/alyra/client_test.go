@@ -71,6 +71,49 @@ func TestServiceCarriesConfiguredEntryGroupAndTargetType(t *testing.T) {
 	}
 }
 
+func TestServiceProxyPatchIsConditionalAndScoped(t *testing.T) {
+	ctx := t.Context()
+	patches := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "GET /api/v1/services/svc-1":
+			fmt.Fprint(w, `{"id":"svc-1","proxyProtocolV2":true,"includeSvcId":false,"proxyProtocolReady":true,"proxyProtocolSupported":true}`)
+		case "PATCH /api/user/services/svc-1":
+			patches++
+			var body map[string]bool
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			for key, want := range map[string]bool{"proxyProtocolV2": false, "includeSvcId": false, "expectedProxyProtocolV2": true, "expectedIncludeSvcId": false} {
+				if got, ok := body[key]; !ok || got != want || len(body) != 4 {
+					t.Errorf("incorrect conditional patch: %+v", body)
+				}
+			}
+			fmt.Fprint(w, `{"ok":true}`)
+		default:
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+		}
+	}))
+	t.Cleanup(server.Close)
+	client, err := New(server.URL, strings.Repeat("a", 48))
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := client.Service(ctx, "svc-1")
+	if err != nil || !service.ProxyProtocolV2 || service.IncludeSvcID || !service.ProxyProtocolReady || !service.ProxyProtocolSupported {
+		t.Fatalf("service = %+v, %v", service, err)
+	}
+	on, off := true, false
+	before := ServicePatch{ProxyProtocolV2: &on, IncludeSvcID: &off}
+	disable := ServicePatch{ProxyProtocolV2: &off, IncludeSvcID: &off}
+	if err := client.UpdateService(ctx, service.ID, before, disable); err != nil {
+		t.Fatal(err)
+	}
+	if err := client.UpdateService(ctx, service.ID, disable, before); err == nil || patches != 1 {
+		t.Fatalf("accepted stale expected settings: patches=%d err=%v", patches, err)
+	}
+}
+
 func TestSessionEndpointRejectsInactiveAndWildcardAndPreservesIPv6(t *testing.T) {
 	valid := Session{Status: "active", ListenAddr: "[2001:db8::1]:1234", AllocatedPort: 1234}
 	host, port, err := valid.Endpoint()

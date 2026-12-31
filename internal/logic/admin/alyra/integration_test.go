@@ -46,6 +46,13 @@ type fixture struct {
 	issueFailure bool
 	unavailable  bool
 	deletes      int
+
+	proxy, include   atomic.Bool
+	ready, supported atomic.Bool
+	ignoreProxy      atomic.Bool
+	proxyWrites      atomic.Int32
+	protocol         string
+	replacement      *remote.Service
 }
 
 func newIntegrationClient(t *testing.T) *ent.Client {
@@ -75,23 +82,40 @@ func setupIntegration(t *testing.T) *fixture {
 			fmt.Fprint(w, `{"error":"API_TOKEN_REQUIRED"}`)
 			return
 		}
-		service := remote.Service{ID: "l4s-1", TargetType: f.targetType, Enabled: true, TargetPort: f.targetPort, GroupName: f.groupName, EntryGroupID: f.entryGroupID}
+		service := remote.Service{ID: "l4s-1", TargetType: f.targetType, Enabled: true, TargetPort: f.targetPort, GroupName: f.groupName, EntryGroupID: f.entryGroupID,
+			Protocol: f.protocol, ProxyProtocolV2: f.proxy.Load(), IncludeSvcID: f.include.Load(), ProxyProtocolReady: f.ready.Load(), ProxyProtocolSupported: f.supported.Load()}
 		session := remote.Session{ServiceID: "l4s-1", SessionID: "session-1", NodeHost: "entry.example.com", AllocatedPort: f.port, Status: "active", EntryGroupID: f.entryGroupID}
 		switch {
 		case r.Method == http.MethodPatch && r.URL.Path == "/api/user/services/l4s-1":
 			f.patches++
-			var body remote.ServicePatch
+			var body struct {
+				remote.ServicePatch
+				ExpectedProxy   *bool `json:"expectedProxyProtocolV2"`
+				ExpectedInclude *bool `json:"expectedIncludeSvcId"`
+			}
 			decoder := json.NewDecoder(r.Body)
 			decoder.DisallowUnknownFields()
-			if err := decoder.Decode(&body); err != nil || body == (remote.ServicePatch{}) {
+			if err := decoder.Decode(&body); err != nil || body.ServicePatch == (remote.ServicePatch{}) {
 				t.Errorf("bad forward update: %v / %v", body, err)
 				w.WriteHeader(http.StatusBadRequest)
 				return
 			}
-			f.lastPatch = body
+			f.lastPatch = body.ServicePatch
 			if f.patchStatus != 0 {
 				w.WriteHeader(f.patchStatus)
 				return
+			}
+			if body.ProxyProtocolV2 != nil || body.IncludeSvcID != nil {
+				if body.ExpectedProxy == nil || body.ExpectedInclude == nil || body.ProxyProtocolV2 == nil || body.IncludeSvcID == nil ||
+					*body.ExpectedProxy != f.proxy.Load() || *body.ExpectedInclude != f.include.Load() || *body.ProxyProtocolV2 != *body.IncludeSvcID {
+					w.WriteHeader(http.StatusConflict)
+					return
+				}
+				if !f.ignoreProxy.Load() {
+					f.proxy.Store(*body.ProxyProtocolV2)
+					f.include.Store(*body.IncludeSvcID)
+				}
+				f.proxyWrites.Add(1)
 			}
 			if body.TargetPort != 0 {
 				f.targetPort = int(body.TargetPort)
@@ -101,12 +125,13 @@ func setupIntegration(t *testing.T) *fixture {
 			}
 			fmt.Fprint(w, `{"ok":true}`)
 		case r.Method == http.MethodPost && r.URL.Path == "/api/v1/services":
-			var input struct {
-				GroupName  string `json:"groupName"`
-				TargetPort int    `json:"targetPort"`
-			}
+			var input remote.CreateService
 			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 				t.Error(err)
+			}
+			if input.ProxyProtocolV2 != nil && input.IncludeSvcID != nil {
+				f.proxy.Store(*input.ProxyProtocolV2)
+				f.include.Store(*input.IncludeSvcID)
 			}
 			f.groupName, f.targetPort = input.GroupName, input.TargetPort
 			service.GroupName, service.TargetPort = input.GroupName, input.TargetPort
@@ -128,8 +153,15 @@ func setupIntegration(t *testing.T) *fixture {
 				return
 			}
 			_ = json.NewEncoder(w).Encode(session)
+		case r.Method == http.MethodGet && r.URL.Path == "/api/v1/services/replacement" && f.replacement != nil:
+			_ = json.NewEncoder(w).Encode(f.replacement)
 		case strings.HasSuffix(r.URL.Path, "/sessions"):
-			_ = json.NewEncoder(w).Encode(map[string]any{"rows": []remote.Session{session}})
+			sessions := []remote.Session{session}
+			if f.replacement != nil {
+				session.ServiceID, session.SessionID = f.replacement.ID, "replacement-entry"
+				sessions = append(sessions, session)
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"rows": sessions})
 		case strings.HasSuffix(r.URL.Path, "/services/l4s-1") || r.Method == http.MethodPost:
 			_ = json.NewEncoder(w).Encode(service)
 		case strings.HasSuffix(r.URL.Path, "/services"):

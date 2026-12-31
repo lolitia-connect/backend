@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 
+	"github.com/perfect-panel/server/internal/logic/admin/alyra"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
@@ -95,6 +96,9 @@ func (l *UpdateServerLogic) UpdateServer(req *types.UpdateServerRequest) error {
 		return errors.Wrapf(xerr.NewErrCodeMsg(xerr.InvalidParams, "protocols marshal error"), "protocols marshal error: %v", err)
 	}
 
+	if err := alyra.NewLogic(l.ctx, l.svcCtx).ValidateServerChange(req.Id, storedProtocols, protocols); err != nil {
+		return err
+	}
 	err = nodeStore.UpdateServer(l.ctx, data)
 	if err != nil {
 		l.Logger.Debugw("server update failed", logging.Err(err))

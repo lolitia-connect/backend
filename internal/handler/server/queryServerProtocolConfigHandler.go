@@ -41,10 +41,13 @@ func QueryServerProtocolConfigHandler(svcCtx *svc.ServiceContext) app.HandlerFun
 			return
 		}
 
-		l := server.NewQueryServerProtocolConfigLogic(c, svcCtx)
-		resp, err := l.QueryServerProtocolConfig(&req)
+		resp, err := server.QueryServerDownlinkConfig(c, svcCtx, &req)
 		if err != nil {
 			writeServerReportResult(ctx, err)
+			return
+		}
+		if requiresAlyra(resp) && (acceptsProtobuf || !supportsAlyra(ctx)) {
+			ctx.SetStatusCode(consts.StatusNotAcceptable)
 			return
 		}
 		if acceptsProtobuf {

@@ -19,20 +19,24 @@ type AlyraSession struct {
 }
 
 type AlyraForward struct {
-	ID           string         `json:"id"`
-	Name         string         `json:"name"`
-	TargetType   string         `json:"target_type,omitempty"`
-	GroupName    string         `json:"group_name,omitempty"`
-	TeamID       string         `json:"team_id,omitempty"`
-	ChainID      string         `json:"chain_id"`
-	ChainName    string         `json:"chain_name"`
-	EntryGroupID string         `json:"entry_group_id,omitempty"`
-	Protocol     string         `json:"protocol"`
-	TargetHost   string         `json:"target_host"`
-	TargetPort   int            `json:"target_port"`
-	Enabled      bool           `json:"enabled"`
-	Paused       bool           `json:"paused"`
-	Sessions     []AlyraSession `json:"sessions"`
+	ID                     string         `json:"id"`
+	Name                   string         `json:"name"`
+	TargetType             string         `json:"target_type,omitempty"`
+	GroupName              string         `json:"group_name,omitempty"`
+	TeamID                 string         `json:"team_id,omitempty"`
+	ChainID                string         `json:"chain_id"`
+	ChainName              string         `json:"chain_name"`
+	EntryGroupID           string         `json:"entry_group_id,omitempty"`
+	Protocol               string         `json:"protocol"`
+	TargetHost             string         `json:"target_host"`
+	TargetPort             int            `json:"target_port"`
+	Enabled                bool           `json:"enabled"`
+	Paused                 bool           `json:"paused"`
+	ProxyProtocolV2        bool           `json:"proxy_protocol_v2"`
+	IncludeSvcID           bool           `json:"include_svc_id"`
+	ProxyProtocolReady     bool           `json:"proxy_protocol_ready"`
+	ProxyProtocolSupported bool           `json:"proxy_protocol_supported"`
+	Sessions               []AlyraSession `json:"sessions"`
 }
 
 type AlyraChain struct {
@@ -59,6 +63,8 @@ type AlyraNodeEntry struct {
 }
 
 type AlyraBinding struct {
+	VerifySvcID      bool   `json:"verify_svc_id"`
+	SvcIDPending     bool   `json:"svc_id_pending,omitempty"`
 	TargetPortManual bool   `json:"target_port_manual"`
 	NodeID           int64  `json:"node_id,string"`
 	APIURL           string `json:"api_url"`
@@ -76,9 +82,10 @@ type AlyraState struct {
 }
 
 type BindAlyraRequest struct {
-	NodeID    int64  `json:"node_id,string" validate:"gt=0"`
-	ForwardID string `json:"forward_id" validate:"required,max=128"`
-	SessionID string `json:"session_id" validate:"required,max=128"`
+	VerifySvcID *bool  `json:"verify_svc_id,omitempty"`
+	NodeID      int64  `json:"node_id,string" validate:"gt=0"`
+	ForwardID   string `json:"forward_id" validate:"required,max=128"`
+	SessionID   string `json:"session_id" validate:"required,max=128"`
 }
 
 type UnbindAlyraRequest struct {
@@ -86,6 +93,7 @@ type UnbindAlyraRequest struct {
 }
 
 type AlyraBindingUpdate struct {
+	VerifySvcID      *bool               `json:"verify_svc_id,omitempty"`
 	Action           string              `json:"action" validate:"oneof=bind unbind sync create"`
 	Create           *CreateAlyraForward `json:"create,omitempty"`
 	TargetPortManual *bool               `json:"target_port_manual,omitempty"`
@@ -100,7 +108,8 @@ type DeleteAlyraForwardRequest struct {
 }
 
 type SyncAlyraRequest struct {
-	NodeID int64 `json:"node_id,string,omitempty" validate:"gte=0"`
+	VerifySvcID *bool `json:"verify_svc_id,omitempty"`
+	NodeID      int64 `json:"node_id,string,omitempty" validate:"gte=0"`
 }
 
 type AlyraSyncError struct {
@@ -114,6 +123,7 @@ type AlyraSyncResponse struct {
 }
 
 type CreateAlyraForward struct {
+	VerifySvcID      *bool  `json:"verify_svc_id,omitempty"`
 	GroupName        string `json:"group_name,omitempty" validate:"max=255"`
 	ChainID          string `json:"chain_id" validate:"required,max=128"`
 	EntryGroupID     string `json:"entry_group_id" validate:"required,max=128"`
@@ -125,6 +135,7 @@ type CreateAlyraForward struct {
 }
 
 type AlyraNodeOptions struct {
+	VerifySvcID      *bool               `json:"verify_svc_id,omitempty"`
 	TargetPortManual bool                `json:"target_port_manual,omitempty"`
 	TargetPort       *uint16             `json:"target_port,omitempty" validate:"omitempty,gt=0"`
 	GroupName        *string             `json:"group_name,omitempty" validate:"omitempty,max=255"`

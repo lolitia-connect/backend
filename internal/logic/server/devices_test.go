@@ -9,7 +9,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/alicebob/miniredis/v2"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/repository"
@@ -38,11 +37,10 @@ func (store admissionStore) User() user.Model { return reportUsers{} }
 
 func admissionFixture(t *testing.T) (*svc.ServiceContext, *admissionNodes) {
 	t.Helper()
-	cache := miniredis.RunT(t)
-	client := redis.NewClient(&redis.Options{Addr: cache.Addr()})
-	t.Cleanup(func() { _ = client.Close() })
+	service, _, _ := nodeLogicFixture(t)
 	nodes := &admissionNodes{}
-	return &svc.ServiceContext{Redis: client, Store: admissionStore{nodes: nodes}}, nodes
+	service.Store = admissionStore{Store: service.Store, nodes: nodes}
+	return service, nodes
 }
 
 func publishAdmissionUsers(t *testing.T, service *svc.ServiceContext, instance, generation string, users ...types.ServerUser) {

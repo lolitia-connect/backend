@@ -20,6 +20,8 @@ func (AlyraBinding) Annotations() []schema.Annotation {
 }
 
 func (AlyraBinding) Fields() []ent.Field {
+	// The transition revision must round-trip through MySQL DATETIME(3).
+	revisionTime := func() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
 	return []ent.Field{
 		field.Int64("id").Immutable(),
 		field.Int64("node_id").Unique().Immutable(),
@@ -27,8 +29,10 @@ func (AlyraBinding) Fields() []ent.Field {
 		field.String("forward_id").MaxLen(128).NotEmpty(),
 		field.String("session_id").MaxLen(128).NotEmpty(),
 		field.Bool("target_port_manual").Default(false),
+		field.Bool("verify_svc_id").Default(false),
+		field.Bool("svc_id_pending").Default(false),
 		field.Time("created_at").Default(time.Now).Immutable(),
-		field.Time("updated_at").Default(time.Now).UpdateDefault(time.Now),
+		field.Time("updated_at").Default(revisionTime).UpdateDefault(revisionTime),
 	}
 }
 

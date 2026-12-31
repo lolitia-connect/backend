@@ -48,7 +48,7 @@
 - 支持的协议：VLESS、VMess、Trojan、Shadowsocks、TUIC、Hysteria、Hysteria2、AnyTLS、Mieru、Nowhere。
 - 节点接口：下发配置与用户列表，接收心跳、在线用户和流量上报；可选 Protobuf 传输，详见 [节点 Protobuf 接口](api/server/v1/README.md)。
 - 节点配置覆盖：在不修改节点本身的前提下调整下发给节点的配置。
-- Alyra L4 集成：绑定节点并同步入口地址和目标端口，详见 [节点管理说明](../frontend/docs/zh/admin/maintenance/nodes.md)。
+- Alyra L4 集成：绑定节点并同步入口地址和目标端口，支持共享监听按节点联动 PROXY v2 和 `svc_id` 校验。先应用数据库迁移 `02181`，升级 ppnode 及 Alyra 主备路径；默认关闭。切换时该绑定暂停授权，待 ppnode 确认策略版本、Alyra 入口确认发送设置后恢复。若仍显示待同步，核对两端状态并重试同步。详见 [节点管理说明](../frontend/docs/zh/admin/maintenance/nodes.md)。
 
 ### 工单与文档
 

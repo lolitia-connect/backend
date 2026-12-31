@@ -59,6 +59,34 @@ func (_c *AlyraBindingCreate) SetNillableTargetPortManual(v *bool) *AlyraBinding
 	return _c
 }
 
+// SetVerifySvcID sets the "verify_svc_id" field.
+func (_c *AlyraBindingCreate) SetVerifySvcID(v bool) *AlyraBindingCreate {
+	_c.mutation.SetVerifySvcID(v)
+	return _c
+}
+
+// SetNillableVerifySvcID sets the "verify_svc_id" field if the given value is not nil.
+func (_c *AlyraBindingCreate) SetNillableVerifySvcID(v *bool) *AlyraBindingCreate {
+	if v != nil {
+		_c.SetVerifySvcID(*v)
+	}
+	return _c
+}
+
+// SetSvcIDPending sets the "svc_id_pending" field.
+func (_c *AlyraBindingCreate) SetSvcIDPending(v bool) *AlyraBindingCreate {
+	_c.mutation.SetSvcIDPending(v)
+	return _c
+}
+
+// SetNillableSvcIDPending sets the "svc_id_pending" field if the given value is not nil.
+func (_c *AlyraBindingCreate) SetNillableSvcIDPending(v *bool) *AlyraBindingCreate {
+	if v != nil {
+		_c.SetSvcIDPending(*v)
+	}
+	return _c
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (_c *AlyraBindingCreate) SetCreatedAt(v time.Time) *AlyraBindingCreate {
 	_c.mutation.SetCreatedAt(v)
@@ -137,6 +165,14 @@ func (_c *AlyraBindingCreate) defaults() {
 		v := alyrabinding.DefaultTargetPortManual
 		_c.mutation.SetTargetPortManual(v)
 	}
+	if _, ok := _c.mutation.VerifySvcID(); !ok {
+		v := alyrabinding.DefaultVerifySvcID
+		_c.mutation.SetVerifySvcID(v)
+	}
+	if _, ok := _c.mutation.SvcIDPending(); !ok {
+		v := alyrabinding.DefaultSvcIDPending
+		_c.mutation.SetSvcIDPending(v)
+	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		v := alyrabinding.DefaultCreatedAt()
 		_c.mutation.SetCreatedAt(v)
@@ -178,6 +214,12 @@ func (_c *AlyraBindingCreate) check() error {
 	}
 	if _, ok := _c.mutation.TargetPortManual(); !ok {
 		return &ValidationError{Name: "target_port_manual", err: errors.New(`ent: missing required field "AlyraBinding.target_port_manual"`)}
+	}
+	if _, ok := _c.mutation.VerifySvcID(); !ok {
+		return &ValidationError{Name: "verify_svc_id", err: errors.New(`ent: missing required field "AlyraBinding.verify_svc_id"`)}
+	}
+	if _, ok := _c.mutation.SvcIDPending(); !ok {
+		return &ValidationError{Name: "svc_id_pending", err: errors.New(`ent: missing required field "AlyraBinding.svc_id_pending"`)}
 	}
 	if _, ok := _c.mutation.CreatedAt(); !ok {
 		return &ValidationError{Name: "created_at", err: errors.New(`ent: missing required field "AlyraBinding.created_at"`)}
@@ -235,6 +277,14 @@ func (_c *AlyraBindingCreate) createSpec() (*AlyraBinding, *sqlgraph.CreateSpec)
 	if value, ok := _c.mutation.TargetPortManual(); ok {
 		_spec.SetField(alyrabinding.FieldTargetPortManual, field.TypeBool, value)
 		_node.TargetPortManual = value
+	}
+	if value, ok := _c.mutation.VerifySvcID(); ok {
+		_spec.SetField(alyrabinding.FieldVerifySvcID, field.TypeBool, value)
+		_node.VerifySvcID = value
+	}
+	if value, ok := _c.mutation.SvcIDPending(); ok {
+		_spec.SetField(alyrabinding.FieldSvcIDPending, field.TypeBool, value)
+		_node.SvcIDPending = value
 	}
 	if value, ok := _c.mutation.CreatedAt(); ok {
 		_spec.SetField(alyrabinding.FieldCreatedAt, field.TypeTime, value)

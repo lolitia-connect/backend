@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"ariga.io/entcache"
 	"github.com/perfect-panel/server/internal/model/group"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/model/subscribe"
@@ -21,13 +22,14 @@ import (
 )
 
 type GetServerUserListLogic struct {
-	Logger     *zap.SugaredLogger
-	ctx        context.Context
-	svcCtx     *svc.ServiceContext
-	request    RequestMeta
-	response   ResponseMeta
-	generation string
-	expiresAt  time.Time
+	Logger        *zap.SugaredLogger
+	ctx           context.Context
+	svcCtx        *svc.ServiceContext
+	request       RequestMeta
+	response      ResponseMeta
+	generation    string
+	expiresAt     time.Time
+	alyraRevision string
 }
 
 // NewGetServerUserListLogic Get user list
@@ -43,6 +45,11 @@ func NewGetServerUserListLogic(ctx context.Context, svcCtx *svc.ServiceContext, 
 
 func (l *GetServerUserListLogic) ResponseMeta() ResponseMeta {
 	return l.response
+}
+
+// AlyraRevision also identifies an empty protected roster, which has no user to carry it.
+func (l *GetServerUserListLogic) AlyraRevision() string {
+	return l.alyraRevision
 }
 
 func placeholderServerUser(serverID int64, protocol, secret string) types.ServerUser {
@@ -103,6 +110,9 @@ func (l *GetServerUserListLogic) queryMatchedSubscribes(nodeIds []int64, nodeTag
 }
 
 func (l *GetServerUserListLogic) GetServerUserList(req *types.GetServerUserListRequest) (resp *types.GetServerUserListResponse, err error) {
+	if req == nil || req.ServerId <= 0 || req.Protocol == "" || req.ProtocolId == "" {
+		return nil, xerr.NewErrCode(xerr.InvalidParams)
+	}
 	key := fmt.Sprintf("%s%d:%s:%s", node.ServerUserListCacheKey, req.ServerId, req.Protocol, req.ProtocolId)
 	result, err := l.svcCtx.NodeUserIndexes().LoadUserList(l.ctx, key, func(ctx context.Context) (any, error) {
 		loader := NewGetServerUserListLogic(ctx, l.svcCtx, RequestMeta{})
@@ -110,13 +120,13 @@ func (l *GetServerUserListLogic) GetServerUserList(req *types.GetServerUserListR
 		if err != nil {
 			return nil, err
 		}
-		return &serverUserListSnapshot{response: response, generation: loader.generation, expiresAt: loader.expiresAt}, nil
+		return &serverUserListSnapshot{response: response, generation: loader.generation, expiresAt: loader.expiresAt, alyraRevision: loader.alyraRevision}, nil
 	})
 	if err != nil {
 		return nil, err
 	}
 	snapshot := result.(*serverUserListSnapshot)
-	l.generation, l.expiresAt = snapshot.generation, snapshot.expiresAt
+	l.generation, l.expiresAt, l.alyraRevision = snapshot.generation, snapshot.expiresAt, snapshot.alyraRevision
 	current, err := node.ServerCacheGeneration(l.ctx, l.svcCtx.Redis, req.ServerId)
 	if err != nil {
 		return nil, err
@@ -128,6 +138,9 @@ func (l *GetServerUserListLogic) GetServerUserList(req *types.GetServerUserListR
 	if err != nil {
 		return nil, err
 	}
+	if len(snapshot.response.Users) == 0 {
+		payload = append(payload, l.alyraRevision...)
+	}
 	etag := tool.GenerateETag(payload)
 	l.response.SetHeader("ETag", etag)
 	if l.request.IfNoneMatch == etag {
@@ -137,15 +150,27 @@ func (l *GetServerUserListLogic) GetServerUserList(req *types.GetServerUserListR
 }
 
 type serverUserListSnapshot struct {
-	response   *types.GetServerUserListResponse
-	generation string
-	expiresAt  time.Time
+	response      *types.GetServerUserListResponse
+	generation    string
+	expiresAt     time.Time
+	alyraRevision string
 }
 
 func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserListRequest) (resp *types.GetServerUserListResponse, err error) {
 	l.generation, err = node.ServerCacheGeneration(l.ctx, l.svcCtx.Redis, req.ServerId)
 	if err != nil {
 		return nil, err
+	}
+	listener, err := loadAlyraListener(l.ctx, l.svcCtx, req.ServerId, req.Protocol, req.ProtocolId)
+	if err != nil {
+		return nil, err
+	}
+	if listener != nil {
+		// Never consume or publish an unscoped cache entry on a protected listener.
+		l.ctx = entcache.Skip(l.ctx)
+		l.alyraRevision = listener.ingress.Revision
+		l.expiresAt = time.Now().Add(node.ServerCacheTTL)
+		return l.alyraUserList(req, listener)
 	}
 	cacheKey := fmt.Sprintf("%s%d:%s:%s", node.ServerUserListCacheKey, req.ServerId, req.Protocol, req.ProtocolId)
 	started := time.Now()
@@ -336,37 +361,47 @@ func (l *GetServerUserListLogic) withEnabledOwners(users []types.ServerUser) ([]
 		for _, entry := range batch {
 			ids = append(ids, entry.Id)
 		}
-		subscriptions, err := l.svcCtx.Store.User().FindSubscribesByIds(l.ctx, ids)
+		byID, err := l.enabledSubscriptions(ids)
 		if err != nil {
 			return nil, err
-		}
-		ownerIDs := make([]int64, 0, len(subscriptions))
-		byID := make(map[int64]*user.Subscribe, len(subscriptions))
-		for _, subscription := range subscriptions {
-			if subscription == nil {
-				continue
-			}
-			ownerIDs = append(ownerIDs, subscription.UserId)
-			byID[subscription.Id] = subscription
-		}
-		owners, err := l.svcCtx.Store.User().FindUsersByIds(l.ctx, ownerIDs)
-		if err != nil {
-			return nil, err
-		}
-		enabled := make(map[int64]bool, len(owners))
-		for _, owner := range owners {
-			if owner != nil {
-				enabled[owner.Id] = owner.DeletedAt == nil && owner.Enable != nil && *owner.Enable
-			}
 		}
 		for _, entry := range batch {
-			subscription := byID[entry.Id]
-			if subscription != nil && subscription.Status < 4 && enabled[subscription.UserId] && entry.UUID == subscription.UUID {
+			if subscription := byID[entry.Id]; subscription != nil && entry.UUID == subscription.UUID {
 				result = append(result, entry)
 			}
 		}
 	}
 	return result, nil
+}
+
+func (l *GetServerUserListLogic) enabledSubscriptions(ids []int64) (map[int64]*user.Subscribe, error) {
+	subscriptions, err := l.svcCtx.Store.User().FindSubscribesByIds(l.ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	ownerIDs := make([]int64, 0, len(subscriptions))
+	for _, subscription := range subscriptions {
+		if subscription != nil {
+			ownerIDs = append(ownerIDs, subscription.UserId)
+		}
+	}
+	owners, err := l.svcCtx.Store.User().FindUsersByIds(l.ctx, ownerIDs)
+	if err != nil {
+		return nil, err
+	}
+	enabled := make(map[int64]bool, len(owners))
+	for _, owner := range owners {
+		if owner != nil {
+			enabled[owner.Id] = owner.DeletedAt == nil && owner.Enable != nil && *owner.Enable
+		}
+	}
+	byID := make(map[int64]*user.Subscribe, len(subscriptions))
+	for _, subscription := range subscriptions {
+		if subscription != nil && subscription.Status < 4 && enabled[subscription.UserId] {
+			byID[subscription.Id] = subscription
+		}
+	}
+	return byID, nil
 }
 
 func (l *GetServerUserListLogic) shouldIncludeServerUser(userSub *user.Subscribe, serverNodeGroupIds []int64) bool {

@@ -1048,6 +1048,8 @@ type AlyraBindingMutation struct {
 	forward_id         *string
 	session_id         *string
 	target_port_manual *bool
+	verify_svc_id      *bool
+	svc_id_pending     *bool
 	created_at         *time.Time
 	updated_at         *time.Time
 	clearedFields      map[string]struct{}
@@ -1342,6 +1344,78 @@ func (m *AlyraBindingMutation) ResetTargetPortManual() {
 	m.target_port_manual = nil
 }
 
+// SetVerifySvcID sets the "verify_svc_id" field.
+func (m *AlyraBindingMutation) SetVerifySvcID(b bool) {
+	m.verify_svc_id = &b
+}
+
+// VerifySvcID returns the value of the "verify_svc_id" field in the mutation.
+func (m *AlyraBindingMutation) VerifySvcID() (r bool, exists bool) {
+	v := m.verify_svc_id
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVerifySvcID returns the old "verify_svc_id" field's value of the AlyraBinding entity.
+// If the AlyraBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlyraBindingMutation) OldVerifySvcID(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVerifySvcID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVerifySvcID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVerifySvcID: %w", err)
+	}
+	return oldValue.VerifySvcID, nil
+}
+
+// ResetVerifySvcID resets all changes to the "verify_svc_id" field.
+func (m *AlyraBindingMutation) ResetVerifySvcID() {
+	m.verify_svc_id = nil
+}
+
+// SetSvcIDPending sets the "svc_id_pending" field.
+func (m *AlyraBindingMutation) SetSvcIDPending(b bool) {
+	m.svc_id_pending = &b
+}
+
+// SvcIDPending returns the value of the "svc_id_pending" field in the mutation.
+func (m *AlyraBindingMutation) SvcIDPending() (r bool, exists bool) {
+	v := m.svc_id_pending
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSvcIDPending returns the old "svc_id_pending" field's value of the AlyraBinding entity.
+// If the AlyraBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AlyraBindingMutation) OldSvcIDPending(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSvcIDPending is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSvcIDPending requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSvcIDPending: %w", err)
+	}
+	return oldValue.SvcIDPending, nil
+}
+
+// ResetSvcIDPending resets all changes to the "svc_id_pending" field.
+func (m *AlyraBindingMutation) ResetSvcIDPending() {
+	m.svc_id_pending = nil
+}
+
 // SetCreatedAt sets the "created_at" field.
 func (m *AlyraBindingMutation) SetCreatedAt(t time.Time) {
 	m.created_at = &t
@@ -1475,7 +1549,7 @@ func (m *AlyraBindingMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *AlyraBindingMutation) Fields() []string {
-	fields := make([]string, 0, 7)
+	fields := make([]string, 0, 9)
 	if m.node != nil {
 		fields = append(fields, alyrabinding.FieldNodeID)
 	}
@@ -1490,6 +1564,12 @@ func (m *AlyraBindingMutation) Fields() []string {
 	}
 	if m.target_port_manual != nil {
 		fields = append(fields, alyrabinding.FieldTargetPortManual)
+	}
+	if m.verify_svc_id != nil {
+		fields = append(fields, alyrabinding.FieldVerifySvcID)
+	}
+	if m.svc_id_pending != nil {
+		fields = append(fields, alyrabinding.FieldSvcIDPending)
 	}
 	if m.created_at != nil {
 		fields = append(fields, alyrabinding.FieldCreatedAt)
@@ -1515,6 +1595,10 @@ func (m *AlyraBindingMutation) Field(name string) (ent.Value, bool) {
 		return m.SessionID()
 	case alyrabinding.FieldTargetPortManual:
 		return m.TargetPortManual()
+	case alyrabinding.FieldVerifySvcID:
+		return m.VerifySvcID()
+	case alyrabinding.FieldSvcIDPending:
+		return m.SvcIDPending()
 	case alyrabinding.FieldCreatedAt:
 		return m.CreatedAt()
 	case alyrabinding.FieldUpdatedAt:
@@ -1538,6 +1622,10 @@ func (m *AlyraBindingMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldSessionID(ctx)
 	case alyrabinding.FieldTargetPortManual:
 		return m.OldTargetPortManual(ctx)
+	case alyrabinding.FieldVerifySvcID:
+		return m.OldVerifySvcID(ctx)
+	case alyrabinding.FieldSvcIDPending:
+		return m.OldSvcIDPending(ctx)
 	case alyrabinding.FieldCreatedAt:
 		return m.OldCreatedAt(ctx)
 	case alyrabinding.FieldUpdatedAt:
@@ -1585,6 +1673,20 @@ func (m *AlyraBindingMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetTargetPortManual(v)
+		return nil
+	case alyrabinding.FieldVerifySvcID:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVerifySvcID(v)
+		return nil
+	case alyrabinding.FieldSvcIDPending:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSvcIDPending(v)
 		return nil
 	case alyrabinding.FieldCreatedAt:
 		v, ok := value.(time.Time)
@@ -1666,6 +1768,12 @@ func (m *AlyraBindingMutation) ResetField(name string) error {
 		return nil
 	case alyrabinding.FieldTargetPortManual:
 		m.ResetTargetPortManual()
+		return nil
+	case alyrabinding.FieldVerifySvcID:
+		m.ResetVerifySvcID()
+		return nil
+	case alyrabinding.FieldSvcIDPending:
+		m.ResetSvcIDPending()
 		return nil
 	case alyrabinding.FieldCreatedAt:
 		m.ResetCreatedAt()

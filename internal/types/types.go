@@ -1945,6 +1945,14 @@ type Protocol struct {
 	CertMode                string   `json:"cert_mode,omitempty"`                 // Certificate mode, `none`｜`http`｜`dns`｜`self`
 	CertDNSProvider         string   `json:"cert_dns_provider,omitempty"`         // DNS provider for certificate
 	CertDNSEnv              string   `json:"cert_dns_env,omitempty"`              // Environment for DNS provider
+
+	AlyraIngress *AlyraIngress `json:"alyra_ingress,omitempty"`
+}
+
+type AlyraIngress struct {
+	Services   map[string]string `json:"services"`
+	AllowPlain bool              `json:"allow_plain"`
+	Revision   string            `json:"revision"`
 }
 
 type PubilcRegisterConfig struct {
@@ -2420,10 +2428,12 @@ type ServerOnlineUser struct {
 
 type ServerPushStatusRequest struct {
 	ServerCommon
-	Cpu       float64 `json:"cpu"`
-	Mem       float64 `json:"mem"`
-	Disk      float64 `json:"disk"`
-	UpdatedAt int64   `json:"updated_at"`
+	AlyraServices map[string]string `json:"alyra_services,omitempty"`
+	AlyraRevision string            `json:"alyra_revision,omitempty"`
+	Cpu           float64           `json:"cpu"`
+	Mem           float64           `json:"mem"`
+	Disk          float64           `json:"disk"`
+	UpdatedAt     int64             `json:"updated_at"`
 	// Optional HTTP metadata shared by JSON and Protobuf reports.
 	CertPinSHA256 string `json:"-"`
 	Version       string `json:"-"`
@@ -2492,10 +2502,17 @@ type ServerTrafficLog struct {
 }
 
 type ServerUser struct {
-	Id          int64  `json:"id"`
-	UUID        string `json:"uuid"`
-	SpeedLimit  int64  `json:"speed_limit"`
-	DeviceLimit int64  `json:"device_limit"`
+	Id          int64        `json:"id"`
+	UUID        string       `json:"uuid"`
+	SpeedLimit  int64        `json:"speed_limit"`
+	DeviceLimit int64        `json:"device_limit"`
+	AlyraAccess *AlyraAccess `json:"alyra_access,omitempty"`
+}
+
+type AlyraAccess struct {
+	ServiceIDs []string `json:"service_ids"`
+	AllowPlain bool     `json:"allow_plain"`
+	Revision   string   `json:"revision"`
 }
 
 type SetNodeMultiplierRequest struct {

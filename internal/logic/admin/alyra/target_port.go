@@ -19,21 +19,32 @@ func targetPort(ctx context.Context, store repository.Store, n *node.Node, manua
 		}
 		return true, *requested, nil
 	}
-	s, err := store.Node().FindOneServer(ctx, n.ServerId)
-	if ent.IsNotFound(err) {
-		return false, 0, inputError("the selected server no longer exists")
-	}
+	p, err := inbound(ctx, store, n)
 	if err != nil {
 		return false, 0, err
+	}
+	return false, p.Port, nil
+}
+
+func inbound(ctx context.Context, store repository.Store, n *node.Node) (*node.Protocol, error) {
+	if n.NodeType == "front" || n.ServerId == 0 || n.Protocol == "" || n.ProtocolId == "" {
+		return nil, inputError("Alyra service ID verification requires a server inbound")
+	}
+	s, err := store.Node().FindOneServer(ctx, n.ServerId)
+	if ent.IsNotFound(err) {
+		return nil, inputError("the selected server no longer exists")
+	}
+	if err != nil {
+		return nil, err
 	}
 	protocols, err := s.UnmarshalProtocols()
 	if err != nil {
-		return false, 0, err
+		return nil, err
 	}
 	for _, p := range protocols {
 		if p.Type == n.Protocol && p.Id == n.ProtocolId && p.Enable && p.Port != 0 {
-			return false, p.Port, nil
+			return &p, nil
 		}
 	}
-	return false, 0, inputError("the selected server protocol has no active target port")
+	return nil, inputError("the selected server protocol has no active target port")
 }

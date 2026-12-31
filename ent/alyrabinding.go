@@ -28,6 +28,10 @@ type AlyraBinding struct {
 	SessionID string `json:"session_id,omitempty"`
 	// TargetPortManual holds the value of the "target_port_manual" field.
 	TargetPortManual bool `json:"target_port_manual,omitempty"`
+	// VerifySvcID holds the value of the "verify_svc_id" field.
+	VerifySvcID bool `json:"verify_svc_id,omitempty"`
+	// SvcIDPending holds the value of the "svc_id_pending" field.
+	SvcIDPending bool `json:"svc_id_pending,omitempty"`
 	// CreatedAt holds the value of the "created_at" field.
 	CreatedAt time.Time `json:"created_at,omitempty"`
 	// UpdatedAt holds the value of the "updated_at" field.
@@ -63,7 +67,7 @@ func (*AlyraBinding) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case alyrabinding.FieldTargetPortManual:
+		case alyrabinding.FieldTargetPortManual, alyrabinding.FieldVerifySvcID, alyrabinding.FieldSvcIDPending:
 			values[i] = new(sql.NullBool)
 		case alyrabinding.FieldID, alyrabinding.FieldNodeID:
 			values[i] = new(sql.NullInt64)
@@ -121,6 +125,18 @@ func (_m *AlyraBinding) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field target_port_manual", values[i])
 			} else if value.Valid {
 				_m.TargetPortManual = value.Bool
+			}
+		case alyrabinding.FieldVerifySvcID:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field verify_svc_id", values[i])
+			} else if value.Valid {
+				_m.VerifySvcID = value.Bool
+			}
+		case alyrabinding.FieldSvcIDPending:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field svc_id_pending", values[i])
+			} else if value.Valid {
+				_m.SvcIDPending = value.Bool
 			}
 		case alyrabinding.FieldCreatedAt:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -189,6 +205,12 @@ func (_m *AlyraBinding) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("target_port_manual=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TargetPortManual))
+	builder.WriteString(", ")
+	builder.WriteString("verify_svc_id=")
+	builder.WriteString(fmt.Sprintf("%v", _m.VerifySvcID))
+	builder.WriteString(", ")
+	builder.WriteString("svc_id_pending=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SvcIDPending))
 	builder.WriteString(", ")
 	builder.WriteString("created_at=")
 	builder.WriteString(_m.CreatedAt.Format(time.ANSIC))

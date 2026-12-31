@@ -140,12 +140,20 @@ func init() {
 	alyrabindingDescTargetPortManual := alyrabindingFields[5].Descriptor()
 	// alyrabinding.DefaultTargetPortManual holds the default value on creation for the target_port_manual field.
 	alyrabinding.DefaultTargetPortManual = alyrabindingDescTargetPortManual.Default.(bool)
+	// alyrabindingDescVerifySvcID is the schema descriptor for verify_svc_id field.
+	alyrabindingDescVerifySvcID := alyrabindingFields[6].Descriptor()
+	// alyrabinding.DefaultVerifySvcID holds the default value on creation for the verify_svc_id field.
+	alyrabinding.DefaultVerifySvcID = alyrabindingDescVerifySvcID.Default.(bool)
+	// alyrabindingDescSvcIDPending is the schema descriptor for svc_id_pending field.
+	alyrabindingDescSvcIDPending := alyrabindingFields[7].Descriptor()
+	// alyrabinding.DefaultSvcIDPending holds the default value on creation for the svc_id_pending field.
+	alyrabinding.DefaultSvcIDPending = alyrabindingDescSvcIDPending.Default.(bool)
 	// alyrabindingDescCreatedAt is the schema descriptor for created_at field.
-	alyrabindingDescCreatedAt := alyrabindingFields[6].Descriptor()
+	alyrabindingDescCreatedAt := alyrabindingFields[8].Descriptor()
 	// alyrabinding.DefaultCreatedAt holds the default value on creation for the created_at field.
 	alyrabinding.DefaultCreatedAt = alyrabindingDescCreatedAt.Default.(func() time.Time)
 	// alyrabindingDescUpdatedAt is the schema descriptor for updated_at field.
-	alyrabindingDescUpdatedAt := alyrabindingFields[7].Descriptor()
+	alyrabindingDescUpdatedAt := alyrabindingFields[9].Descriptor()
 	// alyrabinding.DefaultUpdatedAt holds the default value on creation for the updated_at field.
 	alyrabinding.DefaultUpdatedAt = alyrabindingDescUpdatedAt.Default.(func() time.Time)
 	// alyrabinding.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.

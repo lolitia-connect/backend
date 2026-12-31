@@ -34,14 +34,12 @@ func (l *DeleteNodeLogic) DeleteNode(req *types.DeleteNodeRequest) error {
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "[DeleteNode] Query Database Error")
 	}
 
-	if err := alyraLogic.NewLogic(l.ctx, l.svcCtx).DeleteForwardForNode(req.Id); err != nil {
-		l.Logger.Debugw("delete Alyra forward error", zap.Any("err", err.Error()))
-		return xerr.NewErrMsg(err.Error())
-	}
-
-	err = nodeStore.DeleteNode(l.ctx, req.Id)
-	if err != nil {
-		l.Logger.Debugw("delete database error", zap.Any("err", err.Error()))
+	if err := alyraLogic.NewLogic(l.ctx, l.svcCtx).DeleteNode(req.Id); err != nil {
+		l.Logger.Debugw("delete node or Alyra forward error", zap.Any("err", err.Error()))
+		var domainErr *xerr.CodeError
+		if errors.As(err, &domainErr) {
+			return err
+		}
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseDeletedError), "[DeleteNode] Delete Database Error")
 	}
 

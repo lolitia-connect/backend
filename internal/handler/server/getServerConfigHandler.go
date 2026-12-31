@@ -37,6 +37,17 @@ func GetServerConfigHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 			return
 		}
 
+		// The legacy config format cannot carry listener permissions, even as JSON.
+		revision, err := server.AlyraPolicyRevision(c, svcCtx, req.ServerId, req.Protocol, req.ProtocolId)
+		if err != nil {
+			writeServerReportResult(ctx, err)
+			return
+		}
+		if revision != "" {
+			writeServerText(ctx, consts.StatusNotAcceptable, "Use JSON /v2/server/{server_id}")
+			return
+		}
+
 		ifNoneMatch := string(ctx.GetHeader("If-None-Match"))
 		l := server.NewGetServerConfigLogic(c, svcCtx, server.RequestMeta{
 			IfNoneMatch: ifNoneMatchForRepresentation(ifNoneMatch, acceptsProtobuf),

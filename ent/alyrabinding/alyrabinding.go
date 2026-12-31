@@ -24,6 +24,10 @@ const (
 	FieldSessionID = "session_id"
 	// FieldTargetPortManual holds the string denoting the target_port_manual field in the database.
 	FieldTargetPortManual = "target_port_manual"
+	// FieldVerifySvcID holds the string denoting the verify_svc_id field in the database.
+	FieldVerifySvcID = "verify_svc_id"
+	// FieldSvcIDPending holds the string denoting the svc_id_pending field in the database.
+	FieldSvcIDPending = "svc_id_pending"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
 	FieldCreatedAt = "created_at"
 	// FieldUpdatedAt holds the string denoting the updated_at field in the database.
@@ -49,6 +53,8 @@ var Columns = []string{
 	FieldForwardID,
 	FieldSessionID,
 	FieldTargetPortManual,
+	FieldVerifySvcID,
+	FieldSvcIDPending,
 	FieldCreatedAt,
 	FieldUpdatedAt,
 }
@@ -72,6 +78,10 @@ var (
 	SessionIDValidator func(string) error
 	// DefaultTargetPortManual holds the default value on creation for the "target_port_manual" field.
 	DefaultTargetPortManual bool
+	// DefaultVerifySvcID holds the default value on creation for the "verify_svc_id" field.
+	DefaultVerifySvcID bool
+	// DefaultSvcIDPending holds the default value on creation for the "svc_id_pending" field.
+	DefaultSvcIDPending bool
 	// DefaultCreatedAt holds the default value on creation for the "created_at" field.
 	DefaultCreatedAt func() time.Time
 	// DefaultUpdatedAt holds the default value on creation for the "updated_at" field.
@@ -111,6 +121,16 @@ func BySessionID(opts ...sql.OrderTermOption) OrderOption {
 // ByTargetPortManual orders the results by the target_port_manual field.
 func ByTargetPortManual(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldTargetPortManual, opts...).ToFunc()
+}
+
+// ByVerifySvcID orders the results by the verify_svc_id field.
+func ByVerifySvcID(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldVerifySvcID, opts...).ToFunc()
+}
+
+// BySvcIDPending orders the results by the svc_id_pending field.
+func BySvcIDPending(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSvcIDPending, opts...).ToFunc()
 }
 
 // ByCreatedAt orders the results by the created_at field.

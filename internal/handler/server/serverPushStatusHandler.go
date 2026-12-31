@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/cloudwego/hertz/pkg/app"
+	"github.com/perfect-panel/server/internal/logic/alyraack"
 	"github.com/perfect-panel/server/internal/logic/server"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
@@ -39,6 +40,13 @@ func ServerPushStatusHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 
 		l := server.NewServerPushStatusLogic(c, svcCtx)
 		err = l.ServerPushStatus(&req)
+		if err == nil && svcCtx.Redis != nil {
+			if supportsAlyra(ctx) {
+				err = alyraack.Record(c, svcCtx.Redis, req.ServerId, req.Protocol, req.ProtocolId, req.AlyraServices, req.AlyraRevision)
+			} else {
+				alyraack.Forget(c, svcCtx.Redis, req.ServerId, req.Protocol, req.ProtocolId)
+			}
+		}
 		if err != nil {
 			ctx.Error(err)
 		}

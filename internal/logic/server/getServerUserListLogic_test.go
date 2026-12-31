@@ -6,15 +6,12 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/alicebob/miniredis/v2"
 	"github.com/gofrs/uuid/v5"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/model/subscribe"
 	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/repository"
-	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
-	"github.com/redis/go-redis/v9"
 )
 
 type reportNodes struct {
@@ -57,11 +54,10 @@ func (store reportStore) User() user.Model { return reportUsers{} }
 
 func TestOnlineReportsUseProtocolInstanceScope(t *testing.T) {
 	ctx := context.Background()
-	mini := miniredis.RunT(t)
-	client := redis.NewClient(&redis.Options{Addr: mini.Addr()})
-	t.Cleanup(func() { _ = client.Close() })
+	service, _, _ := nodeLogicFixture(t)
+	client := service.Redis
 	nodes := &reportNodes{}
-	service := &svc.ServiceContext{Store: reportStore{nodes: nodes}, Redis: client}
+	service.Store = reportStore{Store: service.Store, nodes: nodes}
 	for protocolID, users := range map[string][]types.ServerUser{
 		"1": {{Id: 1, UUID: "placeholder"}, {Id: 7, UUID: "real-seven"}},
 		"2": {{Id: 8, UUID: "real-eight"}},

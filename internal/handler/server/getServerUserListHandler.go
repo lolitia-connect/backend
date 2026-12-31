@@ -43,7 +43,17 @@ func GetServerUserListHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 			IfNoneMatch: ifNoneMatchForRepresentation(ifNoneMatch, acceptsProtobuf),
 		})
 		resp, err := l.GetServerUserList(&req)
-		writeHeaders(ctx, l.ResponseMeta().Headers)
+		if revision := l.AlyraRevision(); revision != "" {
+			if acceptsProtobuf || !supportsAlyra(ctx) {
+				ctx.SetStatusCode(consts.StatusNotAcceptable)
+				return
+			}
+			// Empty rosters have no user field in which to carry the revision.
+			ctx.Header("X-Node-Alyra-Revision", revision)
+		}
+		if !acceptsProtobuf {
+			writeHeaders(ctx, l.ResponseMeta().Headers)
+		}
 		if err != nil {
 			if errors.Is(err, node.ErrServerBusy) {
 				writeServerReportResult(ctx, err)

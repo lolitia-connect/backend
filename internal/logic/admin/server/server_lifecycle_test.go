@@ -124,6 +124,16 @@ func TestAdminServerAndNodeLifecycleInvalidatesCachedConfiguration(t *testing.T)
 	if current := client.Node.GetX(ctx, entry.Id); current.ServerID != backup.ID || !current.Enabled || cache.Exists(cacheKey(primary.ID)) || cache.Exists(cacheKey(backup.ID)) {
 		t.Fatalf("node move did not persist and invalidate both servers: %+v", current)
 	}
+	binding := client.AlyraBinding.Create().SetNodeID(entry.Id).SetAPIURL("https://alyra.example").SetForwardID("svc-1").SetSessionID("entry").SetSvcIDPending(true).SaveX(ctx)
+	if err := NewUpdateServerLogic(ctx, service).UpdateServer(&types.UpdateServerRequest{
+		Id: backup.ID, Name: backup.Name, Address: backup.Address, Country: "JP", City: "Tokyo", Protocols: []types.Protocol{definition},
+	}); err == nil {
+		t.Fatal("changed an inbound while a service ID transition was pending")
+	}
+	if err := NewDeleteServerLogic(ctx, service).DeleteServer(&types.DeleteServerRequest{Id: backup.ID}); err == nil {
+		t.Fatal("server deletion bypassed verification cleanup")
+	}
+	client.AlyraBinding.DeleteOne(binding).ExecX(ctx)
 	if err := NewDeleteServerLogic(ctx, service).DeleteServer(&types.DeleteServerRequest{Id: backup.ID}); err != nil {
 		t.Fatal(err)
 	}

@@ -37,6 +37,19 @@ type serverDownlinkEvent struct {
 	Version    string                  `json:"version,omitempty"`
 }
 
+func supportsAlyra(ctx *app.RequestContext) bool {
+	return string(ctx.GetHeader("X-Node-Alyra-Ingress")) == "1"
+}
+
+func requiresAlyra(config *types.QueryServerConfigResponse) bool {
+	for _, p := range config.Protocols {
+		if p.AlyraIngress != nil {
+			return true
+		}
+	}
+	return false
+}
+
 func StreamServerDownlinkEventsHandler(svcCtx *svc.ServiceContext) app.HandlerFunc {
 	return func(c context.Context, ctx *app.RequestContext) {
 		serverID, err := strconv.ParseInt(string(ctx.QueryArgs().Peek("server_id")), 10, 64)
@@ -64,13 +77,25 @@ func StreamServerDownlinkEventsHandler(svcCtx *svc.ServiceContext) app.HandlerFu
 			return
 		}
 
+		capable := supportsAlyra(ctx)
+		if !capable && requiresAlyra(snapshot.Config) {
+			if pubsub != nil {
+				_ = pubsub.Close()
+			}
+			ctx.SetStatusCode(406)
+			return
+		}
 		output := setServerSSEBody(ctx)
-		go serveServerDownlinkStream(c, svcCtx, serverID, output, pubsub, messages, snapshot, command)
+		go serveServerDownlinkStream(c, svcCtx, serverID, output, pubsub, messages, snapshot, command, capable)
 	}
 }
 
 func buildServerDownlinkSnapshot(ctx context.Context, svcCtx *svc.ServiceContext, serverID int64) (*serverDownlinkSnapshot, error) {
-	config, err := serverlogic.NewQueryServerProtocolConfigLogic(ctx, svcCtx).QueryServerProtocolConfig(&types.QueryServerConfigRequest{ServerID: serverID})
+	generation, err := node.ServerCacheGeneration(ctx, svcCtx.Redis, serverID)
+	if err != nil {
+		return nil, err
+	}
+	config, err := serverlogic.QueryServerDownlinkConfig(ctx, svcCtx, &types.QueryServerConfigRequest{ServerID: serverID})
 	if err != nil {
 		return nil, err
 	}
@@ -90,10 +115,26 @@ func buildServerDownlinkSnapshot(ctx context.Context, svcCtx *svc.ServiceContext
 		if err != nil {
 			return nil, err
 		}
-		if userList != nil {
-			snapshot.Users[key] = userList.Users
-		} else {
-			snapshot.Users[key] = []types.ServerUser{}
+		var revision string
+		if protocol.AlyraIngress != nil {
+			revision = protocol.AlyraIngress.Revision
+		}
+		if userList == nil || revision != userLogic.AlyraRevision() {
+			return nil, node.ErrServerBusy
+		}
+		snapshot.Users[key] = userList.Users
+		if protocol.AlyraIngress != nil {
+			// The protected roster contains real subscriptions only. Use that
+			// exact snapshot, not a separately cached (possibly older) index.
+			ids := make([]int64, 0, len(userList.Users))
+			for _, user := range userList.Users {
+				ids = append(ids, user.Id)
+			}
+			snapshot.Alive[key], err = node.CountDeviceLeases(ctx, svcCtx.Redis, ids)
+			if err != nil {
+				return nil, err
+			}
+			continue
 		}
 		alive, err := devices.GetServerAliveList(ctx, request)
 		if err != nil {
@@ -101,10 +142,17 @@ func buildServerDownlinkSnapshot(ctx context.Context, svcCtx *svc.ServiceContext
 		}
 		snapshot.Alive[key] = alive.Alive
 	}
+	current, err := node.ServerCacheGeneration(ctx, svcCtx.Redis, serverID)
+	if err != nil {
+		return nil, err
+	}
+	if current != generation {
+		return nil, node.ErrServerBusy
+	}
 	return snapshot, nil
 }
 
-func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, serverID int64, output *io.PipeWriter, pubsub *redis.PubSub, messages <-chan *redis.Message, snapshot *serverDownlinkSnapshot, command *node.ServerUpdateCommand) {
+func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, serverID int64, output *io.PipeWriter, pubsub *redis.PubSub, messages <-chan *redis.Message, snapshot *serverDownlinkSnapshot, command *node.ServerUpdateCommand, capable bool) {
 	defer output.Close()
 	defer func() {
 		if pubsub != nil {
@@ -156,6 +204,9 @@ func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, 
 					logging.Sugar(logging.ModuleServer).Debugw("refresh server downlink snapshot skipped", zap.Int64("server_id", serverID), logging.Err(err))
 					continue
 				}
+				if !capable && requiresAlyra(current.Config) {
+					return
+				}
 				snapshot = current
 				if err := writeDownlinkEvent(output, serverDownlinkEvent{Type: "server.snapshot", Snapshot: snapshot}); err != nil {
 					return
@@ -198,6 +249,9 @@ func serveServerDownlinkStream(ctx context.Context, svcCtx *svc.ServiceContext, 
 			if err != nil {
 				logging.Sugar(logging.ModuleServer).Debugw("refresh server downlink snapshot skipped", zap.Int64("server_id", serverID), logging.Err(err))
 				continue
+			}
+			if !capable && requiresAlyra(current.Config) {
+				return
 			}
 			snapshot = current
 			if err := writeDownlinkEvent(output, serverDownlinkEvent{Type: "server.snapshot", Snapshot: snapshot}); err != nil {

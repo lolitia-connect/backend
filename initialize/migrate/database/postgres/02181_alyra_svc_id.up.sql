@@ -1,0 +1,3 @@
+ALTER TABLE alyra_bindings
+    ADD COLUMN verify_svc_id BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN svc_id_pending BOOLEAN NOT NULL DEFAULT FALSE;

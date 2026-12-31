@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 
+	"github.com/perfect-panel/server/internal/logic/admin/alyra"
 	"github.com/perfect-panel/server/internal/svc"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/xerr"
@@ -34,8 +35,12 @@ func (l *ToggleNodeStatusLogic) ToggleNodeStatus(req *types.ToggleNodeStatusRequ
 	}
 	data.Enabled = req.Enable
 
-	err = nodeStore.UpdateNode(l.ctx, data)
+	err = alyra.NewLogic(l.ctx, l.svcCtx).SetEnabled(data)
 	if err != nil {
+		var domainErr *xerr.CodeError
+		if errors.As(err, &domainErr) {
+			return err
+		}
 		l.Logger.Debugw("update database error", zap.Any("err", err.Error()))
 		return errors.Wrapf(xerr.NewErrCode(xerr.DatabaseUpdateError), "[ToggleNodeStatus] Update Database Error")
 	}

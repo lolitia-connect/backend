@@ -80,6 +80,16 @@ func TargetPortManual(v bool) predicate.AlyraBinding {
 	return predicate.AlyraBinding(sql.FieldEQ(FieldTargetPortManual, v))
 }
 
+// VerifySvcID applies equality check predicate on the "verify_svc_id" field. It's identical to VerifySvcIDEQ.
+func VerifySvcID(v bool) predicate.AlyraBinding {
+	return predicate.AlyraBinding(sql.FieldEQ(FieldVerifySvcID, v))
+}
+
+// SvcIDPending applies equality check predicate on the "svc_id_pending" field. It's identical to SvcIDPendingEQ.
+func SvcIDPending(v bool) predicate.AlyraBinding {
+	return predicate.AlyraBinding(sql.FieldEQ(FieldSvcIDPending, v))
+}
+
 // CreatedAt applies equality check predicate on the "created_at" field. It's identical to CreatedAtEQ.
 func CreatedAt(v time.Time) predicate.AlyraBinding {
 	return predicate.AlyraBinding(sql.FieldEQ(FieldCreatedAt, v))
@@ -313,6 +323,26 @@ func TargetPortManualEQ(v bool) predicate.AlyraBinding {
 // TargetPortManualNEQ applies the NEQ predicate on the "target_port_manual" field.
 func TargetPortManualNEQ(v bool) predicate.AlyraBinding {
 	return predicate.AlyraBinding(sql.FieldNEQ(FieldTargetPortManual, v))
+}
+
+// VerifySvcIDEQ applies the EQ predicate on the "verify_svc_id" field.
+func VerifySvcIDEQ(v bool) predicate.AlyraBinding {
+	return predicate.AlyraBinding(sql.FieldEQ(FieldVerifySvcID, v))
+}
+
+// VerifySvcIDNEQ applies the NEQ predicate on the "verify_svc_id" field.
+func VerifySvcIDNEQ(v bool) predicate.AlyraBinding {
+	return predicate.AlyraBinding(sql.FieldNEQ(FieldVerifySvcID, v))
+}
+
+// SvcIDPendingEQ applies the EQ predicate on the "svc_id_pending" field.
+func SvcIDPendingEQ(v bool) predicate.AlyraBinding {
+	return predicate.AlyraBinding(sql.FieldEQ(FieldSvcIDPending, v))
+}
+
+// SvcIDPendingNEQ applies the NEQ predicate on the "svc_id_pending" field.
+func SvcIDPendingNEQ(v bool) predicate.AlyraBinding {
+	return predicate.AlyraBinding(sql.FieldNEQ(FieldSvcIDPending, v))
 }
 
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.

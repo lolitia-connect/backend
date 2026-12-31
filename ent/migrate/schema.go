@@ -36,6 +36,8 @@ var (
 		{Name: "forward_id", Type: field.TypeString, Size: 128},
 		{Name: "session_id", Type: field.TypeString, Size: 128},
 		{Name: "target_port_manual", Type: field.TypeBool, Default: false},
+		{Name: "verify_svc_id", Type: field.TypeBool, Default: false},
+		{Name: "svc_id_pending", Type: field.TypeBool, Default: false},
 		{Name: "created_at", Type: field.TypeTime},
 		{Name: "updated_at", Type: field.TypeTime},
 		{Name: "node_id", Type: field.TypeInt64, Unique: true},
@@ -48,7 +50,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "alyra_bindings_nodes_alyra_binding",
-				Columns:    []*schema.Column{AlyraBindingsColumns[7]},
+				Columns:    []*schema.Column{AlyraBindingsColumns[9]},
 				RefColumns: []*schema.Column{NodesColumns[0]},
 				OnDelete:   schema.Cascade,
 			},

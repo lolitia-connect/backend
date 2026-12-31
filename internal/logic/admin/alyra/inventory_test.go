@@ -51,7 +51,7 @@ func TestAlyraStateJoinsRemoteInventoryWithLocalBindings(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			mux := http.NewServeMux()
 			for path, body := range map[string]string{
-				"/services":     `[{"id":"live","remark":"Public","groupName":"Games","teamId":"team-1","chainId":"chain-1","chainName":"Primary","protocol":"tcp_udp","targetHost":"origin.example.test","targetPort":443,"targetType":"nat_gateway","enabled":true},{"id":"blocked","chainDisabled":true,"enabled":true,"paused":true}]`,
+				"/services":     `[{"id":"live","remark":"Public","groupName":"Games","teamId":"team-1","chainId":"chain-1","chainName":"Primary","protocol":"tcp_udp","targetHost":"origin.example.test","targetPort":443,"targetType":"nat_gateway","enabled":true,"proxyProtocolV2":true,"includeSvcId":true,"proxyProtocolReady":true,"proxyProtocolSupported":true},{"id":"blocked","chainDisabled":true,"enabled":true,"paused":true}]`,
 				"/sessions":     `{"rows":[{"sessionId":"orphan","serviceId":"deleted","nodeHost":"entry.example.test","allocatedPort":2222,"status":"active"},{"sessionId":"entry","serviceId":"live","listenAddr":"[2001:db8::1]:2443","allocatedPort":2443,"entryGroupId":"pool","status":"active"}]}`,
 				"/chains":       `[{"id":"chain-1","name":"Primary"}]`,
 				"/entry-groups": `[{"id":"pool","name":"Public ports","listenHost":"entry.example.test","portStart":2000,"portEnd":3000}]`,
@@ -70,12 +70,12 @@ func TestAlyraStateJoinsRemoteInventoryWithLocalBindings(t *testing.T) {
 				client.Node.Create().SetID(id).SaveX(t.Context())
 			}
 			client.AlyraBinding.Create().SetNodeID(2).SetAPIURL("https://previous.example.test").SetForwardID("previous").SetSessionID("previous-entry").SaveX(t.Context())
-			client.AlyraBinding.Create().SetNodeID(1).SetAPIURL(server.URL).SetForwardID("live").SetSessionID("entry").SetTargetPortManual(true).SaveX(t.Context())
+			client.AlyraBinding.Create().SetNodeID(1).SetAPIURL(server.URL).SetForwardID("live").SetSessionID("entry").SetTargetPortManual(true).SetVerifySvcID(true).SetSvcIDPending(true).SaveX(t.Context())
 
 			want := &types.AlyraState{
 				APIURL: server.URL,
 				Bindings: []types.AlyraBinding{
-					{NodeID: 1, APIURL: server.URL, ForwardID: "live", SessionID: "entry", TargetPortManual: true},
+					{NodeID: 1, APIURL: server.URL, ForwardID: "live", SessionID: "entry", TargetPortManual: true, VerifySvcID: true, SvcIDPending: true},
 					{NodeID: 2, APIURL: "https://previous.example.test", ForwardID: "previous", SessionID: "previous-entry"},
 				},
 				Forwards: []types.AlyraForward{},
@@ -87,6 +87,7 @@ func TestAlyraStateJoinsRemoteInventoryWithLocalBindings(t *testing.T) {
 			} else {
 				want.Forwards = []types.AlyraForward{
 					{ID: "live", Name: "Public", TargetType: remote.TargetTypeNatGateway, GroupName: "Games", TeamID: "team-1", ChainID: "chain-1", ChainName: "Primary", Protocol: "tcp_udp", TargetHost: "origin.example.test", TargetPort: 443, Enabled: true,
+						ProxyProtocolV2: true, IncludeSvcID: true, ProxyProtocolReady: true, ProxyProtocolSupported: true,
 						Sessions: []types.AlyraSession{{ID: "entry", Address: "2001:db8::1", Port: 2443, Status: "active", GroupID: "pool"}}},
 					{ID: "blocked", Paused: true, Sessions: []types.AlyraSession{}},
 				}

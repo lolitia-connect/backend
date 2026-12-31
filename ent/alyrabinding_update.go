@@ -84,6 +84,34 @@ func (_u *AlyraBindingUpdate) SetNillableTargetPortManual(v *bool) *AlyraBinding
 	return _u
 }
 
+// SetVerifySvcID sets the "verify_svc_id" field.
+func (_u *AlyraBindingUpdate) SetVerifySvcID(v bool) *AlyraBindingUpdate {
+	_u.mutation.SetVerifySvcID(v)
+	return _u
+}
+
+// SetNillableVerifySvcID sets the "verify_svc_id" field if the given value is not nil.
+func (_u *AlyraBindingUpdate) SetNillableVerifySvcID(v *bool) *AlyraBindingUpdate {
+	if v != nil {
+		_u.SetVerifySvcID(*v)
+	}
+	return _u
+}
+
+// SetSvcIDPending sets the "svc_id_pending" field.
+func (_u *AlyraBindingUpdate) SetSvcIDPending(v bool) *AlyraBindingUpdate {
+	_u.mutation.SetSvcIDPending(v)
+	return _u
+}
+
+// SetNillableSvcIDPending sets the "svc_id_pending" field if the given value is not nil.
+func (_u *AlyraBindingUpdate) SetNillableSvcIDPending(v *bool) *AlyraBindingUpdate {
+	if v != nil {
+		_u.SetSvcIDPending(*v)
+	}
+	return _u
+}
+
 // SetUpdatedAt sets the "updated_at" field.
 func (_u *AlyraBindingUpdate) SetUpdatedAt(v time.Time) *AlyraBindingUpdate {
 	_u.mutation.SetUpdatedAt(v)
@@ -178,6 +206,12 @@ func (_u *AlyraBindingUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if value, ok := _u.mutation.TargetPortManual(); ok {
 		_spec.SetField(alyrabinding.FieldTargetPortManual, field.TypeBool, value)
 	}
+	if value, ok := _u.mutation.VerifySvcID(); ok {
+		_spec.SetField(alyrabinding.FieldVerifySvcID, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SvcIDPending(); ok {
+		_spec.SetField(alyrabinding.FieldSvcIDPending, field.TypeBool, value)
+	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(alyrabinding.FieldUpdatedAt, field.TypeTime, value)
 	}
@@ -253,6 +287,34 @@ func (_u *AlyraBindingUpdateOne) SetTargetPortManual(v bool) *AlyraBindingUpdate
 func (_u *AlyraBindingUpdateOne) SetNillableTargetPortManual(v *bool) *AlyraBindingUpdateOne {
 	if v != nil {
 		_u.SetTargetPortManual(*v)
+	}
+	return _u
+}
+
+// SetVerifySvcID sets the "verify_svc_id" field.
+func (_u *AlyraBindingUpdateOne) SetVerifySvcID(v bool) *AlyraBindingUpdateOne {
+	_u.mutation.SetVerifySvcID(v)
+	return _u
+}
+
+// SetNillableVerifySvcID sets the "verify_svc_id" field if the given value is not nil.
+func (_u *AlyraBindingUpdateOne) SetNillableVerifySvcID(v *bool) *AlyraBindingUpdateOne {
+	if v != nil {
+		_u.SetVerifySvcID(*v)
+	}
+	return _u
+}
+
+// SetSvcIDPending sets the "svc_id_pending" field.
+func (_u *AlyraBindingUpdateOne) SetSvcIDPending(v bool) *AlyraBindingUpdateOne {
+	_u.mutation.SetSvcIDPending(v)
+	return _u
+}
+
+// SetNillableSvcIDPending sets the "svc_id_pending" field if the given value is not nil.
+func (_u *AlyraBindingUpdateOne) SetNillableSvcIDPending(v *bool) *AlyraBindingUpdateOne {
+	if v != nil {
+		_u.SetSvcIDPending(*v)
 	}
 	return _u
 }
@@ -380,6 +442,12 @@ func (_u *AlyraBindingUpdateOne) sqlSave(ctx context.Context) (_node *AlyraBindi
 	}
 	if value, ok := _u.mutation.TargetPortManual(); ok {
 		_spec.SetField(alyrabinding.FieldTargetPortManual, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.VerifySvcID(); ok {
+		_spec.SetField(alyrabinding.FieldVerifySvcID, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.SvcIDPending(); ok {
+		_spec.SetField(alyrabinding.FieldSvcIDPending, field.TypeBool, value)
 	}
 	if value, ok := _u.mutation.UpdatedAt(); ok {
 		_spec.SetField(alyrabinding.FieldUpdatedAt, field.TypeTime, value)

@@ -31,20 +31,24 @@ type Client struct {
 const TargetTypeNatGateway = "nat_gateway"
 
 type Service struct {
-	ID            string `json:"id"`
-	TargetType    string `json:"targetType,omitempty"`
-	Remark        string `json:"remark"`
-	GroupName     string `json:"groupName"`
-	TeamID        string `json:"teamId"`
-	ChainID       string `json:"chainId"`
-	ChainName     string `json:"chainName"`
-	ChainDisabled bool   `json:"chainDisabled"`
-	EntryGroupID  string `json:"l4EntryGroupId"`
-	Protocol      string `json:"protocol"`
-	TargetHost    string `json:"targetHost"`
-	TargetPort    int    `json:"targetPort"`
-	Enabled       bool   `json:"enabled"`
-	Paused        bool   `json:"paused"`
+	ID                     string `json:"id"`
+	TargetType             string `json:"targetType,omitempty"`
+	Remark                 string `json:"remark"`
+	GroupName              string `json:"groupName"`
+	TeamID                 string `json:"teamId"`
+	ChainID                string `json:"chainId"`
+	ChainName              string `json:"chainName"`
+	ChainDisabled          bool   `json:"chainDisabled"`
+	EntryGroupID           string `json:"l4EntryGroupId"`
+	Protocol               string `json:"protocol"`
+	TargetHost             string `json:"targetHost"`
+	TargetPort             int    `json:"targetPort"`
+	Enabled                bool   `json:"enabled"`
+	Paused                 bool   `json:"paused"`
+	ProxyProtocolV2        bool   `json:"proxyProtocolV2"`
+	IncludeSvcID           bool   `json:"includeSvcId"`
+	ProxyProtocolReady     bool   `json:"proxyProtocolReady"`
+	ProxyProtocolSupported bool   `json:"proxyProtocolSupported"`
 }
 
 type Session struct {
@@ -71,17 +75,27 @@ type EntryGroup struct {
 }
 
 type CreateService struct {
-	ChainID    string `json:"chainId"`
-	TargetHost string `json:"targetHost"`
-	TargetPort int    `json:"targetPort"`
-	Protocol   string `json:"protocol"`
-	Remark     string `json:"remark"`
-	GroupName  string `json:"groupName,omitempty"`
+	ChainID         string `json:"chainId"`
+	TargetHost      string `json:"targetHost"`
+	TargetPort      int    `json:"targetPort"`
+	Protocol        string `json:"protocol"`
+	Remark          string `json:"remark"`
+	GroupName       string `json:"groupName,omitempty"`
+	ProxyProtocolV2 *bool  `json:"proxyProtocolV2,omitempty"`
+	IncludeSvcID    *bool  `json:"includeSvcId,omitempty"`
 }
 
 type ServicePatch struct {
-	TargetPort uint16  `json:"targetPort,omitempty"`
-	GroupName  *string `json:"groupName,omitempty"` // An explicit empty name removes the group.
+	TargetPort      uint16  `json:"targetPort,omitempty"`
+	GroupName       *string `json:"groupName,omitempty"` // An explicit empty name removes the group.
+	ProxyProtocolV2 *bool   `json:"proxyProtocolV2,omitempty"`
+	IncludeSvcID    *bool   `json:"includeSvcId,omitempty"`
+}
+
+type conditionalPatch struct {
+	ServicePatch
+	ExpectedProxyProtocolV2 *bool `json:"expectedProxyProtocolV2,omitempty"`
+	ExpectedIncludeSvcID    *bool `json:"expectedIncludeSvcId,omitempty"`
 }
 
 type IssueSession struct {
@@ -229,7 +243,12 @@ func (c *Client) Service(ctx context.Context, id string) (*Service, error) {
 }
 
 func (c *Client) UpdateService(ctx context.Context, id string, expected, patch ServicePatch) error {
-	if patch == (ServicePatch{}) || (expected.TargetPort == 0) != (patch.TargetPort == 0) || (expected.GroupName == nil) != (patch.GroupName == nil) {
+	if patch == (ServicePatch{}) || (expected.TargetPort == 0) != (patch.TargetPort == 0) ||
+		(expected.GroupName == nil) != (patch.GroupName == nil) ||
+		(expected.ProxyProtocolV2 == nil) != (patch.ProxyProtocolV2 == nil) ||
+		(expected.IncludeSvcID == nil) != (patch.IncludeSvcID == nil) ||
+		(patch.ProxyProtocolV2 == nil) != (patch.IncludeSvcID == nil) ||
+		(patch.IncludeSvcID != nil && *patch.IncludeSvcID && !*patch.ProxyProtocolV2) {
 		return errors.New("invalid Alyra forward update")
 	}
 	service, err := c.Service(ctx, id)
@@ -242,10 +261,14 @@ func (c *Client) UpdateService(ctx context.Context, id string, expected, patch S
 	if expected.GroupName != nil && service.GroupName != *expected.GroupName {
 		return errors.New("Alyra forward group changed; refresh and retry")
 	}
+	if expected.ProxyProtocolV2 != nil && (service.ProxyProtocolV2 != *expected.ProxyProtocolV2 || service.IncludeSvcID != *expected.IncludeSvcID) {
+		return errors.New("Alyra PROXY settings changed; refresh and retry")
+	}
 	var result struct {
 		OK bool `json:"ok"`
 	}
-	if err := c.requestAt(ctx, "/api/user/services/"+id, http.MethodPatch, patch, &result); err != nil {
+	body := conditionalPatch{ServicePatch: patch, ExpectedProxyProtocolV2: expected.ProxyProtocolV2, ExpectedIncludeSvcID: expected.IncludeSvcID}
+	if err := c.requestAt(ctx, "/api/user/services/"+id, http.MethodPatch, body, &result); err != nil {
 		return err
 	}
 	if !result.OK {

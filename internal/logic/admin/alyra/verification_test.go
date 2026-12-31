@@ -139,6 +139,45 @@ func TestVerificationCapabilitiesTargetAndOmission(t *testing.T) {
 	require.Contains(t, string(encoded), `"verify_svc_id":false`)
 }
 
+func TestEnableNodeWhileEditedBindingAwaitsReceiver(t *testing.T) {
+	f := managedFixture(t)
+	ctx := t.Context()
+	f.ready.Store(true)
+	f.client.Node.UpdateOneID(1).SetEnabled(false).ExecX(ctx)
+	n, err := f.logic.svc.Store.Node().FindOneNode(ctx, 1)
+	require.NoError(t, err)
+	on := true
+	require.NoError(t, f.logic.UpdateNode(n, &types.AlyraBindingUpdate{
+		Action: "bind", ForwardID: "l4s-1", SessionID: "session-1", VerifySvcID: &on,
+	}))
+	disabledRevision, err := server.AlyraPolicyRevision(ctx, f.logic.svc, 99, "vless", "2")
+	require.NoError(t, err)
+	require.NotEmpty(t, disabledRevision)
+	before, err := f.logic.binding(1)
+	require.NoError(t, err)
+	require.True(t, before.SvcIDPending)
+
+	n.Enabled = &on
+	f.supported.Store(false)
+	require.ErrorContains(t, f.logic.SetEnabled(n), "does not support")
+	require.False(t, f.client.Node.GetX(ctx, 1).Enabled)
+	f.supported.Store(true)
+	require.NoError(t, f.logic.SetEnabled(n))
+	require.True(t, f.client.Node.GetX(ctx, 1).Enabled)
+	after, err := f.logic.binding(1)
+	require.NoError(t, err)
+	require.True(t, after.UpdatedAt.After(before.UpdatedAt), "the disabled node's retry must be superseded")
+	require.NoError(t, f.logic.SetEnabled(n), "repeating a committed enable must not report a failed update")
+	require.NoError(t, alyraack.Record(ctx, f.logic.svc.Redis, 99, "vless", "2", nil, disabledRevision))
+	require.Never(t, func() bool { return f.proxyWrites.Load() != 0 }, 350*time.Millisecond, 20*time.Millisecond)
+	b, err := f.logic.binding(1)
+	require.NoError(t, err)
+	require.True(t, b.SvcIDPending)
+	require.NotEqual(t, disabledRevision, f.acknowledge(t, 1))
+	f.awaitSync(t, 1, true)
+	require.EqualValues(t, 1, f.proxyWrites.Load())
+}
+
 func TestVerifiedNodeMovesToSharedListener(t *testing.T) {
 	f := managedFixture(t)
 	ctx := t.Context()

@@ -36,7 +36,7 @@ func (l *Logic) saveEntry(client *remote.Client, data *node.Node, edit bindingEd
 	managed := verify || (same && guarded(prev)) || (edit.verify != nil && !senderMatches(service, false))
 	plan := senderPlan{before: *service, targetPort: service.TargetPort}
 	portChanged := edit.port != 0 && int(edit.port) != service.TargetPort
-	listenerChanged := false
+	var listenerChanged, enabledChanged bool
 	if managed || guarded(prev) {
 		if err := l.checkUnique(data, edit.base, service.ID); err != nil {
 			return err
@@ -60,6 +60,7 @@ func (l *Logic) saveEntry(client *remote.Client, data *node.Node, edit bindingEd
 				return inputError("finish disabling service ID verification before changing the server or node type")
 			}
 			listenerChanged = current.Protocol != data.Protocol || current.ProtocolId != data.ProtocolId
+			enabledChanged = data.Enabled != nil && current.Enabled != nil && *data.Enabled != *current.Enabled
 		}
 		if verify || !guarded(prev) || listenerChanged || portChanged {
 			if err := l.checkInbound(data, service.Protocol, plan.targetPort); err != nil {
@@ -75,7 +76,9 @@ func (l *Logic) saveEntry(client *remote.Client, data *node.Node, edit bindingEd
 	}
 	// Changing entries within one forward does not change svc_id.
 	pending := managed && (!same || listenerChanged || portChanged || prev.SvcIDPending || prev.VerifySvcID != verify || !senderMatches(service, verify) || !service.ProxyProtocolReady)
-	newPause := pending && (!same || listenerChanged || !prev.SvcIDPending || prev.VerifySvcID != verify)
+	// Enabling a paused node changes the expected receiver mapping. Supersede
+	// the disabled node's retry rather than waiting on its receipt inline.
+	newPause := pending && (!same || listenerChanged || enabledChanged || !prev.SvcIDPending || prev.VerifySvcID != verify)
 	if pending {
 		// Publish the destination's paused policy before changing the target and sender together.
 		edit.port = 0
@@ -128,6 +131,11 @@ func (l *Logic) saveEntry(client *remote.Client, data *node.Node, edit bindingEd
 	if err := l.reconcile(client, data, saved, &plan, false); err != nil {
 		if errors.Is(err, errPending) {
 			l.resumePending(saved, plan)
+			// A repeated node save has committed. Explicit binding sync must
+			// still report that the sender or receiver has not caught up.
+			if !edit.endpointOnly {
+				return nil
+			}
 		}
 		return fmt.Errorf("%w: %w", errCommitted, err)
 	}

@@ -34,7 +34,7 @@ func NewQueryRevenueStatisticsLogic(ctx context.Context, svcCtx *svc.ServiceCont
 
 func (l *QueryRevenueStatisticsLogic) QueryRevenueStatistics() (resp *types.RevenueStatisticsResponse, err error) {
 	if strings.ToLower(os.Getenv("PPANEL_MODE")) == "demo" {
-		return l.mockRevenueStatistics(), nil
+		return l.mockRevenueStatistics(time.Now()), nil
 	}
 
 	// Try cache first
@@ -151,9 +151,7 @@ func (l *QueryRevenueStatisticsLogic) QueryRevenueStatistics() (resp *types.Reve
 }
 
 // mockRevenueStatistics is a mock function to simulate revenue statistics data.
-func (l *QueryRevenueStatisticsLogic) mockRevenueStatistics() *types.RevenueStatisticsResponse {
-	now := time.Now()
-
+func (l *QueryRevenueStatisticsLogic) mockRevenueStatistics(now time.Time) *types.RevenueStatisticsResponse {
 	// Generate daily data for the current month (from 1st to current date)
 	monthlyList := make([]types.OrdersStatistics, 7)
 	for i := 0; i < 7; i++ {
@@ -169,8 +167,9 @@ func (l *QueryRevenueStatisticsLogic) mockRevenueStatistics() *types.RevenueStat
 
 	// Generate monthly data for the past 6 months (oldest first)
 	allList := make([]types.OrdersStatistics, 6)
+	monthStart := now.AddDate(0, 0, 1-now.Day())
 	for i := 0; i < 6; i++ {
-		monthDate := now.AddDate(0, -(5 - i), 0)
+		monthDate := monthStart.AddDate(0, i-5, 0)
 		baseAmount := int64(1800000 + ((5 - i) * 200000) + ((5-i)%2)*500000)
 		allList[i] = types.OrdersStatistics{
 			Date:               monthDate.Format("2006-01"),

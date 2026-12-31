@@ -7,6 +7,18 @@ import (
 	"github.com/perfect-panel/server/internal/svc"
 )
 
+func TestDemoMonthlySeriesAtMonthEnd(t *testing.T) {
+	service := &svc.ServiceContext{}
+	now := time.Date(2024, time.March, 31, 23, 59, 0, 0, time.UTC)
+	users := NewQueryUserStatisticsLogic(t.Context(), service).mockUserStatistics(now)
+	revenue := NewQueryRevenueStatisticsLogic(t.Context(), service).mockRevenueStatistics(now)
+	for i, want := range []string{"2023-10", "2023-11", "2023-12", "2024-01", "2024-02", "2024-03"} {
+		if u, r := users.All.List[i].Date, revenue.All.List[i].Date; u != want || r != want {
+			t.Fatalf("month %d: users=%s revenue=%s, want %s", i, u, r, want)
+		}
+	}
+}
+
 func TestDemoConsoleStatisticsHaveStableShapesAndChronologicalSeries(t *testing.T) {
 	t.Setenv("PPANEL_MODE", "DeMo")
 	ctx := t.Context()

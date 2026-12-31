@@ -32,7 +32,7 @@ func NewQueryUserStatisticsLogic(ctx context.Context, svcCtx *svc.ServiceContext
 
 func (l *QueryUserStatisticsLogic) QueryUserStatistics() (resp *types.UserStatisticsResponse, err error) {
 	if strings.ToLower(os.Getenv("PPANEL_MODE")) == "demo" {
-		return l.mockRevenueStatistics(), nil
+		return l.mockUserStatistics(time.Now()), nil
 	}
 
 	// Try cache first
@@ -156,9 +156,7 @@ func (l *QueryUserStatisticsLogic) QueryUserStatistics() (resp *types.UserStatis
 	return
 }
 
-func (l *QueryUserStatisticsLogic) mockRevenueStatistics() *types.UserStatisticsResponse {
-	now := time.Now()
-
+func (l *QueryUserStatisticsLogic) mockUserStatistics(now time.Time) *types.UserStatisticsResponse {
 	// Generate daily user statistics for the current month (from 1st to current date)
 	monthlyList := make([]types.UserStatistics, 7)
 	for i := 0; i < 7; i++ {
@@ -174,8 +172,9 @@ func (l *QueryUserStatisticsLogic) mockRevenueStatistics() *types.UserStatistics
 
 	// Generate monthly user statistics for the past 6 months (oldest first)
 	allList := make([]types.UserStatistics, 6)
+	monthStart := now.AddDate(0, 0, 1-now.Day())
 	for i := 0; i < 6; i++ {
-		monthDate := now.AddDate(0, -(5 - i), 0)
+		monthDate := monthStart.AddDate(0, i-5, 0)
 		baseRegister := int64(1800 + ((5 - i) * 200) + ((5-i)%2)*500)
 		allList[i] = types.UserStatistics{
 			Date:              monthDate.Format("2006-01"),

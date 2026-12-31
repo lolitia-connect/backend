@@ -13,9 +13,14 @@ import (
 
 var pendingJobs sync.Map
 
+type senderPlan struct {
+	before     remote.Service
+	targetPort int
+}
+
 // The persisted row is the source of truth. Coalesce retries for one pause,
 // stop on any superseding edit, and leave a manual sync path after a restart.
-func (l *Logic) resumePending(b *ent.AlyraBinding, expected remote.Service) {
+func (l *Logic) resumePending(b *ent.AlyraBinding, plan senderPlan) {
 	key := struct {
 		db               *ent.Client
 		id               int64
@@ -32,13 +37,13 @@ func (l *Logic) resumePending(b *ent.AlyraBinding, expected remote.Service) {
 		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 		defer cancel()
 		manager := NewLogic(ctx, service)
-		if err := manager.followPause(b, &expected); err != nil {
+		if err := manager.followPause(b, &plan); err != nil {
 			zap.S().Warnw("Alyra service ID transition pending; retry synchronization", "node_id", b.NodeID, "error", err)
 		}
 	}()
 }
 
-func (l *Logic) followPause(b *ent.AlyraBinding, expected *remote.Service) error {
+func (l *Logic) followPause(b *ent.AlyraBinding, plan *senderPlan) error {
 	delay := 250 * time.Millisecond
 	for {
 		select {
@@ -62,12 +67,7 @@ func (l *Logic) followPause(b *ent.AlyraBinding, expected *remote.Service) error
 		if config.APIURL != b.APIURL {
 			return inputError("the node is bound to another Alyra API address")
 		}
-		if b.VerifySvcID {
-			if err := l.checkInbound(n, expected.Protocol, expected.TargetPort); err != nil {
-				return err
-			}
-		}
-		err = l.reconcile(client, n, b, expected, false)
+		err = l.reconcile(client, n, b, plan, false)
 		if !errors.Is(err, errPending) {
 			return err
 		}

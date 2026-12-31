@@ -34,40 +34,52 @@ func (l *Logic) saveEntry(client *remote.Client, data *node.Node, edit bindingEd
 		verify = *edit.verify
 	}
 	managed := verify || (same && guarded(prev)) || (edit.verify != nil && !senderMatches(service, false))
+	plan := senderPlan{before: *service, targetPort: service.TargetPort}
+	portChanged := edit.port != 0 && int(edit.port) != service.TargetPort
+	listenerChanged := false
 	if managed || guarded(prev) {
 		if err := l.checkUnique(data, edit.base, service.ID); err != nil {
 			return err
 		}
-		if edit.port != 0 && int(edit.port) != service.TargetPort {
-			return inputError("service ID verification requires an unchanged listener target port")
-		}
-		if verify || !guarded(prev) {
-			if verify && !service.ProxyProtocolSupported {
-				return inputError("the selected Alyra route does not support PROXY protocol v2")
+		if portChanged {
+			if service.TargetPort < 1 || service.TargetPort > 65535 {
+				return inputError("invalid Alyra target port")
 			}
-			if err := l.checkInbound(data, service.Protocol, service.TargetPort); err != nil {
-				return err
-			}
+			plan.targetPort = int(edit.port)
 		}
+		if verify && !service.ProxyProtocolSupported {
+			return inputError("the selected Alyra route does not support PROXY protocol v2")
+		}
+		var current *node.Node
 		if !edit.insert {
-			current, err := l.svc.Store.Node().FindOneNode(l.ctx, data.Id)
+			current, err = l.svc.Store.Node().FindOneNode(l.ctx, data.Id)
 			if err != nil {
 				return err
 			}
-			if current.ServerId != data.ServerId || current.Protocol != data.Protocol || current.ProtocolId != data.ProtocolId || current.NodeType != data.NodeType {
-				return inputError("finish disabling service ID verification before changing the server inbound")
+			if current.ServerId != data.ServerId || current.NodeType != data.NodeType {
+				return inputError("finish disabling service ID verification before changing the server or node type")
 			}
-			if guarded(prev) && !same {
-				edit.previous, err = l.retire(client, edit.base, prev, current, false)
-				if err != nil {
-					return err
-				}
+			listenerChanged = current.Protocol != data.Protocol || current.ProtocolId != data.ProtocolId
+		}
+		if verify || !guarded(prev) || listenerChanged || portChanged {
+			if err := l.checkInbound(data, service.Protocol, plan.targetPort); err != nil {
+				return err
+			}
+		}
+		if current != nil && guarded(prev) && !same {
+			edit.previous, err = l.retire(client, edit.base, prev, current, false)
+			if err != nil {
+				return err
 			}
 		}
 	}
 	// Changing entries within one forward does not change svc_id.
-	pending := managed && (!same || prev.SvcIDPending || prev.VerifySvcID != verify || !senderMatches(service, verify) || !service.ProxyProtocolReady)
-	newPause := pending && (!same || !prev.SvcIDPending || prev.VerifySvcID != verify)
+	pending := managed && (!same || listenerChanged || portChanged || prev.SvcIDPending || prev.VerifySvcID != verify || !senderMatches(service, verify) || !service.ProxyProtocolReady)
+	newPause := pending && (!same || listenerChanged || !prev.SvcIDPending || prev.VerifySvcID != verify)
+	if pending {
+		// Publish the destination's paused policy before changing the target and sender together.
+		edit.port = 0
+	}
 	var saved *ent.AlyraBinding
 	err = l.saveWithForward(client, service, edit.port, edit.group, func(store repository.Store) error {
 		if err := l.writeNode(store, data, edit); err != nil {
@@ -110,12 +122,12 @@ func (l *Logic) saveEntry(client *remote.Client, data *node.Node, edit bindingEd
 		return fmt.Errorf("%w: %w", errCommitted, err)
 	}
 	if newPause {
-		l.resumePending(saved, *service)
+		l.resumePending(saved, plan)
 		return nil
 	}
-	if err := l.reconcile(client, data, saved, service, false); err != nil {
+	if err := l.reconcile(client, data, saved, &plan, false); err != nil {
 		if errors.Is(err, errPending) {
-			l.resumePending(saved, *service)
+			l.resumePending(saved, plan)
 		}
 		return fmt.Errorf("%w: %w", errCommitted, err)
 	}

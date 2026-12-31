@@ -139,6 +139,83 @@ func TestVerificationCapabilitiesTargetAndOmission(t *testing.T) {
 	require.Contains(t, string(encoded), `"verify_svc_id":false`)
 }
 
+func TestVerifiedNodeMovesToSharedListener(t *testing.T) {
+	f := managedFixture(t)
+	ctx := t.Context()
+	f.proxy.Store(true)
+	f.include.Store(true)
+	f.ready.Store(true)
+	f.client.AlyraBinding.Create().SetNodeID(1).SetAPIURL(f.url).SetForwardID("l4s-1").SetSessionID("session-1").SetVerifySvcID(true).SaveX(ctx)
+	f.client.Node.UpdateOneID(2).SetServerID(99).SetProtocol("vless").SetProtocolID("3").ExecX(ctx)
+	other := f.client.AlyraBinding.Create().SetNodeID(2).SetAPIURL(f.url).SetForwardID("l4s-other").SetSessionID("other-entry").SetVerifySvcID(true).SaveX(ctx)
+	oldRevision := f.acknowledge(t, 1)
+	cache := f.logic.svc.Redis
+	services := map[string]string{"l4s-1": "1", "l4s-other": "2"}
+	require.NoError(t, alyraack.Record(ctx, cache, 99, "vless", "3", services, oldRevision))
+	data, err := f.logic.svc.Store.Node().FindOneNode(ctx, 1)
+	require.NoError(t, err)
+	data.ProtocolId = "3"
+	require.NoError(t, f.logic.UpdateNode(data, nil))
+	stored := f.client.Node.GetX(ctx, 1)
+	require.Equal(t, "3", stored.ProtocolID)
+	require.EqualValues(t, f.port, stored.Port, "public entry port must not become the listener port")
+	binding, err := f.logic.binding(1)
+	require.NoError(t, err)
+	require.True(t, binding.VerifySvcID && binding.SvcIDPending)
+	old, err := server.AlyraPolicyRevision(ctx, f.logic.svc, 99, "vless", "2")
+	require.NoError(t, err)
+	require.Empty(t, old)
+	paused, err := server.AlyraPolicyRevision(ctx, f.logic.svc, 99, "vless", "3")
+	require.NoError(t, err)
+	require.NotEqual(t, oldRevision, paused)
+	require.Never(t, func() bool { return f.proxyWrites.Load() != 0 }, 350*time.Millisecond, 20*time.Millisecond)
+	require.Equal(t, 443, f.targetPort, "must wait for the new listener's pause ACK")
+	f.ready.Store(false)
+	require.NoError(t, alyraack.Record(ctx, cache, 99, "vless", "3", services, paused))
+	require.Eventually(t, func() bool { return f.proxyWrites.Load() == 1 }, 3*time.Second, 10*time.Millisecond)
+	binding, err = f.logic.binding(1)
+	require.NoError(t, err)
+	require.True(t, binding.SvcIDPending, "the old sender readiness must not activate the new port")
+	f.ready.Store(true)
+	f.awaitSync(t, 1, true)
+	require.Equal(t, 8443, f.targetPort)
+	require.True(t, f.proxy.Load() && f.include.Load())
+	require.EqualValues(t, 1, f.proxyWrites.Load())
+	require.Equal(t, other.UpdatedAt, f.client.AlyraBinding.GetX(ctx, other.ID).UpdatedAt)
+}
+
+func TestVerifiedPortChangeRetryUsesSavedListener(t *testing.T) {
+	f := managedFixture(t)
+	ctx := t.Context()
+	f.ready.Store(true)
+	b := f.client.AlyraBinding.Create().SetNodeID(1).SetAPIURL(f.url).SetForwardID("l4s-1").SetSessionID("session-1").SetVerifySvcID(true).SetSvcIDPending(true).SaveX(ctx)
+	f.targetPort = 8443
+	f.acknowledge(t, 1)
+	f.patchStatus = 409
+	res, err := f.logic.Sync(&types.SyncAlyraRequest{NodeID: 1})
+	require.NoError(t, err)
+	require.Len(t, res.Errors, 1)
+	require.True(t, f.client.AlyraBinding.GetX(ctx, b.ID).SvcIDPending)
+	f.patchStatus = 0
+	res, err = f.logic.Sync(&types.SyncAlyraRequest{NodeID: 1})
+	require.NoError(t, err)
+	require.Empty(t, res.Errors)
+	require.Equal(t, 443, f.targetPort)
+	require.True(t, f.proxy.Load() && f.include.Load())
+	require.False(t, f.client.AlyraBinding.GetX(ctx, b.ID).SvcIDPending)
+}
+
+func TestVerifiedManualPortMustMatchSelectedListener(t *testing.T) {
+	f := managedFixture(t)
+	data, err := f.logic.svc.Store.Node().FindOneNode(t.Context(), 1)
+	require.NoError(t, err)
+	manual, verify, wrong := true, true, uint16(8443)
+	err = f.logic.UpdateNode(data, &types.AlyraBindingUpdate{Action: "bind", ForwardID: "l4s-1", SessionID: "session-1", TargetPortManual: &manual, TargetPort: &wrong, VerifySvcID: &verify})
+	require.ErrorContains(t, err, "443")
+	require.Zero(t, f.patches)
+	require.Zero(t, f.client.AlyraBinding.Query().CountX(t.Context()))
+}
+
 func TestVerifiedRebindMaintainsProtectionAndReleasesOnlyPreviousSender(t *testing.T) {
 	f := managedFixture(t)
 	ctx := t.Context()

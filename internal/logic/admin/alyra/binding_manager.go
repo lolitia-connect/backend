@@ -51,6 +51,13 @@ func (l *Logic) saveEndpoint(client *remote.Client, nodeID int64, edit bindingEd
 	edit.manual = data.NodeType == "front" || data.ServerId == 0 || data.Protocol == "" || data.ProtocolId == ""
 	if b := edit.previous; b != nil && b.APIURL == edit.base && b.ForwardID == edit.entry.ServiceID {
 		edit.manual = b.TargetPortManual
+		if b.SvcIDPending && (b.VerifySvcID || !edit.manual) {
+			// A pending verified port was validated against this listener, even in manual mode.
+			_, edit.port, err = targetPort(l.ctx, l.svc.Store, data, false, nil)
+			if err != nil {
+				return err
+			}
+		}
 	}
 	return l.saveEntry(client, data, edit)
 }

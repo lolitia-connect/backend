@@ -505,7 +505,7 @@ func (l *SubscribeLogic) getServers(userSub *user.Subscribe, protocolType string
 }
 
 func (l *SubscribeLogic) isSubscriptionExpired(userSub *user.Subscribe) bool {
-	return userSub.ExpireTime.Year() >= 1971 && userSub.ExpireTime.Before(time.Now())
+	return user.HasSubscriptionExpired(userSub.ExpireTime, time.Now())
 }
 
 // isGroupEnabled 判断分组功能是否启用
@@ -523,48 +523,26 @@ func (l *SubscribeLogic) isGroupEnabled() bool {
 
 // getExpiredGroupNodes 获取过期节点组的节点
 func (l *SubscribeLogic) getExpiredGroupNodes(userSub *user.Subscribe) ([]*node.Node, error) {
-	// 1. 查询过期节点组
-	expiredGroup, err := l.svc.Ent.NodeGroup.Query().Where(entnodegroup.IsExpiredGroup(true)).First(l.ctx)
+	expiredGroup, err := l.svc.Store.Group().FindExpiredNodeGroup(l.ctx)
 	if err != nil {
 		l.Logger.Debugw("no expired node group configured", logging.Err(err))
 		return nil, err
 	}
 	if !group.IsNodeGroupTypeAccessible(expiredGroup.Type, group.NodeGroupAccessSubscribe) {
-		l.Logger.Debugw("expired node group not accessible for subscribe output", zap.Int64("node_group_id", expiredGroup.ID))
+		l.Logger.Debugw("expired node group not accessible for subscribe output", zap.Int64("node_group_id", expiredGroup.Id))
+		return nil, nil
+	}
+	if !expiredGroup.AllowsGraceAccess(userSub.ExpireTime, userSub.ExpiredUpload, userSub.ExpiredDownload, time.Now()) {
 		return nil, nil
 	}
 
-	// 2. 检查用户是否在过期天数限制内
-	expiredDays := int(time.Since(userSub.ExpireTime).Hours() / 24)
-	if expiredDays > expiredGroup.ExpiredDaysLimit {
-		l.Logger.Debugw("expired node group days limit exceeded",
-			zap.Int64("user_id", userSub.UserId),
-			zap.Int("expired_days", expiredDays),
-			zap.Int("limit_days", expiredGroup.ExpiredDaysLimit),
-		)
-		return nil, nil
-	}
-
-	// 3. 检查用户已使用流量是否超过限制(仅使用过期期间的流量)
-	if expiredGroup.MaxTrafficGBExpired != nil && *expiredGroup.MaxTrafficGBExpired > 0 {
-		usedTrafficGB := (userSub.ExpiredDownload + userSub.ExpiredUpload) / (1024 * 1024 * 1024)
-		if usedTrafficGB >= *expiredGroup.MaxTrafficGBExpired {
-			l.Logger.Debugw("expired node group traffic limit exceeded",
-				zap.Int64("user_id", userSub.UserId),
-				zap.Int64("used_traffic_gb", usedTrafficGB),
-				zap.Int64("limit_traffic_gb", *expiredGroup.MaxTrafficGBExpired),
-			)
-			return nil, nil
-		}
-	}
-
-	// 4. 查询过期节点组的节点
+	// 查询过期节点组的节点
 	enable := true
 	isHidden := false
 	_, nodes, err := l.svc.Store.Node().FilterNodeList(l.ctx, &node.FilterNodeParams{
 		Page:         1,
 		Size:         1000,
-		NodeGroupIds: []int64{expiredGroup.ID},
+		NodeGroupIds: []int64{expiredGroup.Id},
 		Enabled:      &enable,
 		IsHidden:     &isHidden,
 		Preload:      true,
@@ -582,7 +560,6 @@ func (l *SubscribeLogic) getExpiredGroupNodes(userSub *user.Subscribe) ([]*node.
 	l.Logger.Infow("expired node group served",
 		zap.Int64("user_id", userSub.UserId),
 		zap.Int("node_count", len(nodes)),
-		zap.Int("expired_days", expiredDays),
 	)
 	return nodes, nil
 }

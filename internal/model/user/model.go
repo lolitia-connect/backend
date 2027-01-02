@@ -45,6 +45,7 @@ type customUserLogicModel interface {
 	DeleteSubscribe(ctx context.Context, token string) error
 	DeleteSubscribeById(ctx context.Context, id int64) error
 	QueryUserSubscribe(ctx context.Context, userId int64, status ...int64) ([]*SubscribeDetails, error)
+	FindNodeCatalogSubscriptions(ctx context.Context, userID int64, now, graceCutoff time.Time) ([]*Subscribe, error)
 	FindOneUserSubscribe(ctx context.Context, id int64) (*SubscribeDetails, error)
 	FindUsersSubscribeBySubscribeId(ctx context.Context, subscribeId int64) ([]*Subscribe, error)
 	FindUserSubscribesByStatus(ctx context.Context, status ...int64) ([]*Subscribe, error)

@@ -22,7 +22,7 @@ func TestAlyraRosterScopesOverridesBackupsPublicAndExpiredGroups(t *testing.T) {
 	primary := db.NodeGroup.Create().SetName("Primary").SaveX(ctx)
 	override := db.NodeGroup.Create().SetName("Override").SaveX(ctx)
 	backup := db.NodeGroup.Create().SetName("Backup").SaveX(ctx)
-	grace := db.NodeGroup.Create().SetName("Grace").SetIsExpiredGroup(true).SetExpiredDaysLimit(2).SetMaxTrafficGBExpired(1).SetSpeedLimit(3).SaveX(ctx)
+	grace := db.NodeGroup.Create().SetName("Grace").SetIsExpiredGroup(true).SetExpiredDaysLimit(2).SetMaxTrafficGBExpired(1).SetSpeedLimit(1024).SaveX(ctx)
 	line := func(id string, groups ...int64) *ent.Node {
 		t.Helper()
 		n := db.Node.Create().SetServerID(server.ID).SetProtocol("nowhere").SetProtocolID("edge").SetNodeGroupIds(groups).SaveX(ctx)
@@ -51,7 +51,7 @@ func TestAlyraRosterScopesOverridesBackupsPublicAndExpiredGroups(t *testing.T) {
 	member(4).SetStatus(3).SetExpireTime(now.Add(-time.Hour)).SetExpiredDownload(1 << 30).SaveX(ctx)
 	member(5).SetStatus(3).SetExpireTime(now.Add(-4 * 24 * time.Hour)).SaveX(ctx)
 	member(6).SetStatus(2).SaveX(ctx)
-	member(7).SetExpireTime(now.Add(-time.Hour)).SaveX(ctx)
+	expiredBeforeSweep := member(7).SetExpireTime(now.Add(-time.Hour)).SaveX(ctx)
 	disabledOwner := db.User.Create().SetPassword("fixture").SetEnable(false).SaveX(ctx)
 	member(8).SetUserID(disabledOwner.ID).SaveX(ctx)
 	member(9).SetStatus(4).SaveX(ctx)
@@ -69,7 +69,8 @@ func TestAlyraRosterScopesOverridesBackupsPublicAndExpiredGroups(t *testing.T) {
 	require.Equal(t, []types.ServerUser{
 		want(regular, 50, 2, true, "backup", "primary"),
 		want(reassigned, 50, 2, true, "backup", "override"),
-		want(expired, 3, 0, false, "grace"),
+		want(expired, 8, 0, false, "grace"),
+		want(expiredBeforeSweep, 8, 0, false, "grace"),
 	}, response.Users)
 }
 

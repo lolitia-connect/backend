@@ -41,20 +41,33 @@ func (l *QueryUserSubscribeNodeListLogic) QueryUserSubscribeNodeList() (resp *ty
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.InvalidAccess), "Invalid Access")
 	}
 
-	userSubscribes, err := l.svcCtx.Store.User().QueryUserSubscribe(l.ctx, u.Id, 1, 2)
+	now := time.Now()
+	graceCutoff := now
+	expiredGroup, err := l.svcCtx.Store.Group().FindExpiredNodeGroup(l.ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return nil, errors.Wrap(xerr.NewErrCode(xerr.DatabaseQueryError), "expired node group lookup failed")
+	}
+	if expiredGroup != nil && group.IsNodeGroupTypeAccessible(expiredGroup.Type, group.NodeGroupAccessApp) {
+		graceCutoff = expiredGroup.GraceCutoff(now)
+	} else {
+		expiredGroup = nil
+	}
+	userSubscribes, err := l.svcCtx.Store.User().FindNodeCatalogSubscriptions(l.ctx, u.Id, now, graceCutoff)
 	if err != nil {
 		l.Logger.Debugw("user subscribe query failed", zap.Int64("user_id", u.Id), logging.Err(err))
 		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "DB_ERROR")
 	}
 
 	resp = &types.QueryUserSubscribeNodeListResponse{}
-	for _, us := range userSubscribes {
-		userSubscribe, err := l.getUserSubscribe(us.Token)
+	var expiredErr error
+	for _, userSubscribe := range userSubscribes {
+		nodes, err := l.getServers(userSubscribe, expiredGroup, now)
 		if err != nil {
-			return nil, err
-		}
-		nodes, err := l.getServers(userSubscribe)
-		if err != nil {
+			var code *xerr.CodeError
+			if errors.As(err, &code) && code.GetErrCode() == xerr.SubscribeExpired {
+				expiredErr = err
+				continue
+			}
 			return nil, err
 		}
 		userSubscribeInfo := types.UserSubscribeInfo{
@@ -84,18 +97,20 @@ func (l *QueryUserSubscribeNodeListLogic) QueryUserSubscribeNodeList() (resp *ty
 		}
 		resp.List = append(resp.List, userSubscribeInfo)
 	}
+	if len(resp.List) == 0 && expiredErr != nil {
+		return nil, expiredErr
+	}
 
 	return
 }
 
-func (l *QueryUserSubscribeNodeListLogic) getServers(userSub *user.Subscribe) (userSubscribeNodes []*types.UserSubscribeNodeInfo, err error) {
+func (l *QueryUserSubscribeNodeListLogic) getServers(userSub *user.Subscribe, expiredGroup *group.NodeGroup, now time.Time) (userSubscribeNodes []*types.UserSubscribeNodeInfo, err error) {
 	userSubscribeNodes = make([]*types.UserSubscribeNodeInfo, 0)
-	if l.isSubscriptionExpired(userSub) || l.isTrafficExhausted(userSub) {
-		nodes, err := l.createExpiredServers(userSub)
-		if err != nil {
-			return nil, err
-		}
-		return nodes, nil
+	if user.HasSubscriptionExpired(userSub.ExpireTime, now) {
+		return l.createExpiredServers(userSub, expiredGroup, now)
+	}
+	if l.isTrafficExhausted(userSub) {
+		return nil, xerr.NewErrCode(xerr.TrafficExhausted)
 	}
 
 	subDetails, err := l.svcCtx.Store.Subscribe().FindOne(l.ctx, userSub.SubscribeId)
@@ -230,54 +245,18 @@ func (l *QueryUserSubscribeNodeListLogic) filterSubscribeNodes(nodeIds []int64, 
 	return nodes, nil
 }
 
-func (l *QueryUserSubscribeNodeListLogic) isSubscriptionExpired(userSub *user.Subscribe) bool {
-	expireTime := tool.Unix(userSub.ExpireTime)
-	return expireTime < time.Now().Unix() && expireTime != 0
-}
-
 // isTrafficExhausted reports whether the subscription has used up its traffic
 // quota (Traffic == 0 means unlimited).
 func (l *QueryUserSubscribeNodeListLogic) isTrafficExhausted(userSub *user.Subscribe) bool {
 	return userSub.Traffic > 0 && userSub.Download+userSub.Upload >= userSub.Traffic
 }
 
-func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Subscribe) ([]*types.UserSubscribeNodeInfo, error) {
-	// 1. 查询过期节点组
-	expiredGroup, err := l.svcCtx.Store.Group().FindExpiredNodeGroup(l.ctx)
-	if err != nil {
-		l.Logger.Debugw("no expired node group configured", logging.Err(err))
-		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
-	}
-	if !group.IsNodeGroupTypeAccessible(expiredGroup.Type, group.NodeGroupAccessApp) {
-		l.Logger.Debugw("expired node group not accessible for app output", zap.Int64("node_group_id", expiredGroup.Id))
-		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
+func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Subscribe, expiredGroup *group.NodeGroup, now time.Time) ([]*types.UserSubscribeNodeInfo, error) {
+	if expiredGroup == nil || !expiredGroup.AllowsGraceAccess(userSub.ExpireTime, userSub.ExpiredUpload, userSub.ExpiredDownload, now) {
+		return nil, xerr.NewErrCode(xerr.SubscribeExpired)
 	}
 
-	// 2. 检查用户是否在过期天数限制内
-	expiredDays := int(time.Since(userSub.ExpireTime).Hours() / 24)
-	if expiredDays > expiredGroup.ExpiredDaysLimit {
-		l.Logger.Debugw("expired node group days limit exceeded",
-			zap.Int64("user_id", userSub.UserId),
-			zap.Int("expired_days", expiredDays),
-			zap.Int("limit_days", expiredGroup.ExpiredDaysLimit),
-		)
-		return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
-	}
-
-	// 3. 检查用户已使用流量是否超过限制(仅使用过期期间的流量)
-	if expiredGroup.MaxTrafficGBExpired != nil && *expiredGroup.MaxTrafficGBExpired > 0 {
-		usedTrafficGB := (userSub.ExpiredDownload + userSub.ExpiredUpload) / (1024 * 1024 * 1024)
-		if usedTrafficGB >= *expiredGroup.MaxTrafficGBExpired {
-			l.Logger.Debugw("expired node group traffic limit exceeded",
-				zap.Int64("user_id", userSub.UserId),
-				zap.Int64("used_traffic_gb", usedTrafficGB),
-				zap.Int64("limit_traffic_gb", *expiredGroup.MaxTrafficGBExpired),
-			)
-			return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeExpired), "subscribe is expired")
-		}
-	}
-
-	// 4. 查询过期节点组的节点
+	// 查询过期节点组的节点
 	enable := true
 	isHidden := false
 	_, nodes, err := l.svcCtx.Store.Node().FilterNodeList(l.ctx, &node.FilterNodeParams{
@@ -351,7 +330,6 @@ func (l *QueryUserSubscribeNodeListLogic) createExpiredServers(userSub *user.Sub
 	l.Logger.Infow("expired node group served",
 		zap.Int64("user_id", userSub.UserId),
 		zap.Int("node_count", len(userSubscribeNodes)),
-		zap.Int("expired_days", expiredDays),
 	)
 	return userSubscribeNodes, nil
 }
@@ -373,23 +351,4 @@ func (l *QueryUserSubscribeNodeListLogic) getAccessibleNodeGroup(nodeGroupId int
 
 	nodeGroup.Type = group.MustNodeGroupType(nodeGroup.Type)
 	return nodeGroup
-}
-
-func (l *QueryUserSubscribeNodeListLogic) getUserSubscribe(token string) (*user.Subscribe, error) {
-	userSub, err := l.svcCtx.Store.User().FindOneSubscribeByToken(l.ctx, token)
-	if ent.IsNotFound(err) || (err == nil && userSub == nil) {
-		return nil, errors.Wrap(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe token not found")
-	}
-	if err != nil {
-		l.Logger.Debugw("subscription lookup failed", logging.Err(err))
-		return nil, errors.Wrapf(xerr.NewErrCode(xerr.DatabaseQueryError), "find subscribe error: %v", err.Error())
-	}
-
-	//  Ignore expiration check
-	//if userSub.Status > 1 {
-	//	l.Logger.Infow("subscribe is not available", zap.Any("status", int(userSub.Status)), zap.Any("token", token))
-	//	return nil, errors.Wrapf(xerr.NewErrCode(xerr.SubscribeNotAvailable), "subscribe is not available")
-	//}
-
-	return userSub, nil
 }

@@ -35,6 +35,7 @@ type customServerLogicModel interface {
 	ClearNodeCache(ctx context.Context, params *FilterNodeParams) error
 	ClearServerCache(ctx context.Context, serverId int64) error
 	ClearServerAllCache(ctx context.Context) error
+	InvalidateNodeGroupServers(ctx context.Context, nodeGroupID int64) error
 	CountByNodeGroupId(ctx context.Context, nodeGroupId int64) (int64, error)
 	QueryEnabledVisibleNodes(ctx context.Context) ([]*Node, error)
 	QueryEnabledVisibleNodesByIds(ctx context.Context, ids []int64) ([]*Node, error)

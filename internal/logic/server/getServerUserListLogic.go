@@ -281,11 +281,19 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 		}
 	}
 
-	if len(subs) == 0 {
+	var grace *group.NodeGroup
+	if len(nodeGroupIds) > 0 {
+		grace, err = l.findGraceGroup(nodes)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if len(subs) == 0 && grace == nil {
 		return &types.GetServerUserListResponse{
 			Users: []types.ServerUser{placeholderServerUser(req.ServerId, req.Protocol, l.svcCtx.Config.Node.NodeSecret)},
 		}, nil
 	}
+	now := time.Now()
 	users := make([]types.ServerUser, 0)
 	for _, sub := range subs {
 		data, err := l.svcCtx.Store.User().FindUsersSubscribeBySubscribeId(l.ctx, sub.Id)
@@ -293,12 +301,12 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 			return nil, err
 		}
 		for _, datum := range data {
-			if !l.shouldIncludeServerUser(datum, nodeGroupIds) {
+			if datum == nil || user.HasSubscriptionExpired(datum.ExpireTime, now) {
 				continue
 			}
 
 			// 计算该用户的实际限速值（考虑按量限速规则）
-			effectiveSpeedLimit := l.calculateEffectiveSpeedLimit(sub, datum)
+			effectiveSpeedLimit := l.calculateEffectiveSpeedLimit(sub, datum.UserId, datum.Id)
 
 			users = append(users, types.ServerUser{
 				Id:          datum.Id,
@@ -309,13 +317,10 @@ func (l *GetServerUserListLogic) loadServerUserList(req *types.GetServerUserList
 		}
 	}
 
-	// 处理过期订阅用户：如果当前节点属于过期节点组，添加符合条件的过期用户
-	if len(nodeGroupIds) > 0 {
-		expiredUsers, expiredSpeedLimit := l.getExpiredUsers(nodeGroupIds)
-		for i := range expiredUsers {
-			if expiredSpeedLimit > 0 {
-				expiredUsers[i].SpeedLimit = expiredSpeedLimit
-			}
+	if grace != nil {
+		expiredUsers, err := l.getGraceUsers(grace, now)
+		if err != nil {
+			return nil, err
 		}
 		users = append(users, expiredUsers...)
 	}
@@ -404,96 +409,8 @@ func (l *GetServerUserListLogic) enabledSubscriptions(ids []int64) (map[int64]*u
 	return byID, nil
 }
 
-func (l *GetServerUserListLogic) shouldIncludeServerUser(userSub *user.Subscribe, serverNodeGroupIds []int64) bool {
-	if userSub == nil {
-		return false
-	}
-
-	if tool.Unix(userSub.ExpireTime) == 0 || userSub.ExpireTime.After(time.Now()) {
-		return true
-	}
-
-	return l.canUseExpiredNodeGroup(userSub, serverNodeGroupIds)
-}
-
-func (l *GetServerUserListLogic) getExpiredUsers(serverNodeGroupIds []int64) ([]types.ServerUser, int64) {
-	expiredGroup, err := l.svcCtx.Store.Group().FindExpiredNodeGroup(l.ctx)
-	if err != nil {
-		return nil, 0
-	}
-
-	if !tool.Contains(serverNodeGroupIds, expiredGroup.Id) {
-		return nil, 0
-	}
-
-	expiredSubs, err := l.svcCtx.Store.User().FindUserSubscribesByStatus(l.ctx, 3)
-	if err != nil {
-		l.Logger.Debugw("query expired subscriptions failed", zap.Any("err", err.Error()))
-		return nil, 0
-	}
-
-	users := make([]types.ServerUser, 0)
-	seen := make(map[int64]bool)
-	for _, userSub := range expiredSubs {
-		if !l.checkExpiredUserEligibility(userSub, expiredGroup) {
-			continue
-		}
-		if seen[userSub.Id] {
-			continue
-		}
-		seen[userSub.Id] = true
-		users = append(users, types.ServerUser{
-			Id:   userSub.Id,
-			UUID: userSub.UUID,
-		})
-	}
-
-	return users, int64(expiredGroup.SpeedLimit)
-}
-
-func (l *GetServerUserListLogic) checkExpiredUserEligibility(userSub *user.Subscribe, expiredGroup *group.NodeGroup) bool {
-	expiredDays := int(time.Since(userSub.ExpireTime).Hours() / 24)
-	if expiredDays > expiredGroup.ExpiredDaysLimit {
-		return false
-	}
-
-	if expiredGroup.MaxTrafficGBExpired != nil && *expiredGroup.MaxTrafficGBExpired > 0 {
-		usedTrafficGB := (userSub.ExpiredDownload + userSub.ExpiredUpload) / (1024 * 1024 * 1024)
-		if usedTrafficGB >= *expiredGroup.MaxTrafficGBExpired {
-			return false
-		}
-	}
-
-	return true
-}
-
-func (l *GetServerUserListLogic) canUseExpiredNodeGroup(userSub *user.Subscribe, serverNodeGroupIds []int64) bool {
-	expiredGroup, err := l.svcCtx.Store.Group().FindExpiredNodeGroup(l.ctx)
-	if err != nil {
-		return false
-	}
-
-	if !tool.Contains(serverNodeGroupIds, expiredGroup.Id) {
-		return false
-	}
-
-	expiredDays := int(time.Since(userSub.ExpireTime).Hours() / 24)
-	if expiredDays > expiredGroup.ExpiredDaysLimit {
-		return false
-	}
-
-	if expiredGroup.MaxTrafficGBExpired != nil && *expiredGroup.MaxTrafficGBExpired > 0 {
-		usedTrafficGB := (userSub.ExpiredDownload + userSub.ExpiredUpload) / (1024 * 1024 * 1024)
-		if usedTrafficGB >= *expiredGroup.MaxTrafficGBExpired {
-			return false
-		}
-	}
-
-	return true
-}
-
 // calculateEffectiveSpeedLimit 计算用户的实际限速值（考虑按量限速规则）
-func (l *GetServerUserListLogic) calculateEffectiveSpeedLimit(sub *subscribe.Subscribe, userSub *user.Subscribe) int64 {
+func (l *GetServerUserListLogic) calculateEffectiveSpeedLimit(sub *subscribe.Subscribe, userID, subscriptionID int64) int64 {
 	baseSpeedLimit := sub.SpeedLimit
 
 	// 解析 traffic_limit 规则
@@ -538,12 +455,12 @@ func (l *GetServerUserListLogic) calculateEffectiveSpeedLimit(sub *subscribe.Sub
 			continue
 		}
 
-		usedTraffic, err := l.svcCtx.Store.TrafficLog().SumByUserSubscribeAndTimeRange(l.ctx, userSub.UserId, userSub.Id, startTime, endTime)
+		usedTraffic, err := l.svcCtx.Store.TrafficLog().SumByUserSubscribeAndTimeRange(l.ctx, userID, subscriptionID, startTime, endTime)
 		if err != nil {
 			l.Logger.Errorw("failed to query traffic usage",
 				zap.Any("err", err.Error()),
-				zap.Any("user_id", userSub.UserId),
-				zap.Any("subscribe_id", userSub.Id))
+				zap.Int64("user_id", userID),
+				zap.Int64("subscribe_id", subscriptionID))
 			continue
 		}
 		upload, download := int64(0), int64(0)

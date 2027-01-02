@@ -12,7 +12,10 @@ import (
 	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/ent/trafficbatch"
 	"github.com/perfect-panel/server/ent/usersubscribe"
+	"github.com/perfect-panel/server/internal/model/group"
+	"github.com/perfect-panel/server/internal/model/user"
 	"github.com/perfect-panel/server/internal/repository"
+	"github.com/perfect-panel/server/pkg/logging"
 )
 
 type Delta struct {
@@ -33,7 +36,10 @@ func ApplyBatch(ctx context.Context, store repository.Store, key string, at time
 		}
 		return ordered[left].SubscriptionID < ordered[right].SubscriptionID
 	})
+	var revokeGraceGroupID int64
 	err := store.InTx(ctx, func(tx repository.Store) error {
+		var grace *group.NodeGroup
+		var loadedGrace bool
 		client := tx.Ent()
 		processed, err := client.TrafficBatch.Query().Where(trafficbatch.ID(key)).Exist(ctx)
 		if err != nil || processed {
@@ -58,16 +64,28 @@ func ApplyBatch(ctx context.Context, store repository.Store, key string, at time
 			if err != nil {
 				return err
 			}
+			expired := subscription.Status == 3 || (subscription.Status < 3 && user.HasSubscriptionExpired(subscription.ExpireTime, at))
 			upload, download := subscription.Upload, subscription.Download
-			if subscription.Status == 3 {
+			if expired {
 				upload, download = subscription.ExpiredUpload, subscription.ExpiredDownload
 			}
 			if upload < 0 || download < 0 || delta.Upload > math.MaxInt64-upload || delta.Download > math.MaxInt64-download {
 				return fmt.Errorf("traffic counter overflow for subscription %d", subscription.ID)
 			}
 			update := client.UserSubscribe.UpdateOneID(subscription.ID)
-			if subscription.Status == 3 {
+			if expired {
 				update.AddExpiredUpload(delta.Upload).AddExpiredDownload(delta.Download)
+				if !loadedGrace {
+					grace, err = tx.Group().FindExpiredNodeGroup(ctx)
+					if err != nil && !ent.IsNotFound(err) {
+						return err
+					}
+					loadedGrace = true
+				}
+				if grace != nil && !grace.GraceTrafficExhausted(upload, download) &&
+					grace.GraceTrafficExhausted(upload+delta.Upload, download+delta.Download) {
+					revokeGraceGroupID = grace.Id
+				}
 			} else {
 				update.AddUpload(delta.Upload).AddDownload(delta.Download)
 			}
@@ -92,6 +110,11 @@ func ApplyBatch(ctx context.Context, store repository.Store, key string, at time
 		processed, checkErr := store.Ent().TrafficBatch.Query().Where(trafficbatch.ID(key)).Exist(ctx)
 		if checkErr == nil && processed {
 			return nil
+		}
+	}
+	if err == nil && revokeGraceGroupID != 0 {
+		if cacheErr := store.Node().InvalidateNodeGroupServers(ctx, revokeGraceGroupID); cacheErr != nil {
+			logging.Sugar(logging.ModuleServer).Warnw("expired group roster invalidation failed", "group_id", revokeGraceGroupID, logging.Err(cacheErr))
 		}
 	}
 	return err

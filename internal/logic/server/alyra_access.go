@@ -95,7 +95,7 @@ func (g *alyraGrants) forPlan(plan *subscribe.Subscribe, primary int64, expired 
 	return access
 }
 
-func (l *GetServerUserListLogic) alyraCandidates(listener *alyraListener) (*alyraGrants, []int64, error) {
+func (l *GetServerUserListLogic) alyraCandidates(listener *alyraListener, now time.Time) (*alyraGrants, []int64, error) {
 	store := l.svcCtx.Store
 	grants := &alyraGrants{listener: listener, plans: make(map[int64]*subscribe.Subscribe), access: make(map[alyraGrantKey]*types.AlyraAccess)}
 	setting, err := store.System().FindByCategoryKey(l.ctx, "group", "enabled")
@@ -137,34 +137,32 @@ func (l *GetServerUserListLogic) alyraCandidates(listener *alyraListener) (*alyr
 		usersubscribe.SubscribeIDIn(planIDs...), usersubscribe.NodeGroupIDIn(tool.RemoveDuplicateElements(groups...)...),
 	))
 	if grants.grace != nil {
-		eligible = usersubscribe.Or(eligible, usersubscribe.Status(3))
+		eligible = usersubscribe.Or(eligible, user.ExpiredSubscriptionCandidates(grants.grace.GraceCutoff(now), now))
 	}
 	ids, err := store.Ent().UserSubscribe.Query().Where(eligible).Order(usersubscribe.ByID()).IDs(l.ctx)
 	return grants, ids, err
 }
 
-func (l *GetServerUserListLogic) alyraUser(grants *alyraGrants, sub *user.Subscribe) types.ServerUser {
+func (l *GetServerUserListLogic) alyraUser(grants *alyraGrants, sub *user.Subscribe, now time.Time) types.ServerUser {
 	entry := types.ServerUser{Id: sub.Id, UUID: sub.UUID}
-	expired := sub.Status == 3 || (tool.Unix(sub.ExpireTime) != 0 && !sub.ExpireTime.After(time.Now()))
-	if expired && (grants.grace == nil || !l.checkExpiredUserEligibility(sub, grants.grace)) {
-		return entry
-	}
-	if sub.Status == 3 {
-		entry.AlyraAccess = grants.forPlan(nil, 0, true)
-		entry.SpeedLimit = int64(grants.grace.SpeedLimit)
+	if user.HasSubscriptionExpired(sub.ExpireTime, now) {
+		if grants.grace != nil && grants.grace.AllowsGraceAccess(sub.ExpireTime, sub.ExpiredUpload, sub.ExpiredDownload, now) {
+			entry.SpeedLimit = l.graceSpeedLimit(grants.grace.SpeedLimit, grants.plans[sub.SubscribeId], sub.UserId, sub.Id)
+			entry.AlyraAccess = grants.forPlan(nil, 0, true)
+		}
 		return entry
 	}
 	plan := grants.plans[sub.SubscribeId]
-	if plan == nil || sub.Status > 1 || (!expired && sub.Traffic > 0 && sub.Upload+sub.Download >= sub.Traffic) {
+	if plan == nil || sub.Status > 1 || (sub.Traffic > 0 && sub.Upload+sub.Download >= sub.Traffic) {
 		return entry
 	}
 	primary := sub.NodeGroupId
 	if primary == 0 {
 		primary = plan.NodeGroupId
 	}
-	entry.AlyraAccess = grants.forPlan(plan, primary, expired)
+	entry.AlyraAccess = grants.forPlan(plan, primary, false)
 	if entry.AlyraAccess != nil {
-		entry.SpeedLimit = l.calculateEffectiveSpeedLimit(plan, sub)
+		entry.SpeedLimit = l.calculateEffectiveSpeedLimit(plan, sub.UserId, sub.Id)
 		entry.DeviceLimit = plan.DeviceLimit
 	}
 	return entry
@@ -184,7 +182,8 @@ func (l *GetServerUserListLogic) alyraUserList(req *types.GetServerUserListReque
 	}) {
 		return nil, fmt.Errorf("enabled protocol instance %s:%s not found", req.Protocol, req.ProtocolId)
 	}
-	grants, ids, err := l.alyraCandidates(listener)
+	now := time.Now()
+	grants, ids, err := l.alyraCandidates(listener, now)
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +200,7 @@ func (l *GetServerUserListLogic) alyraUserList(req *types.GetServerUserListReque
 			if sub == nil || sub.UUID == "" {
 				continue
 			}
-			entry := l.alyraUser(grants, sub)
+			entry := l.alyraUser(grants, sub, now)
 			if entry.AlyraAccess == nil {
 				continue
 			}

@@ -312,6 +312,17 @@ func (m *defaultUserModel) QueryUserSubscribe(ctx context.Context, userId int64,
 	return list, nil
 }
 
+func (m *defaultUserModel) FindNodeCatalogSubscriptions(ctx context.Context, userID int64, now, graceCutoff time.Time) ([]*Subscribe, error) {
+	eligible := entsub.And(entsub.StatusIn(1, 2), entsub.Or(
+		entsub.ExpireTimeGT(now), entsub.FinishedAtGTE(now.Add(-7*24*time.Hour)), entsub.ExpireTimeLT(firstSubscriptionExpiry),
+	))
+	if graceCutoff.Before(now) {
+		eligible = entsub.Or(eligible, ExpiredSubscriptionCandidates(graceCutoff, now))
+	}
+	items, err := m.db.UserSubscribe.Query().Where(entsub.UserID(userID), eligible).All(ctx)
+	return entSubscribesToModels(items), err
+}
+
 // FindOneUserSubscribe  finds a subscribeDetails by id.
 func (m *defaultUserModel) FindOneUserSubscribe(ctx context.Context, id int64) (subscribeDetails *SubscribeDetails, err error) {
 	item, err := m.db.UserSubscribe.Get(ctx, id)

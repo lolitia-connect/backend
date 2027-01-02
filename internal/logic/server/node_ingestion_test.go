@@ -14,9 +14,11 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/perfect-panel/server/ent"
 	"github.com/perfect-panel/server/ent/enttest"
+	admingroup "github.com/perfect-panel/server/internal/logic/admin/group"
 	"github.com/perfect-panel/server/internal/model/node"
 	"github.com/perfect-panel/server/internal/repository"
 	"github.com/perfect-panel/server/internal/svc"
+	"github.com/perfect-panel/server/internal/trafficagg"
 	"github.com/perfect-panel/server/internal/types"
 	"github.com/perfect-panel/server/pkg/xerr"
 	"github.com/redis/go-redis/v9"
@@ -209,10 +211,11 @@ func TestGroupedNodeRosterIncludesEligibleGracePeriodSubscriptions(t *testing.T)
 	service, server, _ := nodeLogicFixture(t, node.Protocol{Type: "vless", Id: "normal", Enable: true}, node.Protocol{Type: "vless", Id: "grace", Enable: true})
 	db := service.Store.Ent()
 	normal := db.NodeGroup.Create().SetName("Regular service").SaveX(ctx)
-	grace := db.NodeGroup.Create().SetName("Expiry grace").SetIsExpiredGroup(true).SetExpiredDaysLimit(2).SetMaxTrafficGBExpired(1).SetSpeedLimit(3).SaveX(ctx)
+	grace := db.NodeGroup.Create().SetName("Expiry grace").SetIsExpiredGroup(true).SetExpiredDaysLimit(2).SetMaxTrafficGBExpired(1).SetSpeedLimit(1024).SaveX(ctx)
 	db.Node.Create().SetServerID(server.ID).SetProtocol("vless").SetProtocolID("normal").SetNodeGroupIds([]int64{normal.ID}).SaveX(ctx)
 	db.Node.Create().SetServerID(server.ID).SetProtocol("vless").SetProtocolID("grace").SetNodeGroupIds([]int64{grace.ID}).SaveX(ctx)
-	plan := db.Subscribe.Create().SetName("Regional").SetNodeGroupID(normal.ID).SetNodeGroupIds([]int64{grace.ID}).SetSpeedLimit(80).SetDeviceLimit(2).SaveX(ctx)
+	plan := db.Subscribe.Create().SetName("Regional").SetNodeGroupID(normal.ID).SetSpeedLimit(80).SetDeviceLimit(2).SaveX(ctx)
+	limited := db.Subscribe.Create().SetName("Limited plan").SetSpeedLimit(3).SaveX(ctx)
 	other := db.Subscribe.Create().SetName("Different region").SaveX(ctx)
 	now := time.Now()
 	member := func(planID int64, status uint8, expiry time.Duration, expiredTraffic int64) *ent.UserSubscribe {
@@ -224,9 +227,11 @@ func TestGroupedNodeRosterIncludesEligibleGracePeriodSubscriptions(t *testing.T)
 	}
 	const gib = 1 << 30
 	active := member(plan.ID, 1, 24*time.Hour, 0)
-	eligible := member(plan.ID, 3, -36*time.Hour, gib-1)
+	eligible := member(plan.ID, 1, -36*time.Hour, gib-1)
+	slower := member(limited.ID, 3, -36*time.Hour, 0)
+	unlimited := member(other.ID, 3, -36*time.Hour, 0)
 	member(plan.ID, 3, -36*time.Hour, gib)
-	member(plan.ID, 3, -84*time.Hour, 0)
+	member(plan.ID, 3, -49*time.Hour, 0)
 	member(other.ID, 1, 24*time.Hour, 0)
 	roster := func(instance string) []types.ServerUser {
 		t.Helper()
@@ -235,12 +240,28 @@ func TestGroupedNodeRosterIncludesEligibleGracePeriodSubscriptions(t *testing.T)
 		require.NoError(t, err)
 		return response.Users
 	}
+	wantGrace := func(sub *ent.UserSubscribe, mbps int64) types.ServerUser {
+		return types.ServerUser{Id: sub.ID, UUID: sub.UUID, SpeedLimit: mbps}
+	}
 	regularUser := types.ServerUser{Id: active.ID, UUID: active.UUID, SpeedLimit: 80, DeviceLimit: 2}
 	require.Equal(t, []types.ServerUser{regularUser}, roster("normal"))
-	require.ElementsMatch(t, []types.ServerUser{regularUser, {Id: eligible.ID, UUID: eligible.UUID, SpeedLimit: 3}}, roster("grace"))
-	db.UserSubscribe.UpdateOneID(eligible.ID).AddExpiredUpload(1).ExecX(ctx)
-	require.NoError(t, service.Store.Node().ClearServerCache(ctx, server.ID))
-	require.Equal(t, []types.ServerUser{regularUser}, roster("grace"))
+	require.ElementsMatch(t, []types.ServerUser{wantGrace(eligible, 8), wantGrace(slower, 3), wantGrace(unlimited, 8)}, roster("grace"))
+	// The grace-only listener has no product assigned to it; changes still update its cached roster.
+	speed := 64
+	edit := admingroup.NewUpdateNodeGroupLogic(ctx, service)
+	require.NoError(t, edit.UpdateNodeGroup(&types.UpdateNodeGroupRequest{Id: grace.ID, SpeedLimit: &speed}))
+	require.ElementsMatch(t, []types.ServerUser{wantGrace(eligible, 1), wantGrace(slower, 1), wantGrace(unlimited, 1)}, roster("grace"))
+	speed = 0
+	require.NoError(t, edit.UpdateNodeGroup(&types.UpdateNodeGroupRequest{Id: grace.ID, SpeedLimit: &speed}))
+	require.ElementsMatch(t, []types.ServerUser{wantGrace(eligible, 80), wantGrace(slower, 3), wantGrace(unlimited, 0)}, roster("grace"))
+
+	require.NoError(t, trafficagg.ApplyBatch(ctx, service.Store, "grace-cap", now, []trafficagg.Delta{{
+		ServerID: server.ID, SubscriptionID: eligible.ID, Upload: 1,
+	}}))
+	updated := db.UserSubscribe.GetX(ctx, eligible.ID)
+	require.EqualValues(t, 1, updated.ExpiredUpload)
+	require.Zero(t, updated.Upload)
+	require.ElementsMatch(t, []types.ServerUser{wantGrace(slower, 3), wantGrace(unlimited, 0)}, roster("grace"))
 }
 
 func TestServerStatusPersistsHeartbeatAndInvalidatesOnPinRotation(t *testing.T) {

@@ -10,6 +10,16 @@ import (
 	entsub "github.com/perfect-panel/server/ent/usersubscribe"
 )
 
+var firstSubscriptionExpiry = time.Date(1971, 1, 1, 0, 0, 0, 0, time.UTC)
+
+func HasSubscriptionExpired(expiresAt, now time.Time) bool {
+	return !expiresAt.Before(firstSubscriptionExpiry) && !expiresAt.After(now)
+}
+
+func ExpiredSubscriptionCandidates(cutoff, now time.Time) predicate.UserSubscribe {
+	return entsub.And(entsub.StatusIn(0, 1, 2, 3), entsub.ExpireTimeGTE(firstSubscriptionExpiry), entsub.ExpireTimeGT(cutoff), entsub.ExpireTimeLTE(now))
+}
+
 func (m *customUserModel) FindTrafficExceededSubscribes(ctx context.Context) ([]*Subscribe, error) {
 	items, err := m.db.UserSubscribe.Query().Where(entsub.StatusIn(0, 1), entsub.EntitlementSourceEQ(""), entsub.TrafficGT(0), entsub.TrafficUnlimited(false), predicate.UserSubscribe(func(s *entsql.Selector) {
 		s.Where(entsql.P(func(b *entsql.Builder) {
@@ -20,7 +30,7 @@ func (m *customUserModel) FindTrafficExceededSubscribes(ctx context.Context) ([]
 }
 
 func (m *customUserModel) FindExpiredSubscribes(ctx context.Context, now time.Time) ([]*Subscribe, error) {
-	items, err := m.db.UserSubscribe.Query().Where(entsub.StatusIn(0, 1), entsub.EntitlementSourceEQ(""), entsub.ExpireTimeLT(now), entsub.ExpireTimeGTE(time.Date(1971, 1, 1, 0, 0, 0, 0, time.UTC)), entsub.FinishedAtIsNil()).All(ctx)
+	items, err := m.db.UserSubscribe.Query().Where(entsub.StatusIn(0, 1), entsub.EntitlementSourceEQ(""), entsub.ExpireTimeLT(now), entsub.ExpireTimeGTE(firstSubscriptionExpiry), entsub.FinishedAtIsNil()).All(ctx)
 	return entSubscribesToModels(items), err
 }
 
@@ -34,7 +44,7 @@ func finishConditions(status uint8, now time.Time) ([]predicate.UserSubscribe, e
 			}))
 		})
 	case 3:
-		conditions = append(conditions, entsub.ExpireTimeLT(now), entsub.ExpireTimeGTE(time.Date(1971, 1, 1, 0, 0, 0, 0, time.UTC)), entsub.FinishedAtIsNil())
+		conditions = append(conditions, entsub.ExpireTimeLT(now), entsub.ExpireTimeGTE(firstSubscriptionExpiry), entsub.FinishedAtIsNil())
 	default:
 		return nil, fmt.Errorf("unsupported subscription finish status: %d", status)
 	}

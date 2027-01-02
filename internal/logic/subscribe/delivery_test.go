@@ -172,7 +172,7 @@ func TestSubscribeDeliveryEnforcesExpiredGroupLimits(t *testing.T) {
 	}{
 		{name: "within grace period and one byte under the cap", expiredFor: 36 * time.Hour, expiredDownload: gib/2 - 1},
 		{name: "at the expired traffic cap", expiredFor: 36 * time.Hour, expiredDownload: gib / 2, wantCode: xerr.SubscribeExpired},
-		{name: "past the grace period", expiredFor: 84 * time.Hour, expiredDownload: 0, wantCode: xerr.SubscribeExpired},
+		{name: "past the grace period but still on the second elapsed day", expiredFor: 49 * time.Hour, wantCode: xerr.SubscribeExpired},
 		{name: "active subscription at its regular traffic cap", expiredFor: -24 * time.Hour, wantCode: xerr.TrafficExhausted},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

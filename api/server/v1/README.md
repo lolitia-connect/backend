@@ -27,12 +27,6 @@ JSON。GET 接口只需使用 `Accept` 协商响应格式。既有的 `server_id
 协议消息。只有 `plugin_options` 使用 `google.protobuf.Value`，以保留对象和
 SIP003 字符串两种插件参数形式。
 
-### Alyra 联动：仅 HTTP JSON / JSON SSE
-
-联动不扩展此处的 Protobuf 定义，也不使用 gRPC。ppnode 在配置、用户、SSE 和状态请求中声明 `X-Node-Alyra-Ingress: 1`。启用校验的协议实例在 `/v2/server/{server_id}` 的 JSON 中下发 `alyra_ingress`（`services` 将服务 ID 映射到节点 ID、`allow_plain`、`revision`），在 `/v1/server/user` 的每项 `alyra_access` 中下发当前订阅可用的 `service_ids`、`allow_plain` 和同一版本。`/v1/server/downlink/events` 使用相同的 JSON 快照。没有授权时下发空用户数组，不下发占位凭据。
-
-联动的用户列表响应头 `X-Node-Alyra-Revision` 标明策略版本，空列表也需要校验。只有在运行端已应用该版本后才在 `/v1/server/status` 的 JSON 中回报 `alyra_revision` 与 `alyra_services`，确认服务 ID 对应的节点。反向代理须透传能力头和版本头。无法承载权限的旧接口、旧接收端或请求二进制配置时，受保护的范围返回 HTTP 406；支持联动的节点会重新请求 JSON。未启用的协议实例及其他既有上报接口继续兼容原格式。
-
 ### 生成绑定
 
 修改 schema 后，使用以下命令重新生成 Go 绑定：

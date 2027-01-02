@@ -66,4 +66,26 @@ func TestCustomerNodeCatalogFiltersDisabledNodesAndRejectsExpiredSubscriptions(t
 	if result, err = logic.QueryUserSubscribeNodeList(); result != nil || !errors.As(err, &code) || code.GetErrCode() != xerr.SubscribeExpired {
 		t.Fatalf("expired subscription without a fallback group = %+v, %v", result, err)
 	}
+
+	grace := client.NodeGroup.Create().SetName("Grace").SetIsExpiredGroup(true).SetExpiredDaysLimit(9).SetMaxTrafficGBExpired(1).SaveX(ctx)
+	fallback := addNode("fallback", true)
+	client.Node.UpdateOneID(fallback.ID).SetNodeGroupIds([]int64{grace.ID}).ExecX(ctx)
+	client.UserSubscribe.UpdateOneID(sub.ID).SetExpireTime(now.Add(time.Hour)).SetTraffic(100).ExecX(ctx)
+	if result, err = logic.QueryUserSubscribeNodeList(); result != nil || !errors.As(err, &code) || code.GetErrCode() != xerr.TrafficExhausted {
+		t.Fatalf("traffic exhaustion before expiry = %+v, %v", result, err)
+	}
+	past := now.Add(-8 * 24 * time.Hour)
+	client.UserSubscribe.UpdateOneID(sub.ID).SetStatus(3).SetExpireTime(past).SetFinishedAt(past).ExecX(ctx)
+	result, err = logic.QueryUserSubscribeNodeList()
+	if err != nil || len(result.List) != 1 || len(result.List[0].Nodes) != 1 || result.List[0].Nodes[0].Id != fallback.ID {
+		t.Fatalf("expired subscription within configured nine days = %+v, %v", result, err)
+	}
+
+	client.UserSubscribe.UpdateOneID(sub.ID).SetExpiredDownload(1 << 30).ExecX(ctx)
+	renewed := client.UserSubscribe.Create().SetUserID(account.ID).SetOrderID(2).SetSubscribeID(plan.ID).
+		SetExpireTime(now.Add(time.Hour)).SetStatus(1).SetUUID(credential).SetToken("renewed-fixture").SaveX(ctx)
+	result, err = logic.QueryUserSubscribeNodeList()
+	if err != nil || len(result.List) != 1 || result.List[0].Id != renewed.ID {
+		t.Fatalf("exhausted grace subscription should not hide active nodes: %+v, %v", result, err)
+	}
 }

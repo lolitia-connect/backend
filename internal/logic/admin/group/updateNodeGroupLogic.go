@@ -37,6 +37,7 @@ func (l *UpdateNodeGroupLogic) UpdateNodeGroup(req *types.UpdateNodeGroupRequest
 		return err
 	}
 
+	wasExpiredGroup := nodeGroup.IsExpiredGroup != nil && *nodeGroup.IsExpiredGroup
 	// 验证:系统中只能有一个过期节点组
 	if req.IsExpiredGroup != nil && *req.IsExpiredGroup {
 		count, err := l.svcCtx.Store.Group().CountExpiredNodeGroups(l.ctx, req.Id)
@@ -119,6 +120,11 @@ func (l *UpdateNodeGroupLogic) UpdateNodeGroup(req *types.UpdateNodeGroupRequest
 		return err
 	}
 
+	if wasExpiredGroup || (nodeGroup.IsExpiredGroup != nil && *nodeGroup.IsExpiredGroup) {
+		if err := l.svcCtx.Store.Node().InvalidateNodeGroupServers(l.ctx, nodeGroup.Id); err != nil {
+			return err
+		}
+	}
 	zap.S().Infow("node group updated", zap.Int64("node_group_id", req.Id))
 	return nil
 }

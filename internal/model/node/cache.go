@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	entnode "github.com/perfect-panel/server/ent/node"
 	"github.com/perfect-panel/server/pkg/logging"
 	"github.com/perfect-panel/server/pkg/tool"
 	"github.com/pkg/errors"
@@ -166,6 +167,17 @@ func (m *customServerModel) UpdateOnlineUserSubscribeGlobal(ctx context.Context,
 // DeleteOnlineUserSubscribeGlobal Delete global online user subscribe count
 func (m *customServerModel) DeleteOnlineUserSubscribeGlobal(ctx context.Context) error {
 	return m.Cache.Del(ctx, OnlineUserSubscribeCacheKeyWithGlobal).Err()
+}
+
+func (m *customServerModel) InvalidateNodeGroupServers(ctx context.Context, nodeGroupID int64) error {
+	if m.Cache == nil {
+		return nil
+	}
+	var ids []int64
+	if err := m.db.Node.Query().Where(nodeGroupContains(nodeGroupID)).Unique(true).Select(entnode.FieldServerID).Scan(ctx, &ids); err != nil {
+		return err
+	}
+	return InvalidateServerCaches(ctx, m.Cache, ids...)
 }
 
 // ClearNodeCache Clear Node Cache
